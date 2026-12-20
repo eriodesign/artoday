@@ -64,16 +64,16 @@ cd artoday
 ./install.sh auto
 ```
 
-1. 打开终端显示的登录地址。默认端口被占用时，安装器会另选空闲端口。
+1. 打开终端显示的登录地址。默认端口被占用时，安装器会另选空闲端口，并在完成后列出已就绪项与尚未配置项（如模型密钥和可选功能）。
 2. 用本机编辑器打开隐藏文件 `.artoday/.env`，查看 `ADMIN_EMAIL` 和 `ADMIN_PASSWORD`。请勿分享这个文件。
-3. 进入**应用中心**或新建画布。使用真实模型时，在 `.artoday/.env` 配置[算汐](https://suanxi.app)或[自己的密钥](docs/providers.md)，然后重启。实际调用可能产生费用。
+3. 进入**应用中心**或新建画布。使用真实模型时，在 `.artoday/.env` 配置[算汐](https://suanxi.app)或[自己的密钥](docs/providers.md)，然后重启（`./install.sh stop && ./install.sh`）。实际调用可能产生费用。
 
-用 `./install.sh status` 查看地址，`./install.sh stop` 停止，`./install.sh` 再次启动。详见[安装、备份与升级](INSTALL.md#中文步骤)。
+用 `./install.sh status` 查看地址与未配置项，`./install.sh doctor` 体检依赖，`./install.sh stop` 停止，`./install.sh` 再次启动。详见[安装、备份与升级](INSTALL.md#中文步骤)。
 
 <details>
 <summary>不用 Docker，直接在本机运行</summary>
 
-准备 Go 1.24+、Node.js 22.13+ 和 npm、MySQL 8 服务端及客户端、Redis 7+、FFmpeg 和 ffprobe。先执行 `./install.sh doctor` 检查环境，再执行 `./install.sh` 完成全新安装。安装器会单独启动本机数据库服务。
+准备 Go 1.24+、Node.js 22.13+ 和 npm、MySQL 8 服务端及客户端、Redis 6+（或 Valkey）、FFmpeg 和 ffprobe。先执行 `./install.sh doctor` 检查环境，再执行 `./install.sh` 完成全新安装。安装器会单独启动本机数据库服务。
 
 </details>
 

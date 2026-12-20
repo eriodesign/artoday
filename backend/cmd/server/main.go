@@ -82,14 +82,15 @@ func main() {
 	if cfg.R2AccessKeyID != "" && cfg.R2PublicBase == "" {
 		log.Fatal("[creator-go] R2_PUBLIC_BASE is required when R2 credentials are set")
 	}
-	if store.ConfigureR2(storage.R2Config{
+	r2Enabled := store.ConfigureR2(storage.R2Config{
 		Endpoint:        cfg.R2S3Endpoint,
 		Bucket:          cfg.R2Bucket,
 		AccessKeyID:     cfg.R2AccessKeyID,
 		SecretAccessKey: cfg.R2SecretAccessKey,
 		PublicBase:      cfg.R2PublicBase,
 		KeyPrefix:       cfg.R2KeyPrefix,
-	}) {
+	})
+	if r2Enabled {
 		log.Printf("[creator-go] R2 asset publishing enabled -> %s/%s", strings.TrimRight(cfg.R2PublicBase, "/"), strings.Trim(cfg.R2KeyPrefix, "/"))
 	}
 	var gw *gateway.Gateway
@@ -176,6 +177,11 @@ func main() {
 		go func() { defer close(queueDone); flows.RetryQueue(maintenanceCtx) }()
 	}
 	log.Printf("[creator-go] credits ledger: mode=%s, %g credits per USD", bill.Mode, bill.CreditsPerUSD())
+	if os.Getenv("CREATOR_CURRENT") == "" {
+		for _, line := range setupSummaryLines(cfg, gw, r2Enabled, flowrun.MiniMaxAvailable(), flowrun.VoicesAvailable()) {
+			log.Printf("[creator-go] %s", line)
+		}
+	}
 
 	httpServer := &http.Server{
 		Addr:              fmt.Sprintf("%s:%d", cfg.BindHost, cfg.AppPort),

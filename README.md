@@ -64,16 +64,16 @@ cd artoday
 ./install.sh auto
 ```
 
-1. Open the login URL printed in the terminal. The installer finds a free port.
+1. Open the login URL printed in the terminal. The installer finds a free port and prints a checklist of what is ready and what is still unconfigured (such as model keys or optional features).
 2. Read `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.artoday/.env` on your machine. Keep this file private.
-3. Open **App Center** or create a canvas. To use real models, configure [SuanXi](https://suanxi.app) or [your own keys](docs/providers.md) in `.artoday/.env` and restart. Live calls may incur charges.
+3. Open **App Center** or create a canvas. To use real models, configure [SuanXi](https://suanxi.app) or [your own keys](docs/providers.md) in `.artoday/.env` and restart (`./install.sh stop && ./install.sh`). Live calls may incur charges.
 
-Use `./install.sh status` to find your URL, `./install.sh stop` to stop and `./install.sh` to resume. See [installation, backups and updates](INSTALL.md).
+Use `./install.sh status` to check your URL and unconfigured items, `./install.sh doctor` to inspect prerequisites, `./install.sh stop` to stop and `./install.sh` to resume. See [installation, backups and updates](INSTALL.md).
 
 <details>
 <summary>Run natively without Docker</summary>
 
-Install Go 1.24+, Node.js 22.13+ with npm, MySQL 8 server and client, Redis 7+, FFmpeg and ffprobe. Run `./install.sh doctor`, then `./install.sh` for a fresh native installation. The installer starts isolated database services on your machine.
+Install Go 1.24+, Node.js 22.13+ with npm, MySQL 8 server and client, Redis 6+ (or Valkey), FFmpeg and ffprobe. Run `./install.sh doctor`, then `./install.sh` for a fresh native installation. The installer starts isolated database services on your machine.
 
 </details>
 
