@@ -6,8 +6,8 @@ import { editorRoute } from './marketEditor'
 import { modelZone, PACK_SIZE, talentFront, talentPack, talentPhoto } from './talentPack'
 
 /**
- * 从模特库出发用一位模特（模特详情「用这位模特」、首页选了模特再填表）：
- * 有「模特参考」区的应用放身份包（假发试戴只用正面）；改人物照片的编辑工具放一张视图（试穿 / 换装优先全身，换姿势优先正面）。
+ * Prefill a talent pack when starting from a library profile or home selection. Use just the front view
+ * for wigs. For single-photo editing, prefer full body for outfits and front for poses.
  */
 export interface TalentApp {
   key: string
@@ -22,7 +22,7 @@ const PHOTO_EDITS = [
   { key: 'batch-replace-clothing', prefer: ['full_body', 'front'] },
 ] as const
 
-/** 应用里有没有放人的「模特参考」区 */
+/** Whether the app includes a talent reference slot. */
 export const hasModelZone = (id: string) => !!formSpecs.get(id)?.assets.some((a) => modelZone(a.zone))
 
 export function talentApps(): TalentApp[] {
@@ -37,7 +37,7 @@ export function talentApps(): TalentApp[] {
   ]
 }
 
-/** 模特区的值：身份包，假发试戴只要正面。没有可用的视图返回 null */
+/** Return an identity pack, only a front view for wigs, or null when no usable view exists. */
 export function talentZoneValues(id: string, t: Talent): Record<string, FlowValue[]> | null {
   if (!hasModelZone(id)) return null
   const pack = ['wig', 'lookbook'].includes(formSpecs.get(id)!.renderer ?? '') ? talentFront(t) : talentPack(t)
@@ -45,8 +45,8 @@ export function talentZoneValues(id: string, t: Talent): Record<string, FlowValu
 }
 
 /**
- * 画布里带进应用的素材：模特库的视图（带 talent_id）进「模特参考」区，每人最多 PACK_SIZE 张、按区里的人数上限取；
- * 其余照旧。没有模特区的应用原样返回。
+ * Route canvas assets with talent_id to the app's person slot. Respect its person limit and PACK_SIZE per
+ * person. Leave other assets and apps without such a slot unchanged.
  */
 export function splitTalentInputs(id: string, values: FlowValue[]): { people: FlowValue[]; rest: FlowValue[] } {
   const zone = formSpecs.get(id)?.assets.find((a) => modelZone(a.zone))
@@ -61,7 +61,10 @@ export function splitTalentInputs(id: string, values: FlowValue[]): { people: Fl
   return { people, rest: values.filter((v) => !v.talent_id) }
 }
 
-/** 打开这个应用的表单并带上模特；这位模特没有合适的视图时返回 null（菜单里置灰） */
+/**
+ * Open the form with the selected person. Return null to disable the action when suitable views are
+ * unavailable.
+ */
 export function talentForm(app: TalentApp, t: Talent): PendingForm | null {
   if (app.kind === 'set') return null
   if (app.kind === 'zone') {

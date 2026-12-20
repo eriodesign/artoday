@@ -43,7 +43,7 @@ import { JumpPalette } from './canvas/JumpPalette'
 type BoardNode = Node<BoardNodeData>
 type DragInput = { clientX?: number; clientY?: number; altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }
 
-/** 高度随内容自动测量的元素：AI 节点（参数展开）、设计文字 */
+/** Auto-measure expanded AI nodes and design text from their content. */
 function autoHeight(el: BoardElement) {
   return el.kind === 'op' || (el.kind === 'text' && el.tone === 'plain')
 }
@@ -75,14 +75,14 @@ function toNode(el: BoardElement, selected: boolean, bare?: boolean, locked = !!
     width: el.w,
     height: autoHeight(el) ? undefined : el.h,
     selected,
-    // 锁定的图层（以及锁定分组/画板内的子图层）在画布上不能选中、不能拖动（在图层面板里解锁）
+    // Locked layers and their descendants cannot be selected or dragged on the canvas. Unlock them in the layers panel.
     draggable: locked ? false : undefined,
     selectable: locked ? false : undefined,
     zIndex: el.kind === 'frame' ? -1 : undefined,
   }
 }
 
-/** 指针是否位于对话输入框上方（画布元素拖进对话框作为引用） */
+/** Track whether the pointer is over the composer while dragging a canvas element as a reference. */
 function overComposer(event: DragInput, composer: Element | null, cachedRect?: DOMRect | null): boolean {
   if (typeof event.clientX !== 'number' || typeof event.clientY !== 'number') return false
   if (!composer?.isConnected) return false
@@ -137,7 +137,7 @@ function BoardInner({ spaceDown, setSpaceDown, openLibrary }: {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const [nodes, setNodes] = useState<BoardNode[]>([])
   const [dropActive, setDropActive] = useState(false)
-  // 拖进对话框后元素要回到原位：让下面的同步重新跑一遍（保持作品视图的过滤和标记）
+  // Resync after dropping into chat to restore the original position and preserve output view filters and markers.
   const [nodesNonce, setNodesNonce] = useState(0)
   const showRelations = useStudioUi((s) => s.showRelations)
   const wiring = useBoardWiring(wrapperRef, openLibrary)
@@ -229,16 +229,16 @@ function BoardInner({ spaceDown, setSpaceDown, openLibrary }: {
 
   const frameChildren = useRef<Map<string, { ids: string[]; origin: { x: number; y: number }; starts: Record<string, { x: number; y: number }> }>>(new Map())
 
-  // 画布元素 → React Flow 节点；拖拽中的节点保留本地位置，避免进度事件把它拉回去
+  // Map elements to React Flow nodes and retain local positions during a drag so progress events cannot move them back.
   useLayoutEffect(() => {
     const sel = new Set(selectedIds)
     setNodes((prev) => {
       const prevById = new Map(prev.map((n) => [n.id, n]))
       const next = layout.map(({ el, bare, locked }) => {
         const p = prevById.get(el.id)
-        // C3：选中一张成品 → 它的来源描虚线框、标「来源」，同组成品照常，无关的淡下去；选中来源 → 它做出的成品照常、其余淡下去
+        // Selecting an output outlines and labels its sources, preserves sibling outputs and dims unrelated items. Selecting a source highlights its outputs.
         const selected = sel.has(el.id)
-        // 复用未变化的节点，框选时保留测量数据，避免整张画布重渲染。
+        // Reuse unchanged nodes and retain measurements during box selection to avoid rerendering the full canvas.
         if (p && p.data.el === el && p.data.bare === bare &&
           Boolean(p.data.locked) === locked &&
           (p.draggable === false) === locked &&
@@ -270,7 +270,7 @@ function BoardInner({ spaceDown, setSpaceDown, openLibrary }: {
     useBoardStore.getState().setViewCenter({ x: Math.round(c.x), y: Math.round(c.y) })
   }, [rf])
 
-  // 侧栏开合也会改变画布中心，新素材应落在当前可视区内。
+  // Side panels change the viewport center. Place new assets inside the visible area.
   const restoring = useRef(false)
   const opening = useRef<BoardElement[] | null>(visible)
   useEffect(() => {
@@ -321,7 +321,7 @@ function BoardInner({ spaceDown, setSpaceDown, openLibrary }: {
     return () => observer.disconnect()
   }, [rf, updateViewCenter])
 
-  // 聚焦请求（新结果出现在可视区外时平移过去）
+  // Pan to a newly requested result when it appears outside the viewport.
   useEffect(() => {
     if (!focusRequest || !wrapperRef.current || opening.current) return
     const els = focusRequest.ids.filter(id => !scope || scope.has(id)).map((id) => useBoardStore.getState().get(id)).filter(Boolean) as BoardElement[]
@@ -370,7 +370,7 @@ function BoardInner({ spaceDown, setSpaceDown, openLibrary }: {
       changes = changes.filter(c => c.type !== 'position')
       if (!changes.length) return
     }
-    // 自动高度元素（AI 节点、设计文字）的实际高度回写，供排版避让、对齐和合并导出使用
+    // Persist measured heights for AI nodes and text so layout, alignment and merged exports can use them.
     const heights = new Map<string, number>()
     for (const c of changes) {
       if (c.type === 'dimensions' && c.dimensions && c.dimensions.height > 0) {
@@ -442,7 +442,7 @@ function BoardInner({ spaceDown, setSpaceDown, openLibrary }: {
       if (!el) continue
       const group = groupByChild.get(el.id)
       if (el.kind !== 'frame' && !group) continue
-      // 拖动任一成员时，移动整个编组，保留未选中图层的位置。
+      // Move a whole group when any member is dragged and leave unrelated layers in place.
       const inside = group
         ? [group, ...movableChildren(visible, group).filter((child) => child.id !== el.id)]
         : movableChildren(visible, el)
@@ -462,7 +462,7 @@ function BoardInner({ spaceDown, setSpaceDown, openLibrary }: {
     targets.current = visible.filter((el) => !excluded.has(el.id) && el.kind !== 'pending')
   }, [visible, groupByChild, owners, copyDelta])
 
-  // 整组选区共享一个吸附偏移。React Flow 的原始拖动坐标不变，松手时再提交一次历史。
+  // Apply one snap offset to the entire selection. Keep React Flow's raw coordinates and record one history entry on release.
   const alignDrag = useCallback((raw: BoardNode[], event: DragInput, over: boolean) => {
     const delta = copyDelta(event)
     const moved = delta ? raw.map(n => ({
@@ -614,7 +614,7 @@ function BoardInner({ spaceDown, setSpaceDown, openLibrary }: {
   // once instead of on every board change (each progress event rebuilt them).
   const view = useRef({ visible, connection, disconnect, go, scope, flows, wire })
   useLayoutEffect(() => { view.current = { visible, connection, disconnect, go, scope, flows, wire } })
-  // 键盘快捷键
+  // Keyboard shortcuts.
   useEffect(() => {
     const cancelCopy = () => {
       if (!dragCopy.current) return
@@ -666,11 +666,11 @@ function BoardInner({ spaceDown, setSpaceDown, openLibrary }: {
       }
       if ((e.key === 'Delete' || e.key === 'Backspace') && sel.length) {
         e.preventDefault()
-        // 锁定的图层（含锁定分组内成员）受保护，不会被键盘删除
+        // Protect locked layers and members of locked groups from keyboard deletion.
         const ownerMap = frameOwnerMap(st.elements)
         st.removeElements(sel.filter((id) => !effectiveLocked(st.get(id), ownerMap)))
       } else if (e.key.startsWith('Arrow') && sel.length) {
-        // 方向键微调位置（Shift 10px）
+        // Nudge with arrow keys. Hold Shift for 10 px steps.
         e.preventDefault()
         const step = e.shiftKey ? 10 : 1
         const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0
@@ -689,7 +689,7 @@ function BoardInner({ spaceDown, setSpaceDown, openLibrary }: {
         }
         st.updateMany(patches, { history: !e.repeat })
       } else if (mod && (e.code === 'BracketRight' || e.code === 'BracketLeft') && sel.length) {
-        // 按物理键判断：按住 Shift 时 e.key 会变成 } / {
+        // Check physical keys because Shift changes e.key to a closing or opening brace.
         e.preventDefault()
         const up = e.code === 'BracketRight'
         st.reorder(sel, up ? (e.shiftKey ? 'front' : 'forward') : (e.shiftKey ? 'back' : 'backward'))
@@ -792,7 +792,7 @@ function BoardInner({ spaceDown, setSpaceDown, openLibrary }: {
       }
       pasteInPlace.current = false
     }
-    // React Flow 对聚焦节点的方向键会先移动本地坐标，绕过画布历史。提前交给同一套微调逻辑。
+    // Intercept arrow keys before React Flow moves a focused node locally so nudges enter canvas history.
     const onNodeKey = (e: KeyboardEvent) => {
       if ((!e.key.startsWith('Arrow') && e.code !== 'Space') || !(e.target instanceof Element) ||
         !e.target.matches('.studio-board .react-flow__node, .studio-board .react-flow__nodesselection-rect')) return
@@ -835,7 +835,7 @@ function BoardInner({ spaceDown, setSpaceDown, openLibrary }: {
   }, [rf])
 
   const onNodeClick = useCallback<NodeMouseHandler<BoardNode>>((e, n) => {
-    // React Flow 默认在多选里点其中一个不改变选择；按设计工具习惯，普通点击只选中它
+    // A plain click inside a multi-selection selects only the clicked node, overriding React Flow's default.
     if (panMode || n.data.el.locked || e.shiftKey || e.metaKey || e.ctrlKey) return
     const cur = useBoardStore.getState().selectedIds
     const id = groupByChild.get(n.id)?.id ?? n.id
@@ -944,7 +944,7 @@ function BoardInner({ spaceDown, setSpaceDown, openLibrary }: {
   )
 }
 
-/** 当前视口变换（给悬浮层计算屏幕坐标用） */
+/** Current viewport transform for positioning floating controls in screen coordinates. */
 export function useViewportTransform() {
   return useStore((s) => s.transform)
 }

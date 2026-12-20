@@ -53,15 +53,15 @@ export interface DynamicNodeData {
   connectDirection?: 'source' | 'target' | null
 }
 
-// 本地处理类节点：upstream 输出或自身 config 变化时自动 run，不必手动按"运行模型"。
-// 与 CLAUDE.md §18 列出的"本地图像处理 mock"对齐。生成类、模型类、上传类不在内。
+// Automatically run local processing nodes when an upstream output or local setting changes.
+// Limit this behavior to local image processing. Exclude generation, model calls and uploads.
 const AUTO_RUN_TYPES: ReadonlySet<string> = new Set([
   'crop', 'resize', 'rotate_flip', 'blur', 'color_adjust', 'levels', 'invert',
   'add_text', 'upscale', 'outpaint', 'remove_bg', 'face_restore',
   'mask_extractor', 'channels', 'matte_grow_shrink', 'extract_video_frame',
   'prompt_concatenator', 'router', 'preview',
 ])
-// 稳定的 empty 引用 —— 避免在 render 里写 `?? {}` 制造新对象触发下游 useEffect 死循环。
+// Reuse a stable empty reference so a new object on each render cannot retrigger downstream effects.
 const EMPTY_CONFIG: Record<string, any> = Object.freeze({})
 
 function numberFieldBounds(field: ConfigField | undefined, fallback: { min: number; max: number; step: number }) {
@@ -305,11 +305,11 @@ function DynamicNodeImpl({ data, selected }: NodeProps) {
       .slice(0, 6)
   }, [group])
 
-  // 本地处理节点 (crop/resize/blur/... 详见 AUTO_RUN_TYPES) 在 upstream 输出
-  // 或自身 config 改变时自动 run，250ms debounce 合并连续编辑。
-  // 仅在挂载后 upstream / config 真实变化时才自动 run。打开已保存的工作流不要齐刷刷
-  // 跑一遍 —— canvas 操作集中占满主线程会让画布卡死。
-  // 用 ref 记录"上次见到的值"，比 StrictMode 双跑下的简单 mounted flag 更可靠。
+  // Run local operations such as crop, resize or blur from AUTO_RUN_TYPES on upstream output
+  // or configuration changes. Debounce consecutive edits for 250 ms.
+  // Wait for a real change after mount. Replaying every saved node at load time
+  // can block the main thread and freeze the canvas.
+  // Track previously observed values in a ref to handle repeated StrictMode effects reliably.
   const lastAutoRunRef = useRef<{ sr: any; sc: any; cv: any } | undefined>(undefined)
   useEffect(() => {
     if (!AUTO_RUN_TYPES.has(type)) return
@@ -317,7 +317,7 @@ function DynamicNodeImpl({ data, selected }: NodeProps) {
     const sc = upstreamSource.sourceConfig
     const last = lastAutoRunRef.current
     if (last === undefined) {
-      // 首次见到这套 deps（mount 包括 StrictMode 二次跑都会进这里）只记录不 run。
+      // Record the first dependency set without executing, including repeated StrictMode mounts.
       lastAutoRunRef.current = { sr, sc, cv: configValues }
       return
     }
@@ -1175,7 +1175,7 @@ function CropPreview({
               height: event.currentTarget.naturalHeight,
             })}
           />
-          {/* 4 半透明遮罩：cropbox 外的 上/下/左/右 */}
+          {/* Four translucent masks cover the area outside the crop box. */}
           <div
             className="pointer-events-none absolute inset-x-0 top-0 bg-black/55"
             style={{ height: `${liveBox.y}%` }}
@@ -2126,11 +2126,8 @@ function InlineConfigField({
 }
 
 /**
- * Dropdown of curated models from the catalog that share this node's
- * capability.kind + capability.modality. Falls back to a free-text input
- * when the user picks "自定义". Value is the worker router's model_hint
- * (`provider/api-id`), so changing here re-routes to a different provider
- * on next run.
+ * Filter the model catalog by capability.kind and capability.modality. Custom selection accepts free
+ * text. Store the routing value in model_hint for the next run.
  */
 function InlineModelPicker({
   field, spec, value, onChange,
@@ -2208,7 +2205,7 @@ function collectCompatibleModels(
   const out: ModelOption[] = []
   const seen = new Set<string>()
 
-  // 1. 引擎路由别名优先
+  // 1. Prefer configured routing aliases.
   const aliasByModality: Record<string, ModelOption[]> = {
     llm: [
       { value: 'auto', label: '智能路由 (auto)', providerLabel: '推荐' },
@@ -2226,7 +2223,7 @@ function collectCompatibleModels(
     out.push(opt)
   }
 
-  // 2. 引擎实时模型目录，按模态过滤
+  // 2. Filter the live model catalog by modality.
   const allowedRustModalities = cap.modality === 'llm'
     ? (cap.kind === 'vision' ? new Set(['vision', 'text']) : new Set(['text', 'vision']))
     : cap.modality === 'video'

@@ -43,8 +43,8 @@ export function WeChatContact(props: WeChatContactProps) {
 }
 
 /**
- * 微信联系悬浮下拉入口（登录 / 注册 / 首页右上角）：
- * 桌面端支持鼠标悬停即开、移入卡片不抖动；移动端及键盘支持点击切换与 Esc 关闭。
+ * The contact popover stays open as the pointer enters it. Support click toggling and Escape for touch
+ * and keyboard users.
  */
 function WeChatContactPopover({ variant = 'header', className }: WeChatContactProps) {
   const t = useT()

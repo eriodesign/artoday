@@ -5,7 +5,7 @@ import type { FlowValue } from '@/api/flows'
 import { libraryKind } from '@/lib/libraryMedia'
 import { normalizeMediaUrl } from '@/lib/media'
 
-/** 素材库里的图 → 表单 / 运行用的输入值 */
+/** Convert a library image to a form or run input. */
 export const assetToValue = (a: LibraryAsset): FlowValue => ({
   kind: libraryKind(a) === 'video' ? 'video' : 'image',
   url: normalizeMediaUrl(a.url),
@@ -14,7 +14,7 @@ export const assetToValue = (a: LibraryAsset): FlowValue => ({
   label: a.name,
 })
 
-/** 「从素材库选」弹窗（设计稿 12，CLAUDE.md §35 N1）：所有上传框、首页、画布共用 */
+/** Asset picker shared by upload areas, the home page and the canvas. */
 export function AssetPicker({ open, onOpenChange, max = 12, label, startInGallery, allowVideo = false, onlyVideo = false, onPick }: {
   open: boolean
   onOpenChange: (open: boolean) => void

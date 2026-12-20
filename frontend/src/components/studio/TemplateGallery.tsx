@@ -12,8 +12,8 @@ import { cn } from '@/lib/utils'
 export { recipeCost } from '@/components/TemplateCard'
 
 /**
- * 画布与流程共用的应用选择器。内置应用按类别展示，选中后打开配置表单。
- * `limit` = 首页先只显示前几个，「显示全部」展开。
+ * Shared canvas and workflow app picker. Group built-in apps by category and open a form on selection.
+ * limit truncates the initial home page list until expanded.
  */
 export function TemplateGallery({ onPick, compact, limit }: { onPick: (r: Recipe) => void; compact?: boolean; limit?: number }) {
   const mine = useRecipeStore((s) => s.mine)

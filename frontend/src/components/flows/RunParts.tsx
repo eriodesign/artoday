@@ -9,7 +9,7 @@ import { cleanError } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 import { Chip } from '@/components/ui/chip'
 
-// 状态（设计稿 .chip）：运行中 = 青柠底，失败 / 需处理 = 赭色字，其余细线标签
+// Use lime for active runs, ochre text for failures or required actions and outlines for other states.
 const RUN_STATUS: Record<FlowRunStatus, { label: string; tone: Tone }> = {
   awaiting_confirmation: { label: '待确认文案', tone: 'warn' },
   queued: { label: '排队中', tone: 'idle' },
@@ -34,7 +34,7 @@ export type Tone = 'idle' | 'busy' | 'ok' | 'warn' | 'bad'
 const TONE_TEXT: Record<Tone, string> = { idle: 'text-mute', busy: 'text-mark', ok: 'text-ready', warn: 'text-hot', bad: 'text-hot' }
 const TONE_DOT: Record<Tone, string> = { idle: 'border border-mute', busy: '', ok: 'bg-ready', warn: 'bg-hot', bad: 'bg-hot' }
 
-/** 圆点 + 文字的状态标记（设计稿 .layer-led + .status，模特状态等行内位置用） */
+/** Inline status dot with a label, also used for talent status. */
 export function StatusDot({ tone, label, className }: { tone: Tone; label: string; className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-[590]', TONE_TEXT[tone], className)}>
@@ -44,7 +44,7 @@ export function StatusDot({ tone, label, className }: { tone: Tone; label: strin
   )
 }
 
-/** 标签式状态（设计稿 11 任务表的状态列） */
+/** Status chip for task tables. */
 export function ToneChip({ tone, label, className }: { tone: Tone; label: string; className?: string }) {
   return <Chip tone={tone === 'busy' ? 'live' : tone === 'bad' || tone === 'warn' ? 'fail' : 'default'} className={className}>{label}</Chip>
 }
@@ -65,7 +65,10 @@ export function ItemStatusBadge({ status }: { status: FlowItemStatus }) {
 
 export const isActive = (s: FlowRunStatus) => s === 'queued' || s === 'running'
 
-/** 轮询一个运行：进行中每 2 秒刷新，结束后停止（带防重叠锁与切换清理） */
+/**
+ * Poll an active run every two seconds. Prevent overlapping requests, clean up on change and stop at
+ * completion.
+ */
 export function useFlowRun(id: string | undefined) {
   const [run, setRun] = useState<FlowRun | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -123,7 +126,7 @@ export function useFlowRun(id: string | undefined) {
   return { run, error, refresh: () => refresh(true), active }
 }
 
-/** 0–10 分：标签 + 等宽数字；未达标赭色，不适用显示 — */
+/** Show a 0–10 score in monospaced digits, ochre below the threshold and a dash when unavailable. */
 export function ScoreChip({ label, value, threshold = 6.5 }: { label: string; value: number | null | undefined; threshold?: number }) {
   const na = value == null
   return (
@@ -151,7 +154,7 @@ function duration(s: FlowStep) {
   return sec >= 60 ? `${Math.floor(sec / 60)} 分 ${sec % 60} 秒` : `${sec} 秒`
 }
 
-/** 一项的步骤链：每一步的中间结果、实际提示词、费用和耗时 */
+/** Show an item's intermediate results, actual prompts, costs and duration for each step. */
 export function StepStrip({ steps, order, names, running, onOpen }: {
   steps: FlowStep[]
   order: string[]

@@ -27,7 +27,7 @@ providers:
   replicate:
     key_env: REPLICATE_API_TOKEN
     base_url: https://api.replicate.com/v1
-  # Another gateway speaking this protocol (the hosted Artoday engine, 算汐).
+  # SuanXi implements the same gateway protocol.
   # Remote mode (GATEWAY_MODE=remote) talks to it directly instead.
   passthrough:
     key_env: SUANXI_API_KEY

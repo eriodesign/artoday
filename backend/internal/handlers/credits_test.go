@@ -22,8 +22,8 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 积分接口：/api/me/credits、/api/me/credit-ledger、管理员发放、流程运行 JSON 里的积分、enforce 模式 402。
-// 工具一律演示模式（KeyFunc 返回空串 + AIProvider mock），不会产生付费调用。
+// Cover balances, ledger entries, admin grants, run billing fields and HTTP 402 in enforce mode.
+// Keep tool calls in demo mode with a mock provider and a KeyFunc returning an empty string.
 func TestCreditsEndpointsDemoMode(t *testing.T) {
 	cfg := config.Load()
 	cfg.MigrationsDir = "../../database/migrations"
@@ -74,7 +74,7 @@ func TestCreditsEndpointsDemoMode(t *testing.T) {
 		t.Helper()
 		b, _ := json.Marshal(body)
 		req, _ := http.NewRequest(method, ts.URL+path, bytes.NewReader(b))
-		req.Header.Set("X-User-Id", pubid.Encode(as)) // 对外 id（旧的数字也认，见下面的管理员）
+		req.Header.Set("X-User-Id", pubid.Encode(as)) // Use a public ID here and a legacy numeric admin ID below.
 		resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
 		if err != nil {
 			t.Fatal(err)
@@ -105,7 +105,7 @@ func TestCreditsEndpointsDemoMode(t *testing.T) {
 	if code, _, m := call(adminID, "POST", "/api/admin/credits/grant", map[string]any{"user_id": pubid.Encode(uid), "credits": 100, "note": "测试"}); code != 200 || m["balance"] != 120.0 || m["user_id"] != pubid.Encode(uid) {
 		t.Fatalf("admin grant: %d %v", code, m)
 	}
-	// 没接在线支付：普通用户不能通过「结账」给自己发积分
+	// Without online payments, ordinary users cannot grant themselves credits through checkout.
 	var planID int64
 	if err := sqlDB.QueryRow(`SELECT id FROM ai_billing_plans ORDER BY id LIMIT 1`).Scan(&planID); err == nil {
 		if code, msg, _ := call(uid, "POST", "/api/billing/checkout", map[string]any{"plan_id": pubid.Encode(planID)}); code != 403 || msg != "checkout_unavailable" {
@@ -116,7 +116,7 @@ func TestCreditsEndpointsDemoMode(t *testing.T) {
 		}
 	}
 
-	// 一张图的单步流程：按当前倍率预留积分；演示模式实际 0 → 结束全部退回
+	// Reserve a single image at the current rate. The zero-cost demo run releases the full amount.
 	prices, err := bill.Prices(context.Background(), 0)
 	if err != nil {
 		t.Fatal(err)
@@ -199,7 +199,7 @@ func TestCreditsEndpointsDemoMode(t *testing.T) {
 	}
 	sqlDB.SetMaxOpenConns(originalLimit)
 
-	// 流水：新的在前（退回、预留、发放），分页
+	// Page through entries newest first, from refund to hold to grant.
 	_, _, m = call(uid, "GET", "/api/me/credit-ledger?limit=2", nil)
 	rows, _ := m["rows"].([]any)
 	if len(rows) != 2 || m["next_before_id"] == nil || m["available"] != 120.0 {
@@ -217,7 +217,7 @@ func TestCreditsEndpointsDemoMode(t *testing.T) {
 		t.Fatalf("ledger older: %v", m)
 	}
 
-	// enforce：可用积分不够，建运行返回 402 insufficient_credits
+	// Expect HTTP 402 insufficient_credits if an enforced reservation would exceed available funds.
 	bill.Mode = billing.ModeEnforce
 	if _, err := bill.Grant(context.Background(), uid, -116, "测试"); err != nil {
 		t.Fatal(err)

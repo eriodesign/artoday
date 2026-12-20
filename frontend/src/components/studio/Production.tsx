@@ -201,7 +201,7 @@ export function ReferenceEditor({ lib, working }: { lib: Library; working: (v: b
       toCreate.forEach((v, i) => existingMap.set(v, created[i].id))
     }
     const views: Partial<Record<CharacterView, string>> = Object.fromEntries(existingMap.entries())
-    // 真人模特还没生成视图时，原始照片就是这个角色的身份参考
+    // Use original photos as identity references until a real person has generated views.
     let photo: string | undefined
     if (!availableViews.length && talent.views?.source_photo) {
       photo = st.elements.find(el => el.kind === 'image' && el.meta?.talent?.id === talent.id && el.meta?.talent?.view === 'source_photo')?.id

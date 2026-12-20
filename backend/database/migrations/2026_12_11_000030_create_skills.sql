@@ -1,19 +1,19 @@
--- Skill 技能体系：支持平台系统级 Skill（scope = 'system', user_id = 0，由平台管理员维护，全平台可见）
--- 与用户账户级 Skill（scope = 'user', user_id = 所属用户，仅当前账号可见可改）。
--- 用户可以通过 ai_user_skill_prefs 独立开启/关闭或置顶任意系统级 Skill，而不修改全局系统配置。
+-- Administrators manage global skills with scope='system' and user_id=0.
+-- Only the owner can read or change a personal skill with scope='user'.
+-- Store individual visibility and pinning preferences in ai_user_skill_prefs without changing shared settings.
 CREATE TABLE IF NOT EXISTS `ai_skills` (
   `id`            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `scope`         ENUM('system', 'user') NOT NULL DEFAULT 'user',
-  `user_id`       BIGINT UNSIGNED NOT NULL DEFAULT 0,   -- system 固定为 0，user 为所属用户 id
-  `slug`          VARCHAR(80)     NOT NULL,             -- 命令标识，支持 /slug 调用，如 ecommerce-main-set
+  `user_id`       BIGINT UNSIGNED NOT NULL DEFAULT 0,   -- Zero for system skills, otherwise the owner's ID
+  `slug`          VARCHAR(80)     NOT NULL,             -- Use /slug to invoke a skill, e.g. /ecommerce-main-set
   `name`          VARCHAR(120)    NOT NULL,
-  `description`   VARCHAR(500)    NOT NULL DEFAULT '',  -- 简述（供列表展示与智能体渐进式发现）
+  `description`   VARCHAR(500)    NOT NULL DEFAULT '',  -- Summary for lists and incremental agent discovery
   `category`      VARCHAR(40)     NOT NULL DEFAULT 'general',
-  `instructions`  MEDIUMTEXT      NOT NULL,             -- 完整 Skill 规范 / SOP（Markdown）
+  `instructions`  MEDIUMTEXT      NOT NULL,             -- Full skill instructions in Markdown
   `trigger_mode`  ENUM('auto', 'always', 'manual') NOT NULL DEFAULT 'auto',
-  `triggers_json` JSON            NULL,                 -- 触发关键词数组，如 ["主图","电商","白底"]
-  `examples_json` JSON            NULL,                 -- 示例指令数组，最多 6 条
-  `config_json`   JSON            NULL,                 -- 可选默认参数：preferred_mode / aspect_ratio / resolution / text_style 等
+  `triggers_json` JSON            NULL,                 -- Array of trigger keywords
+  `examples_json` JSON            NULL,                 -- Up to six example requests
+  `config_json`   JSON            NULL,                 -- Optional defaults such as preferred_mode, aspect_ratio, resolution and text_style
   `enabled`       TINYINT(1)      NOT NULL DEFAULT 1,
   `sort_order`    INT             NOT NULL DEFAULT 0,
   `use_count`     INT UNSIGNED    NOT NULL DEFAULT 0,
@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS `ai_skills` (
   KEY `idx_skills_user_updated` (`user_id`, `updated_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 账户级 Skill 偏好：每个用户可以独立停用或置顶平台系统 Skill，也可置顶自己的 Skill
+-- Users can disable or pin system skills and pin their own skills.
 CREATE TABLE IF NOT EXISTS `ai_user_skill_prefs` (
   `user_id`    BIGINT UNSIGNED NOT NULL,
   `skill_id`   BIGINT UNSIGNED NOT NULL,
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS `ai_user_skill_prefs` (
   KEY `idx_user_skill_prefs_skill` (`skill_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 预置平台系统级 Skill（幂等写入，后续管理员可在后台自由修改、停用或新增）
+-- Seed system skills idempotently so administrators can edit, disable or add them later.
 INSERT IGNORE INTO `ai_skills`
   (`scope`, `user_id`, `slug`, `name`, `description`, `category`, `instructions`, `trigger_mode`, `triggers_json`, `examples_json`, `config_json`, `enabled`, `sort_order`, `version`)
 VALUES

@@ -13,8 +13,8 @@ import (
 	xdraw "golang.org/x/image/draw"
 )
 
-// 图像模型不能直接输出透明通道：抠图时让模型把主体放在纯色幕布（绿 / 蓝）上，
-// 再在这里按边缘采样出的幕布色把背景抠掉，得到带透明通道的 PNG。
+// For models without alpha output, request a subject on a solid green or blue screen.
+// Sample the screen color along the border and remove it to produce a transparent PNG.
 
 // CutoutResult is a keyed (transparent) image plus where its opaque content
 // sits relative to the frame it was fitted to (0..1).
@@ -144,7 +144,7 @@ func toNRGBA(src image.Image, w, h int) *image.NRGBA {
 	if w <= 0 || h <= 0 {
 		w, h = b.Dx(), b.Dy()
 	}
-	// 最长边限制 4096，避免大图逐像素处理过慢
+	// Limit the long edge to 4096 px to keep per-pixel work bounded.
 	if w > 4096 || h > 4096 {
 		scale := 4096 / math.Max(float64(w), float64(h))
 		w, h = max(1, int(float64(w)*scale)), max(1, int(float64(h)*scale))
@@ -187,8 +187,8 @@ func keyBackdrop(img *image.NRGBA) {
 		dr, dg, db := float64(c.R)-key[0], float64(c.G)-key[1], float64(c.B)-key[2]
 		return math.Sqrt(dr*dr + dg*dg + db*db)
 	}
-	// 绿 / 蓝幕：模型画的幕布在缝隙里会有明暗变化（(40,200,30) 这种），离边缘中位色远但明显是幕布。
-	// 用「幕布色分量比另外两个高多少」判断更稳：种子、生长和软边透明度都参考它
+	// Generated green or blue screens can vary in brightness inside gaps. A color like (40,200,30) may be far from the median edge color.
+	// Use the screen channel's lead over the other two for seeding, region growth and soft alpha.
 	greenKey := key[1] > key[0]+30 && key[1] > key[2]+30
 	blueKey := key[2] > key[0]+30 && key[2] > key[1]+30
 	screenness := func(c color.NRGBA) float64 {
@@ -252,9 +252,9 @@ func keyBackdrop(img *image.NRGBA) {
 			push(x, y+1)
 		}
 	}
-	// 被主体围住的空隙（手臂与身体之间、卷发和编发的缝隙）不和边缘相连：从里面「几乎纯幕布色」的像素
-	// 作为种子，按同样的软阈值向外长（和从边缘长一样），整块空隙连同和发丝混合的过渡像素一起抠掉、去色溢。
-	// 主体上颜色相近的图案（绿毛衣）里没有接近纯幕布色的像素，不会被当成种子，保持不动。
+	// Enclosed gaps between an arm and the body or between curls and braids have no path to the border. Use nearly pure screen pixels
+	// as interior seeds and apply the same soft growth threshold as at the edges to remove the gap and suppress spill around fine hair.
+	// Similar colors on a subject, such as a green sweater, lack pure screen seeds and remain intact.
 	for y := 0; y < H; y++ {
 		for x := 0; x < W; x++ {
 			i := y*W + x
@@ -283,9 +283,9 @@ func keyBackdrop(img *image.NRGBA) {
 			push(x, y+1)
 		}
 	}
-	// 主体内部、但和背景相邻的一圈像素也会带幕布反光：同样去色溢。
-	// 反光带的宽度随图片尺寸变（高清图里卷发缝隙的反光有好几个像素宽）；幕布颜色本来就选和主体反差大的（ScreenColorFor），
-	// 所以在这条带里压掉幕布色分量不会把同色商品染掉。
+	// Suppress reflections in the band of subject pixels next to the background too.
+	// Scale the reflection band with image size. High-resolution curls may show spill across several pixels. ScreenColorFor chooses a contrasting color,
+	// so suppressing that channel within the band preserves the product's own colors.
 	band := dilateSet(visited, W, H, min(10, max(2, max(W, H)/250)))
 	for y := 0; y < H; y++ {
 		for x := 0; x < W; x++ {
@@ -302,12 +302,12 @@ func keyBackdrop(img *image.NRGBA) {
 			}
 			r, g, b := float64(c.R), float64(c.G), float64(c.B)
 			if a < 1 {
-				// 反混合：去掉幕布色的贡献
+				// Unmix the screen's contribution.
 				r = (r - (1-a)*key[0]) / a
 				g = (g - (1-a)*key[1]) / a
 				b = (b - (1-a)*key[2]) / a
 			}
-			// 去色溢：幕布色分量压到另外两个之间——压过头（反混合减多了）会变成品红 / 橙色的边
+			// Clamp the screen channel between the other two to prevent magenta or orange fringes from excessive subtraction.
 			if greenKey {
 				g = math.Max(math.Min(g, math.Max(r, b)), math.Min(r, b))
 			} else if blueKey {
@@ -407,7 +407,7 @@ func clamp8(v float64) uint8 {
 // generated result: result and original are scaled to w×h, the lock mask's
 // alpha is eroded (the generated image keeps the boundary zone — hairline,
 // wisps over the face — where it already blends with the new content) and
-// feathered, then original pixels replace the result inside it. Used by 换模特
+// feathered, then original pixels replace the result inside it. Used by talent replacement
 // so the product (wig / outfit) keeps its exact texture and colour.
 func (s *Service) CompositeLocked(resultRef, origRef, maskRef string, w, h int, subdir string) (*StoredFile, error) {
 	load := func(ref string) (*image.NRGBA, error) {
@@ -447,7 +447,7 @@ func (s *Service) CompositeLocked(resultRef, origRef, maskRef string, w, h int, 
 	if covered < W*H/200 {
 		return nil, errors.New("锁定区域为空")
 	}
-	// 收缩得更深一些：贴回的只是商品主体，交界处（发尾压在衣服上、发际线）交给生成结果，避免把原图的衣服 / 皮肤颜色带过来
+	// Erode further to retain the product core and leave hairlines and hair over clothing to the generated image. This avoids carrying over source skin and clothing colors.
 	r := max(3, min(W, H)/55)
 	alpha = erode(alpha, W, H, r)
 	feather := max(2, r*3/4)

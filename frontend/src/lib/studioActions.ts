@@ -34,7 +34,7 @@ function studio() {
 
 const getEl = (id: string) => board().get(id)
 
-/** 连到节点的来源：素材直接用；节点用它的产出（跟随「选用」） */
+/** Use assets directly and resolve connected nodes to their selected outputs. */
 function sourceOf(src: BoardElement | undefined): { kind: PortKind; input: (port: string) => OpInput } | null {
   if (!src) return null
   if (src.kind === 'op') {
@@ -55,7 +55,7 @@ function ratioOf(el: BoardElement | undefined): string {
   return nearestRatioLabel(el.w, el.h)
 }
 
-/** 当前偏好的首个图像模型；空 = 自动 */
+/** First preferred image model. An empty value means automatic selection. */
 function imageModel(): string | undefined {
   return studio().prefs.imageModels[0] || undefined
 }
@@ -111,7 +111,7 @@ function instantiateRecipe(recipe: Recipe, slots: Record<string, string>, origin
       ...(n.ugcRole ? { ugcRole: n.ugcRole } : {}),
       ...(n.note ? { note: n.note } : {}),
       ...(n.name ? { name: n.name } : {}),
-      // 品牌预设：模板没特意设定的参数用预设（presetArgsFor 只替换默认值），规划类步骤带上文案语气
+      // Use presetArgsFor to replace only default values and pass the preferred tone to planning steps.
       // Presets carry the full editing configuration, including the input-derived aspect ratio.
       args: n.tool === 'edit_image' && n.args.market_fields ? structuredClone(n.args)
         : { ...presetArgsFor(n.tool, spec?.defaults ?? {}, defaultPreset(useBrandStore.getState().presets)?.metadata_json ?? undefined), ...(spec ? nodeDefaults(spec, prefs) : {}), ...timelineArgs(n) },
@@ -129,13 +129,13 @@ function instantiateRecipe(recipe: Recipe, slots: Record<string, string>, origin
 
 export const studioActions = {
   /**
-   * 把模特库里一位模特的关键视图放到画布上（带模特 id），返回它们的引用名。
-   * 作为参考时默认是「人物」角色，后端把同一位模特的视图合并成一个身份包并加载身份描述。
+   * Add key views with a shared talent ID and return their reference names. Default to the person role so
+   * the server can combine the views and load the identity description.
    */
   addTalentToBoard(t: Talent, views: TalentView[] = ['front', '3q_left', 'profile_left', '3q_right', 'profile_right'], origin?: { x: number; y: number }): string[] {
     const st = board()
     let picked = views.filter((v) => t.views?.[v]).slice(0, 3)
-    // 真人模特还没生成标准视图时，原始照片就是身份参考
+    // Use original photos as identity references until standard views are available.
     if (!picked.length && t.views?.source_photo) picked = ['source_photo']
     if (!picked.length) {
       toast.message(`模特「${t.name}」还没有通过的视图`)
@@ -162,7 +162,7 @@ export const studioActions = {
     return els.map((e) => e.label!)
   },
 
-  /** 在画布上新建一个 AI 节点，可同时把素材按顺序接到合适的端口上 */
+  /** Create a canvas AI node and optionally attach assets to matching ports in order. */
   createOp(tool: string, opts: { inputIds?: string[]; port?: string; at?: { x: number; y: number }; select?: boolean } = {}): string | undefined {
     const preset = nodePreset(tool)
     const spec = preset ?? OP_BY_TOOL[tool]
@@ -174,7 +174,7 @@ export const studioActions = {
       id: st.newId(),
       kind: 'op',
       tool: spec.tool,
-      // 默认的品牌预设：平台 / 语言 / 字体风格 / 清晰度 / 模特 / 文案语气（只替换默认值，CLAUDE.md §35 N4）
+      // Apply brand defaults for destination, language, typography, resolution, talent and tone only to unchanged parameters.
       ...(preset && (preset.defaults.market_app === 'wig_tryon' || preset.defaults.market_fields?.lookbook) ? { needs: preset.inputs.filter(p => p.key === 'image' || p.key === 'refs')
         .map(p => ({ port: p.key, label: p.label, internal: [] })) } : preset?.defaults.market_framing ? { needs: [
         { port: 'image', label: '试穿人物照片', internal: [] }, { port: 'refs', label: '服装参考', internal: [] },
@@ -218,13 +218,13 @@ export const studioActions = {
   },
 
   /**
-   * 套用流程模板：按模板摆好一组节点，选中的素材按顺序接到插槽上，节点之间用上游连线串起来。
-   * 返回新建的节点 id（未运行），提示里可一键运行整条流程。
+   * Lay out the recipe, assign selected assets to its slots and connect its internal dependencies. Return
+   * the new node IDs without executing and offer a single action to run the workflow.
    */
   /**
-   * 流程视图「整理」（界面打磨 D）：按步骤从左到右排成列——来源素材 → 第 1 步 → 它的成品 → 第 2 步 → …；
-   * 每一步的成品紧挨在它右边，来源素材和用它的那一步对齐。只动参与流程的元素（节点、它们的输入和产出），
-   * 画板和画板里的东西、和流程无关的素材不动。可以撤销。`sizeOf` 给实际渲染的尺寸（节点高度是自动量出来的）。
+   * Arrange workflow elements from left to right, placing results beside their steps and aligning sources
+   * to the first consumer. Preserve artboards, their contents and unrelated assets. Use measured
+   * dimensions from sizeOf and keep the change undoable.
    */
   tidyFlow(sizeOf: (id: string) => { w: number; h: number } | undefined, scope?: Set<string>): number {
     const st = board()
@@ -252,7 +252,7 @@ export const studioActions = {
       return r
     }
     ops.forEach((o) => rankOf(o))
-    // 列：0 = 来源素材；第 r 步 = 2r+1；它的成品 = 2r+2
+    // Column zero holds sources. Step r goes at 2r + 1 and its outputs at 2r + 2.
     const cols = new Map<number, string[]>()
     const placed = new Set<string>()
     const put = (c: number, id: string) => {
@@ -286,7 +286,7 @@ export const studioActions = {
     let x = ox
     for (const c of [...cols.keys()].sort((a, b) => a - b)) {
       const ids = cols.get(c)!
-      // 成品列：每组和产出它的节点顶部对齐；来源列：和第一个用它的节点对齐（之后的列已经按依赖排好）
+      // Top-align each output group to its producer and each source to its first consumer after ordering by dependency.
       if (c > 0 && c % 2 === 1) ids.sort((a, b) => byY(a, b))
       let y = oy
       for (const id of ids) {
@@ -358,7 +358,7 @@ export const studioActions = {
     return ids
   },
 
-  /** 把选中的节点存成「我的流程模板」 */
+  /** Save selected nodes as a personal workflow template. */
   async saveRecipe(opIds: string[], name: string) {
     const ops = opIds.map((id) => board().get(id)).filter((e): e is OpElement => e?.kind === 'op')
     const recipe = recipeFromOps(ops, getEl, name)
@@ -366,7 +366,10 @@ export const studioActions = {
     return useRecipeStore.getState().save(recipe)
   },
 
-  /** 把素材或上游节点连到节点端口（单值端口替换原连接，多值 / 批量端口追加） */
+  /**
+   * Connect an asset or upstream node. Replace a single-value connection and append to multi-value or
+   * batch ports.
+   */
   connect(opId: string, sourceId: string, portKey?: string, history = true): boolean {
     const st = board()
     const owners = frameOwnerMap(st.elements)
@@ -395,7 +398,7 @@ export const studioActions = {
     return true
   },
 
-  /** 输入连线由端口持有，结果连线由生成节点持有。两端素材都保留。 */
+  /** Ports own input edges. Producing nodes own output edges. Preserve the assets at both ends. */
   disconnect(opId: string, link: OpInput | string) {
     const st = board()
     const op = st.get(opId)
@@ -416,7 +419,7 @@ export const studioActions = {
     st.updateElement(op.id, { inputs, args: invalidatedArgs(op, link.port, inputs) }, { history: true })
   },
 
-  /** 参考迁移：互换目标图与参考图 */
+  /** Swap the target and reference images for reference transfer. */
   swapTransfer(opId: string) {
     const op = board().get(opId)
     if (op?.kind !== 'op' || op.tool !== 'reference_transfer') return
@@ -424,7 +427,7 @@ export const studioActions = {
     board().updateElement(op.id, { inputs, args: invalidatedArgs(op) } as Partial<BoardElement>, { history: true })
   },
 
-  /** 设定节点的「选用」产出：下游从这个节点取图时用它 */
+  /** Use this selected node output for downstream connections. */
   pickOutput(opId: string, elementId: string) {
     const op = board().get(opId)
     if (op?.kind !== 'op' || !op.outputIds.includes(elementId)) return
@@ -582,7 +585,7 @@ export const studioActions = {
     void studio().runTool(meta.toolName, meta.args, { summary: `重新生成 @${label(id)}`, anchorId: id })
   },
 
-  /** 把元素的生成参数回填到输入框 */
+  /** Restore an element's generation settings into the composer. */
   reuseParams(id: string) {
     const el = board().get(id)
     const meta = el && 'meta' in el ? el.meta : undefined
@@ -696,7 +699,7 @@ export const studioActions = {
     return el.id
   },
 
-  /** 设计文字图层：放在可视区中心并直接进入编辑 */
+  /** Center a text layer in the viewport and begin editing it. */
   addDesignText(at?: { x: number; y: number }) {
     const st = board()
     const c = at ?? st.viewCenter
@@ -717,7 +720,7 @@ export const studioActions = {
     useStudioUi.getState().setEditingText(el.id)
   },
 
-  /** 批量改图层属性（位置、尺寸、旋转、不透明度、文字样式…） */
+  /** Update position, size, rotation, opacity or text styles across a selection. */
   setLayerProps(ids: string[], patch: Partial<BoardElement> | ((el: BoardElement) => Partial<BoardElement>), history = true) {
     const patches: Record<string, Partial<BoardElement>> = {}
     for (const id of ids) {
@@ -759,7 +762,7 @@ export const studioActions = {
     }
   },
 
-  /** 对齐：多选相对选区；单个元素相对它所在的画板 */
+  /** Align a selection to its bounds or a single element to its artboard. */
   align(ids: string[], mode: AlignMode) {
     const st = board()
     const owners = frameOwnerMap(st.elements)
@@ -784,7 +787,10 @@ export const studioActions = {
     st.updateMany(distributePatches(els, axis), { history: true })
   },
 
-  /** 要合成的图层（按画布图层顺序，和选中顺序无关）：选中单个画板时取画板里的内容并裁到画板范围 */
+  /**
+   * Composite in layer order regardless of selection order. A single selected artboard clips its contents
+   * to its bounds.
+   */
   layerScope(ids: string[]) {
     const set = new Set(ids)
     const els = board().elements.filter((e) => set.has(e.id))
@@ -795,7 +801,7 @@ export const studioActions = {
     return { els: els.filter((e) => e.kind !== 'frame'), clip: null, background: undefined, name: '合并图层' }
   },
 
-  /** 合并图层：按画布上的样子合成一张新图片（原图层保留），放在选区右侧 */
+  /** Create a merged image to the right of the selection while retaining all original layers. */
   async flatten(ids: string[]) {
     const scope = studioActions.layerScope(ids)
     const tid = toast.loading('正在合并图层…')
@@ -828,7 +834,7 @@ export const studioActions = {
     }
   },
 
-  /** 导出 PNG：选中画板 = 导出画板；多个图层 = 合成后导出 */
+  /** Export a selected artboard or composite multiple layers into a PNG. */
   async exportPng(ids: string[]) {
     const scope = studioActions.layerScope(ids)
     const tid = toast.loading('正在导出…')
@@ -846,7 +852,7 @@ export const studioActions = {
     }
   },
 
-  /** 导出可编辑的 PPTX / Word：画板 = 一页，设计文字导出成原生文字 */
+  /** Export one page per artboard with editable native text in PPTX or Word. */
   async exportOffice(kind: 'pptx' | 'docx', ids: string[]) {
     const tid = toast.loading(kind === 'pptx' ? '正在导出 PPTX…' : '正在导出 Word…')
     try {
@@ -861,7 +867,7 @@ export const studioActions = {
     }
   },
 
-  /** 分层导出 PSD：每个元素一层（拆图层的结果、画板里的设计） */
+  /** Export one PSD layer per element for extracted layers or artboard designs. */
   async exportPsd(ids: string[]) {
     const scope = studioActions.layerScope(ids)
     const tid = toast.loading('正在导出 PSD…')
@@ -874,12 +880,12 @@ export const studioActions = {
     }
   },
 
-  /** AI 拆分图层：干净背景 + 透明主体 + 可编辑文字 */
+  /** Use AI to separate a clean background, a transparent subject and editable text. */
   splitLayers(id: string) {
     useStudioUi.setState({ layerIds: [id] })
   },
 
-  /** 改图中文字 / 翻译图中文字（精准文字渲染） */
+  /** Edit or translate text in the image with precise typography. */
   retext(id: string, edits: Array<{ from: string; to: string }>, translateTo?: string, model?: string) {
     const changes = edits.filter((e) => e.from.trim() && e.from !== e.to)
     const desc = translateTo ? `翻译为${translateTo}` : changes.map((e) => `「${e.from}」→「${e.to || '删除'}」`).join('，')
@@ -888,7 +894,7 @@ export const studioActions = {
     }, { summary: `改 @${label(id)} 的文字：${desc}`, anchorId: id })
   },
 
-  /** 镜头光影：同一画面换角度、光线、景深、调色 */
+  /** Adjust angle, lighting, depth of field and color in the same scene. */
   cameraEdit(id: string, opts: { camera_angle?: string; lighting?: string; focus?: string; color_grade?: string }, summary: string) {
     void studio().runTool('edit_image', { image: id, mode: 'camera', ...opts, model: imageModel() }, { summary: `@${label(id)} ${summary}`, anchorId: id })
   },

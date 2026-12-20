@@ -240,7 +240,7 @@ func (a *App) ListAIRuns(w http.ResponseWriter, r *http.Request) {
 			var parsed any
 			if oj.Valid {
 				_ = json.Unmarshal([]byte(oj.String), &parsed)
-				pubid.PublicizeKeys(parsed, "asset_id", "asset_ids") // 异步 worker 写进去的素材 id
+				pubid.PublicizeKeys(parsed, "asset_id", "asset_ids") // Asset ID recorded by the asynchronous worker
 			}
 			list = append(list, map[string]any{
 				"id": pubid.Of(id), "project_id": pubid.OfNull(pid), "provider": prov, "model": db.NullStr(model),

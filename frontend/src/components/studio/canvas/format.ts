@@ -18,13 +18,13 @@ export function visibleNodeRect(el: BoardElement, frames: FrameElement[]) {
   return { x: el.x - pad, y: el.y - pad - caption, w: el.w + 2 * pad, h: el.h + 2 * pad + caption }
 }
 
-/** 画布上的等宽规格（设计稿 figcaption 右侧的「1:1 · 2K」） */
+/** Monospaced canvas caption for aspect ratio and resolution. */
 
 const RATIOS: Array<[number, number]> = [
   [1, 1], [4, 3], [3, 4], [3, 2], [2, 3], [16, 9], [9, 16], [4, 5], [5, 4], [21, 9], [9, 21], [2, 1], [1, 2], [1, 4], [4, 1], [1, 8], [8, 1],
 ]
 
-/** 宽高 → 最接近的常用比例（差 2% 以内），否则 null */
+/** Return the nearest common ratio within 2% or null. */
 export function ratioLabel(w?: number, h?: number): string | null {
   if (!w || !h) return null
   const r = w / h
@@ -37,7 +37,7 @@ export function ratioLabel(w?: number, h?: number): string | null {
   return best && diff < 0.02 ? `${best[0]}:${best[1]}` : null
 }
 
-/** 最长边 → 清晰度档位 */
+/** Map the long edge to a resolution tier. */
 export function resLabel(w?: number, h?: number): string | null {
   if (!w || !h) return null
   const m = Math.max(w, h)
@@ -48,7 +48,7 @@ export function resLabel(w?: number, h?: number): string | null {
   return `${m}px`
 }
 
-/** 「1:1 · 2K」；比例不常见时写像素尺寸 */
+/** Show ratio and resolution, or pixel dimensions for uncommon shapes. */
 export function sizeMeta(w?: number, h?: number, extra?: string | null): string {
   if (!w || !h) return extra ?? ''
   const ratio = ratioLabel(w, h)

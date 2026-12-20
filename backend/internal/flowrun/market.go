@@ -91,7 +91,7 @@ func validateMarket(req *CreateRequest) error {
 		}
 	}
 	// sizes counts images (the wiring checks walk zone_1…zone_N). The limits count
-	// people in the model zones: a 模特库 talent arrives as several views of one person.
+	// A talent slot can contain multiple views of one person.
 	sizes := map[string]int{}
 	persons := map[string]int{}
 	views := map[string]int{}

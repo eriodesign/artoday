@@ -22,7 +22,7 @@ func mockEngine(t *testing.T) *Engine {
 	}
 }
 
-// 演示模式下用无浏览器入口跑完整的像素锁定链路：只留商品 → 转遮罩 → 放到幕布 → 补画 → 合成
+// Exercise product isolation, masking, placement, inpainting and compositing without a browser or paid calls.
 func TestRunHeadlessPixelLockChainInDemoMode(t *testing.T) {
 	e := mockEngine(t)
 	ctx := context.Background()
@@ -68,7 +68,7 @@ func TestRunHeadlessPixelLockChainInDemoMode(t *testing.T) {
 	if out.Rect.Dx() != 120 || out.Rect.Dy() != 160 {
 		t.Fatalf("composite size %v", out.Rect)
 	}
-	// 椭圆中心（锁定区）是原图像素
+	// The locked center of the ellipse must retain its original pixels.
 	c := out.NRGBAAt(60, 64)
 	if o := photo.NRGBAAt(60, 64); c != o {
 		t.Fatalf("locked centre should be the original pixel: %v vs %v", c, o)

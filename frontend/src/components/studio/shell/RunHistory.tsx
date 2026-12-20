@@ -32,7 +32,7 @@ function when(t: number) {
   return d.toDateString() === today.toDateString() ? `${p(d.getHours())}:${p(d.getMinutes())}` : `${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
-/** 本项目的运行记录：跑过的每一步（最近的在上），点一下定位到成品或节点 */
+/** Show the project's steps newest first. Click to reveal an output or node. */
 export function RunHistoryList({ onPick, limit = 40 }: { onPick?: () => void; limit?: number }) {
   const elements = useBoardStore((s) => s.elements)
   const rows = useMemo(() => {
@@ -72,7 +72,7 @@ export function RunHistoryList({ onPick, limit = 40 }: { onPick?: () => void; li
   )
 }
 
-/** 运行记录按钮（侧栏底部 / 节点工作流顶部的「运行历史」） */
+/** Run history trigger for the sidebar footer and workflow header. */
 export function RunHistoryButton({ children, 'aria-label': label, side = 'right', align = 'end', className }: {
   children: ReactNode
   'aria-label'?: string

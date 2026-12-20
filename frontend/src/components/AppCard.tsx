@@ -6,8 +6,9 @@ import { ExampleStrip } from '@/components/TemplateCard'
 import { cn } from '@/lib/utils'
 
 /**
- * 应用封面：有真实成品就用成品（设计稿 08 的卡片是一张整图）；`withInput` 时左下角加原图小样（介绍页、画布套用应用）。
- * 还没有真实成品的画「输入 → 成品规格」示意，不拿别的图冒充。父元素给高度时传 `className="h-full aspect-auto"`。
+ * Display a real output as the app cover. withInput adds the source thumbnail at the lower left.
+ * Otherwise show an input and output diagram. Use className="h-full aspect-auto" when the parent sets the
+ * height.
  */
 export function AppCover({ app, className, small, withInput = true }: { app: AppEntry; className?: string; small?: boolean; withInput?: boolean }) {
   const ex = app.example
@@ -35,7 +36,7 @@ export function AppCover({ app, className, small, withInput = true }: { app: App
   )
 }
 
-/** 应用卡片（设计稿 .itemcard）：一张成品 174px + 名字和箭头 + 一句说明（右边是预计积分）；点开是介绍页 */
+/** App card with a 174 px preview, title, arrow, summary and estimated credits. Opens the overview. */
 export function AppCard({ app, to, onClick, imageHeight = 174 }: { app: AppEntry; to?: string; onClick?: () => void; imageHeight?: number }) {
   const body = (
     <>

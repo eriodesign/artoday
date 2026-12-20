@@ -16,7 +16,7 @@ func TestKeyToCutout(t *testing.T) {
 	for y := 0; y < 100; y++ {
 		for x := 0; x < 200; x++ {
 			c := color.NRGBA{R: 8, G: 250, B: 12, A: 255}
-			// 主体：中间的红色方块，里面有一块幕布色空隙（不和边缘相连，也要抠掉）和一块暗绿图案（保留）
+			// The red center square encloses a screen-colored gap to remove and a dark green pattern to preserve.
 			if x >= 60 && x < 140 && y >= 20 && y < 80 {
 				c = color.NRGBA{R: 220, G: 40, B: 30, A: 255}
 				if x >= 95 && x < 105 && y >= 45 && y < 55 {
@@ -88,9 +88,9 @@ func TestCompositeLocked(t *testing.T) {
 		}
 		return img
 	}
-	orig := fill(color.NRGBA{200, 160, 90, 255}) // 原图：金发色
-	result := fill(color.NRGBA{40, 30, 30, 255}) // 生成结果：颜色被改了
-	mask := fill(color.NRGBA{0, 0, 0, 0})        // 遮罩：上半部分是头发
+	orig := fill(color.NRGBA{200, 160, 90, 255}) // Original blonde hair.
+	result := fill(color.NRGBA{40, 30, 30, 255}) // The generated result changed the color.
+	mask := fill(color.NRGBA{0, 0, 0, 0})        // The top half of the mask covers hair.
 	for y := 0; y < 200; y++ {
 		for x := 0; x < 400; x++ {
 			mask.SetNRGBA(x, y, color.NRGBA{0, 0, 0, 255})

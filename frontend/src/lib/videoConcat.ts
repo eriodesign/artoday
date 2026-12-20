@@ -90,7 +90,7 @@ export async function concatVideos(
     fps?: number
     maxSide?: number
     onProgress?: (done: number, total: number) => void
-    /** 页面在后台、录制暂停中（true）/ 回到前台继续（false） */
+    /** True pauses recording in a background tab. False resumes it in the foreground. */
     onPause?: (paused: boolean) => void
   } = {},
 ): Promise<ConcatResult> {
@@ -189,7 +189,7 @@ export async function concatVideos(
     release()
     throw err
   }
-  // 以第一段的画幅为准，其余按 contain 居中（黑边）
+  // Use the first clip's aspect ratio and center subsequent clips with black letterboxing.
   const maxSide = opts.maxSide ?? 1920
   const s0 = Math.min(1, maxSide / Math.max(clips[0].videoWidth, clips[0].videoHeight))
   const W = Math.round((clips[0].videoWidth * s0) / 2) * 2
@@ -203,8 +203,8 @@ export async function concatVideos(
   try { stream = canvas.captureStream(fps) }
   catch (error) { release(); throw error }
 
-  // 原声：每段接到同一个录音目的地（不输出到扬声器）。音频上下文起不来（没有用户手势时 Safari 会一直挂起）
-  // 就不接原声——元素一旦接入上下文就只能经由它出声，所以先确认 running 再接。
+  // Route all clips to a shared recording destination without speaker output. Safari may suspend the audio context until a user gesture.
+  // Connect media only after the context is running because it becomes the element's only audio output.
   let audio: AudioContext | null = null
   const fading = new Map<HTMLVideoElement, GainNode>()
   if (opts.muteAudio && !music) {
@@ -281,8 +281,8 @@ export async function concatVideos(
     painter.paint(ctx, time, ({ index, overlay }) => overlays[overlay] ?? clips[index])
   }
 
-  // 录制是实时的：页面在后台时浏览器把定时器降到每秒一次、还可能暂停静音视频，录出来是卡顿的幻灯片。
-  // 所以后台期间暂停录制和播放，回到前台从原处接着录。
+  // Background tabs can throttle timers to one tick per second or pause muted video, disrupting real-time capture.
+  // Pause recording and playback while hidden and resume from the same position when visible.
   let started = false
   let suspended = false
   let current: { hold: () => void; go: () => void } | null = null

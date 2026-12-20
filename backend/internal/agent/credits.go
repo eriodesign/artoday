@@ -10,11 +10,11 @@ import (
 	"creator-backend/internal/rustai"
 )
 
-// 积分：每次工具调用（对话智能体、画布节点 / 一键操作、服务端运行以外的无头调用）都经过 ExecuteTool——
-// 调用模型前按引擎标价预估并预留，完成后按工具结果里的实际花费（cost_usd）结算、多余的退回；失败 / 取消全额退回。
-// 本地处理（像素节点、图像处理、计划 / 画布操作）预估为 0，不写账本。
-// 服务端流程运行的步骤由运行整体预留（billing.MarkCovered），这里不再按次预留，避免重复计费。
-// 预估规则和前端 lib/cost.ts 保持一致。
+// ExecuteTool handles billing for chat, canvas actions and standalone headless calls.
+// Reserve the estimate, settle cost_usd and release the remainder. Refund failures and cancellations in full.
+// Local pixel edits, planning and board operations cost zero and skip the ledger.
+// billing.MarkCovered tells tools that the workflow already reserved their credits.
+// Keep estimates consistent with frontend/src/lib/cost.ts.
 
 // ExecuteTool runs one tool with credits: reserve the estimate → run → settle the
 // actual cost and refund the rest (failure / cancel / panic: refund everything).
@@ -203,7 +203,7 @@ func hasPlanRefs(args map[string]any) bool {
 	return len(stringList(args["reference_images"])) > 0 || strArg(args, "reference_image") != "" || strArg(args, "image") != ""
 }
 
-// fallbackUSD：目录里没有价格时的保守估计（每次调用），和前端 lib/cost.ts 的 FALLBACK 一致。
+// fallbackUSD matches the client's conservative per-call price when the catalog omits one.
 var fallbackUSD = map[string]float64{"image": 0.045, "video": 0.98, "text": 0.01, "vision": 0.01}
 
 // Fetch once per credential via the gateway cache. Never use another user's price list.
@@ -342,7 +342,7 @@ func (e *Engine) EstimateWithCatalog(req *StreamRequest, tool string, args map[s
 		return img() * float64(count)
 	case "edit_image":
 		if editOp(firstNonEmpty(strArg(args, "mode"), "edit")) == "model_swap" {
-			// 第一次：抠锁定遮罩 + 补画（两次改图）+ 识别商品；遮罩 / 描述缓存在参数里之后只补画一次
+			// The first pass identifies the product, extracts a mask and inpaints. Cache hits only need inpainting.
 			edits := 2.0
 			if strArg(args, "lock_mask_url") != "" || !boolArg(args, "lock", true) {
 				edits = 1
@@ -371,7 +371,7 @@ func (e *Engine) EstimateWithCatalog(req *StreamRequest, tool string, args map[s
 		}
 		usd := perTarget * float64(n)
 		if strArg(args, "attribute_spec") == "" {
-			usd += vis() // 第一次分析（批量共用）
+			usd += vis() // Analyze once for the whole batch.
 		}
 		if boolArg(args, "qa", false) {
 			usd += vis() * float64(clampInt(intArg(args, "max_rounds", 2), 1, 3)) * float64(n)
@@ -390,7 +390,7 @@ func (e *Engine) EstimateWithCatalog(req *StreamRequest, tool string, args map[s
 		}
 		return usd
 	case "compose_document":
-		// 一次规划（缓存了规划就不再调用）+ 配图按页数上限估（实际只给部分页配图，多出来的会退回）
+		// Reserve one uncached plan and up to one image per page. Release unused image credits later.
 		n := clampInt(intArg(args, "count", 6), 4, 12)
 		if strArg(args, "format") == "doc" {
 			n = clampInt(intArg(args, "count", 5), 3, 10)
@@ -415,8 +415,8 @@ func (e *Engine) EstimateWithCatalog(req *StreamRequest, tool string, args map[s
 	case "generate_text", "enhance_prompt":
 		return callPrice("text", pickModel(strArg(args, "model"), p.TextModel, e.cfgModel("text"), "auto"))
 	default:
-		// 本地处理（像素节点、transform_image）、计划 / 画布操作：不调用模型。
-		// 没登记的新工具也按 0 预估；真有花费时结算会按实际花费直接扣。
+		// Local image transforms and plan or board operations never call a model.
+		// Estimate unregistered tools at zero and charge any actual cost at settlement.
 		return 0
 	}
 }

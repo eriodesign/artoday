@@ -34,7 +34,7 @@ export const instantiateTemplate = (id: string, data?: { name?: string; project_
 export const createTemplate = (data: { name: string; category: string; description?: string; workflow_json: unknown; is_public?: boolean; note?: string }) =>
   http.post<{ id: string; name: string; category: string; version: number }, { id: string; name: string; category: string; version: number }>('/templates', data)
 
-/** 改我的应用：每次保存记一版（note = 这次改了什么） */
+/** Save a new version of My Apps with an optional change note on every edit. */
 export const updateTemplate = (id: string, data: { name?: string; description?: string; cover_url?: string; workflow_json?: unknown; note?: string }) =>
   http.put<any, { id: string; name: string; version: number }>(`/templates/${id}`, data)
 

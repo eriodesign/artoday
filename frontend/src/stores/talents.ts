@@ -3,7 +3,7 @@ import * as talentsApi from '@/api/talents'
 import type { Talent } from '@/api/talents'
 import { useAuthStore } from './auth'
 
-/** 模特库列表缓存：模特选择器（应用表单、画布节点、输入框 @）共用 */
+/** Cache the talent list for app forms, canvas nodes and inline mentions. */
 interface TalentsState {
   list: Talent[]
   loaded: boolean
@@ -54,10 +54,10 @@ useAuthStore.subscribe(({ token }, previous) => {
   }
 })
 
-/** 可以用于生成的模特：没停用、没归档、授权没过期 */
+/** Generation requires active, unarchived talent with valid consent. */
 export const isUsableTalent = (t: Talent) => (t.status === 'active' || t.status === 'draft') && t.consent_state !== 'expired'
 
-/** 身份包里已通过的标准视图数 */
+/** Number of approved standard views in the identity pack. */
 export function viewCount(t: Talent): number {
   return talentsApi.PACK_VIEWS.filter((v) => t.views?.[v]).length
 }

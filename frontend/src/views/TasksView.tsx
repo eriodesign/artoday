@@ -118,7 +118,7 @@ function TaskRow({ r, unseen, open }: { r: FlowRunSummary; unseen: boolean; open
   </tr>
 }
 
-/** 执行计划：多项的运行一项一行；单项的运行按节点（步骤）列出 */
+/** Show one row per batch item or one row per node for a single item. */
 function planSteps(run: FlowRun): Array<{ key: string; label: string; state: StepState; statusLabel?: string }> {
   const ended = !isActiveRun(run)
   if (run.items.length > 1) {
@@ -253,7 +253,7 @@ export default function TasksView() {
     }
   }
 
-  // 失败的项逐个从头重跑（成功的不动）；整次运行失败 / 中断的用「继续」
+  // Restart failed items individually and keep successful ones. Resume a failed or interrupted run as a whole.
   const retryFailed = (r: FlowRunSummary) =>
     act(
       r.id,

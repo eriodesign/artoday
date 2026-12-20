@@ -5,7 +5,10 @@ import { Button } from '@/components/ui/button'
 
 type Question = { title: string; description?: ReactNode; confirm: string; danger?: boolean; alert?: boolean }
 
-/** 从代码里提问（删除等不可撤销的操作）：`if (await ask({...})) …`。标题说会发生什么，按钮是动词，取消在前 */
+/**
+ * Await ask({...}) before irreversible actions. Describe the effect in the title, use action verbs and
+ * place Cancel first.
+ */
 export function useConfirm(): [(q: Question) => Promise<boolean>, ReactNode] {
   const [q, setQ] = useState<Question | null>(null)
   const resolve = useRef<(v: boolean) => void>(() => {})

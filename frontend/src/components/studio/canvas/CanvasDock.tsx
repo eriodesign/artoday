@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { motionMs } from '@/lib/motion'
 import { canvasFit } from './fitState'
 
-/** 画布上的工具坞（设计稿 .dock）：纸面 + 细线、6px 圆角、4px 内边距 */
+/** Canvas dock with a paper surface, thin border, 6 px radius and 4 px padding. */
 export function Dock({ children, className, label }: { children: ReactNode; className?: string; label: string }) {
   return (
     <div

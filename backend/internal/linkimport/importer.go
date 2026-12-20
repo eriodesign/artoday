@@ -171,12 +171,12 @@ func (im *Importer) Import(ctx context.Context, raw string) (*Result, error) {
 	case resp.Status == http.StatusNotFound || resp.Status == http.StatusGone:
 		return nil, fail("link_not_found", msgNotFound, http.StatusUnprocessableEntity, nil)
 	case resp.Status >= 300:
-		// 401 / 403 / 429 / 503 和停在跳转上的页面，基本都是反爬或要求登录
+		// Statuses 401, 403, 429, 503 and unresolved redirects usually indicate access restrictions or a required login.
 		return nil, fail("link_blocked", msgBlocked, http.StatusUnprocessableEntity, nil)
 	}
 	res := &Result{SourceURL: resp.FinalURL.String()}
 
-	// 直接粘了一张图片的链接
+	// A direct image URL.
 	if strings.HasPrefix(resp.ContentType, "image/") {
 		if img, _, ok := im.verify(resp.Body, resp.FinalURL.String()); ok {
 			res.Images = []Image{img}
@@ -192,7 +192,7 @@ func (im *Importer) Import(ctx context.Context, raw string) (*Result, error) {
 	res.Title, res.Text = page.Title, page.Text
 	cands := page.Candidates
 
-	// Shopify：/products/<handle>.js 有完整图集和标题
+	// Shopify exposes the full gallery and title at /products/<handle>.js.
 	if m := reShopifyProduct.FindStringSubmatch(resp.FinalURL.Path); m != nil && looksShopify(resp.FinalURL, resp.Body) {
 		if title, text, imgs := im.shopifyProduct(ctx, resp.FinalURL, m[1]); len(imgs) > 0 || title != "" {
 			res.Title, res.Text = firstNonEmpty(title, res.Title), firstNonEmpty(text, res.Text)
@@ -322,7 +322,7 @@ func (im *Importer) download(ctx context.Context, cands []string, page *url.URL)
 	sem := make(chan struct{}, im.Concurrency)
 	var wg sync.WaitGroup
 	referer := page.Scheme + "://" + page.Host + "/"
-	var total atomic.Int64 // 一次导入最多保留这么多图片字节，防止恶意页面把内存撑爆
+	var total atomic.Int64 // Cap retained image bytes per import to limit memory use on hostile pages.
 	for i, c := range cands {
 		u, err := url.Parse(c)
 		if err != nil {
@@ -353,7 +353,7 @@ func (im *Importer) download(ctx context.Context, cands []string, page *url.URL)
 	}
 	wg.Wait()
 
-	// 去重：内容完全相同，或同一张图的不同尺寸（结构 + 颜色都几乎一样）——留大的那张、放在靠前的位置
+	// For identical files and near-identical resizes with matching structure and color, keep the largest at the earliest position.
 	var kept []fetchedImage
 	seen := map[[20]byte]bool{}
 	for _, f := range out {
@@ -386,7 +386,7 @@ func (im *Importer) download(ctx context.Context, cands []string, page *url.URL)
 	return imgs
 }
 
-const maxPixels = 25_000_000 // 5000×5000：商品图足够，又不会被像素炸弹撑爆内存
+const maxPixels = 25_000_000 // A 5000 × 5000 pixel cap supports product photos and limits decoded image memory.
 
 // verify checks the bytes are a real image (fully decodable, not a pixel bomb) and large enough.
 func (im *Importer) verify(data []byte, src string) (Image, image.Image, bool) {

@@ -63,7 +63,7 @@ function setArgs(op: OpElement, patch: Record<string, any>) {
   if (current?.kind === 'op') board.updateElement(op.id, { args: patchNodeArgs(current, patch) })
 }
 
-/** 文本框延迟写回时，按画布里最新的节点参数合并（期间别的参数可能已经改了） */
+/** Merge delayed text updates with current canvas parameters so other edits survive. */
 function setArgLatest(opId: string, key: string, v: string) {
   const cur = useBoardStore.getState().get(opId)
   if (cur?.kind === 'op') setArgs(cur, { [key]: v })
@@ -82,7 +82,7 @@ function useElementLookup(op: OpElement): GetEl {
 function Thumb({ el, className }: { el: BoardElement | undefined; className?: string }) {
   if (el?.kind === 'image') return <img src={imageSrc(el.url, 128, el.remoteUrl)} alt="" draggable={false} className={cn('rounded-xs object-cover', className)} />
   if (el?.kind === 'video') {
-    // 没有封面时用视频首帧（preload=metadata 只取首帧，不播放）
+    // Use the first video frame when the cover is absent. Preload metadata without starting playback.
     return el.posterUrl
       ? <img src={imageSrc(el.posterUrl, 128)} alt="" draggable={false} className={cn('rounded-xs object-cover', className)} />
       : <video src={`${el.url}#t=0.1`} muted playsInline preload="metadata" className={cn('rounded-xs bg-onyx object-cover', className)} />
@@ -111,7 +111,7 @@ function InputChip({ op, input, port, getEl, order }: { op: OpElement; input: Op
   )
 }
 
-/** 检查器里给端口添加素材：列出画布上类型匹配的素材 */
+/** Offer compatible canvas assets for an inspector port. */
 function AddInput({ op, port, getEl }: { op: OpElement; port: PortSpec; getEl: GetEl }) {
   const options = useBoardValue((s) => s.elements.filter((e) => (e.kind === 'image' || e.kind === 'video' || e.kind === 'text') && port.accepts.includes(e.kind) && !e.hidden && e.label
     && !op.inputs.some((i) => i.port === port.key && i.elementId === e.id) && !op.outputIds.includes(e.id)), sameItems)
@@ -141,7 +141,7 @@ function AddInput({ op, port, getEl }: { op: OpElement; port: PortSpec; getEl: G
   )
 }
 
-/** 字段标题（设计稿 .fieldlabel）：12px / 620 */
+/** Field label with 12 px type at weight 620. */
 function FieldLabel({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="mb-[3px] flex items-center justify-between gap-2 text-xs font-[620] text-editor-text">
@@ -151,7 +151,7 @@ function FieldLabel({ children, aside }: { children: ReactNode; aside?: ReactNod
   )
 }
 
-/** 输入端口（检查器里）：标题 + 面板色字段框，里面是已连接的素材标签、待连接提示和「添加」 */
+/** Inspector input with a title, connected asset chips, a connection hint and an Add action. */
 // Ports where a person is expected: the new model of a swap, or the cast of a video / storyboard / generation.
 const personPort = (op: OpElement, port: PortSpec) => port.key === 'refs' && (op.tool === 'edit_image'
   ? op.args.mode === 'model_swap' || op.args.mode === 'replace_person'
@@ -182,11 +182,11 @@ function PortRow({ op, port, getEl, inCanvas }: { op: OpElement; port: PortSpec;
   )
 }
 
-/** 节点产出：单击定位，悬停可设为「选用」（下游取用这张） */
+/** Click an output to locate it or hover to select it for downstream inputs. */
 function OutputStrip({ op, getEl }: { op: OpElement; getEl: GetEl }) {
   const outs = opOutputs(op, getEl)
   if (!outs.length) return null
-  // 只有手动选用才打勾；没选用时下游跟随最近一次运行的产出（批量时是这一批），用细框标出
+  // Check only explicit choices. Otherwise outline the latest output or batch followed by downstream nodes.
   const explicit = op.pick && outs.includes(op.pick) ? op.pick : undefined
   const latest = new Set(explicit ? [] : (op.lastRun?.length ? op.lastRun : [outs[outs.length - 1]]))
   const shown = outs.slice(-8)
@@ -239,7 +239,7 @@ function OutputStrip({ op, getEl }: { op: OpElement; getEl: GetEl }) {
   )
 }
 
-/** 随模型变化的选项（画幅 / 清晰度 / 视频分辨率） */
+/** Model-specific ratios, image quality and video resolutions. */
 export function dynOptions(spec: ParamSpec, model: ModelOption | undefined): string[] | null {
   if (spec.dyn === 'image_aspect') return imageCaps(model).aspects
   if (spec.dyn === 'image_res') return imageSizeOptions(model)
@@ -247,7 +247,7 @@ export function dynOptions(spec: ParamSpec, model: ModelOption | undefined): str
   return null
 }
 
-/** 换模型后把不再支持的画幅 / 清晰度换成可用值 */
+/** Replace unsupported ratios and resolutions after a model change. */
 function fitArgsToModel(op: OpElement, model: ModelOption | undefined): Record<string, any> {
   const patch: Record<string, any> = {}
   for (const p of opSpecFor(op)?.params ?? []) {
@@ -301,7 +301,7 @@ function NodeSkill({ op }: { op: OpElement }) {
   </div>
 }
 
-/** 「放大编辑」：长提示词在大窗口里改（中文 / 英文 / 日文都能直接写），关掉就保存 */
+/** Edit long multilingual prompts in a larger window and save on close. */
 function PromptExpand({ op, spec, value }: { op: OpElement; spec: ParamSpec; value: string }) {
   const [open, setOpen] = useState(false)
   return (
@@ -330,7 +330,7 @@ function PromptExpand({ op, spec, value }: { op: OpElement; spec: ParamSpec; val
   )
 }
 
-/** 字段框（设计稿 .nodeprops .field）：字段底 + 字段细线、5px 圆角、内边距 7 / 8 */
+/** Field background and border with a 5 px radius and 7 px by 8 px padding. */
 const FIELD = 'rounded-md border border-field-line bg-field text-[13px] font-medium text-editor-text placeholder:font-normal placeholder:text-faint focus:border-mark'
 
 function Param({ op, spec, models }: { op: OpElement; spec: ParamSpec; models: ModelOption[] }) {
@@ -341,7 +341,7 @@ function Param({ op, spec, models }: { op: OpElement; spec: ParamSpec; models: M
   }
   if (allowed && (spec.type === 'select' || spec.type === 'segment')) {
     const labels = new Map<string, string>(spec.options.map((o) => [String(o.value), o.label]))
-    // 「跟随参考图」这类不属于模型能力的选项保留在最前面
+    // Keep model-independent options such as matching the reference image first.
     const extra = spec.options.filter((o) => o.value === 'auto').map((o) => ({ value: String(o.value), label: o.label }))
     spec = { ...spec, options: [...extra, ...allowed.map((a) => ({ value: a, label: labels.get(a) ?? a }))] }
   }
@@ -450,10 +450,10 @@ function Param({ op, spec, models }: { op: OpElement; spec: ParamSpec; models: M
   }
 }
 
-/** 专业 / 不常改的参数收进「高级」 */
+/** Group specialized or rarely changed controls under Advanced. */
 const ADVANCED_PARAMS = new Set(['raw', 'text_style', 'confirm_plan'])
 
-/** 节点关键规格（卡片上的等宽一行）：比例、清晰度、张数、时长…，最多 3 项 */
+/** Show up to three node details in one monospaced line, such as ratio, quality, count and duration. */
 function specChips(op: OpElement, spec: OpSpec): string[] {
   if (spec.inspector === 'story') {
     const optics = storyOpticsLabel(op.args)
@@ -494,8 +494,8 @@ function specChips(op: OpElement, spec: OpSpec): string[] {
 }
 
 /**
- * 节点参数与运行（右侧「属性」里用；画布上的卡片只放概要）：输入端口、参数、当前状态、产出版本、运行按钮。
- * `inCanvas` 保留兼容旧调用；`className` 可以换掉外层内边距。
+ * Properties provides input ports, settings, status, output versions and run controls. The canvas card
+ * shows a summary. Keep inCanvas for legacy callers and let className override padding.
  */
 export function OpBody({ op, inCanvas, className, hideRun }: { op: OpElement; inCanvas: boolean; className?: string; hideRun?: boolean }) {
   const t = useT()
@@ -524,13 +524,13 @@ export function OpBody({ op, inCanvas, className, hideRun }: { op: OpElement; in
   const isAdvanced = (p: ParamSpec) => ADVANCED_PARAMS.has(p.key) || (op.args.market_fields && p.key === 'instruction')
   const basic = params.filter((p) => !isAdvanced(p))
   const advanced = params.filter(isAdvanced)
-  // 连了文本输入时，提示词参数下面说明怎么用 {1} {2}… 指定插入位置
+  // Explain how {1}, {2} and other placeholders position connected text in the prompt.
   const textPorts = spec.inputs.filter((p) => p.accepts.includes('text'))
   const textCount = textPorts.reduce((n, p) => n + resolvedPortIds(op, p, getEl).length, 0)
   const tplKey = textCount ? promptKey(op.tool, op.args) : ''
   const latest = getEl(pickedOutput(op, getEl) ?? '')
   const sent = latest && 'meta' in latest ? latest.meta?.enginePrompt : undefined
-  // 只列已连接的输入和主输入，其余（参考图、标注图、指令…）收在「更多输入」里
+  // Show connected and primary inputs. Group other references, annotations and instructions under More inputs.
   const ports = inCanvas || showAllPorts
     ? spec.inputs
     : spec.inputs.filter((p, i) => i === 0 || op.inputs.some((x) => x.port === p.key) || (op.tool === 'edit_image' && personPort(op, p)))
@@ -555,7 +555,7 @@ export function OpBody({ op, inCanvas, className, hideRun }: { op: OpElement; in
     : stale ? '输入或参数在上次运行后改过，重新运行才会更新结果'
     : op.status === 'success' ? (op.summary ? '' : `已完成${op.outputIds.length ? `，产出 ${opOutputs(op, getEl).length} 个` : ''}`)
     : publicStatusText(op.statusText) || (spec.free ? '本地处理，不耗额度' : '还没有运行')
-  // 没运行过、也没有要说明的状态时不放状态卡（设计稿 路由补充 18）；运行按钮由调用方决定放在底部还是卡片里
+  // Hide the status card until there is a run or status to explain. The caller positions the run control.
   const showState = !hideRun || running || hasRun || op.awaiting || !!publicStatusText(op.statusText) || opOutputs(op, getEl).length > 0
   return (
     <div className={cn('space-y-2.5 px-3 pb-3 pt-1', className)}>
@@ -678,7 +678,7 @@ export function OpBody({ op, inCanvas, className, hideRun }: { op: OpElement; in
       {opticsNote && <p className="text-xs leading-relaxed text-mute">{opticsNote}</p>}
       {!!op.args.plan && spec.params.some((p) => p.key === 'confirm_plan') && <PlanEditor op={op} />}
 
-      {/* 当前状态（设计稿 06 右栏「目前执行」卡） */}
+      {/* Current execution status. */}
       {showState && (
       <div className="space-y-2.5 rounded-lg border border-line bg-recess p-3">
         <div className="flex items-center justify-between gap-2">
@@ -728,9 +728,7 @@ export function OpBody({ op, inCanvas, className, hideRun }: { op: OpElement; in
   )
 }
 
-/**
- * 节点底部的运行按钮（设计稿 路由补充 18 .nodeprops__footer）：整宽青柠「运行节点」，写清预计积分和要先跑的上游。
- */
+/** Full-width run button with estimated credits and upstream prerequisites. */
 export function OpRunButton({ op, className }: { op: OpElement; className?: string }) {
   const getEl = useElementLookup(op)
   const runOp = useStudioStore((s) => s.runOp)
@@ -758,7 +756,7 @@ export function OpRunButton({ op, className }: { op: OpElement; className?: stri
   )
 }
 
-/** 节点状态 → 设计稿的步骤状态 */
+/** Map node status to step status. */
 function opState(op: OpElement, stale: boolean): StepState {
   if (op.status === 'running') return 'working'
   if (op.status === 'error') return 'error'
@@ -776,8 +774,8 @@ function opStateLabel(op: OpElement, stale: boolean): string | undefined {
   return '待运行'
 }
 
-/** 节点的「更多」菜单项：运行下游、互换输入、复制、删除 */
-/** 能做多模型对比的节点（调用生图 / 改图 / 视频模型） */
+/** Node menu for downstream execution, input swapping, duplication and deletion. */
+/** Nodes eligible for model comparison use image generation, image editing or video models. */
 export const COMPARE_TOOLS = new Set(['generate_image', 'edit_image', 'generate_video'])
 
 function toggleFlow(op: OpElement) {
@@ -826,7 +824,7 @@ export function OpMenuItems({ op }: { op: OpElement }) {
   )
 }
 
-/** 节点标题：双击改名（像 ComfyUI 那样给每一步起名，流程大了也看得懂）；清空恢复默认名 */
+/** Double-click a step to give it a descriptive name. Clear it to restore the default. */
 function OpTitle({ op }: { op: OpElement }) {
   const editing = useStudioUi((s) => s.renamingOp === op.id)
   const setEditing = (on: boolean) => useStudioUi.getState().setRenamingOp(on ? op.id : null)
@@ -865,7 +863,7 @@ function OpTitle({ op }: { op: OpElement }) {
   )
 }
 
-/** 卡片上的生成前确认文案入口：弹出文案编辑（和右侧「属性」里是同一份） */
+/** Open the same pre-generation copy editor as the Properties panel. */
 function PlanButton({ op }: { op: OpElement }) {
   const [open, setOpen] = useState(false)
   const plan = op.args.plan as Record<string, any>
@@ -896,9 +894,9 @@ function PlanButton({ op }: { op: OpElement }) {
 }
 
 /**
- * 流程视图里的 AI 节点（设计稿 06 .flow-card）：左边是最近一次 / 选用的产出缩略图（没产出时是工具图标），
- * 中间标题 + 等宽规格，右边状态。参数在右侧「属性」里改，卡片只放概要。
- * 左边一个输入端口一个圆点（文本端口赭色），整张卡都是落点：松手在卡上会接到第一个合适的端口。
+ * Workflow cards show the selected or latest output, title, specs and status. Edit parameters in
+ * Properties. Input dots sit on the left and text ports use ochre. Dropping on the card connects to the
+ * first compatible port.
  */
 export const OpNode = memo(function OpNode({ data, selected }: Props) {
   const op = data.el as OpElement
@@ -953,7 +951,7 @@ export function OperationCard({ op, getEl, selected, readOnly, status }: {
 
   return (
     <div className="group relative" style={{ width: op.w }} data-op-card={op.id}>
-      {/* 悬停 / 选中时卡片下方的运行条：运行（带预计积分）+ 更多 */}
+      {/* Show the estimated run cost and menu below a hovered or selected card. */}
       {cost && <div className={cn('nodrag absolute top-full right-0 z-10 mt-1.5 before:absolute before:inset-x-0 before:bottom-full before:h-2 focus-within:opacity-100 flex items-center gap-1 whitespace-nowrap rounded-lg border border-line bg-sheet p-[3px] tracking-normal shadow-sm opacity-0 transition-opacity group-hover:opacity-100', selected && 'opacity-100')}>
         {op.collapsed && <Button size="xs" variant="ghost" title={t('展开节点')} aria-label={t('展开节点')} onClick={() => toggleFlow(op)}><UnfoldHorizontal /></Button>}
         {imagePort && !running && !op.locked && <NodeImageInput op={op} port={imagePort.key} label={imagePort.label} />}
@@ -987,7 +985,7 @@ export function OperationCard({ op, getEl, selected, readOnly, status }: {
         )}
         style={{ minHeight: opCardMinHeight(ports.length) }}
       >
-        {/* 输入端口：沿左边均匀排开；每个端口一段落点区（拖线经过时高亮，松手接到这个端口） */}
+        {/* Distribute input ports along the left edge. Highlight the nearest drop zone and connect on release. */}
         {ports.map((port, i) => {
           const types = port.mask ? '遮罩图' : port.accepts.map((k) => PORT_LABEL[k]).join(' / ')
           const n = port.batch ? resolvedPortIds(op, port, getEl).length : 0
@@ -1090,8 +1088,8 @@ export function OperationCard({ op, getEl, selected, readOnly, status }: {
 const fieldCls = 'nodrag nowheel block w-full rounded-md border border-field-line bg-field px-2 py-1.5 text-xs font-medium leading-relaxed placeholder:font-normal placeholder:text-faint focus:border-mark'
 
 /**
- * 生成前确认文案（CLAUDE.md §29）：详情页每屏的标题 / 文案、演示文稿每页的标题 / 要点、文档每节的标题 / 段落，
- * 直接在节点里改；改动写回 args.plan，出图时后端照这份文案逐屏渲染（不再规划）。
+ * Edit product sections, slide titles and bullets or document paragraphs in the node. Save to args.plan
+ * so the backend renders the approved text without replanning.
  */
 function PlanEditor({ op, bare }: { op: OpElement; bare?: boolean }) {
   const plan = op.args.plan as Record<string, any>
@@ -1099,7 +1097,7 @@ function PlanEditor({ op, bare }: { op: OpElement; bare?: boolean }) {
   if (!key) return null
   const list: any[] = plan[key]
   const unit = key === 'screens' ? '屏' : key === 'slides' ? '页' : '节'
-  // 文本框延迟写回：按画布里最新的文案合并，别用渲染时的旧副本
+  // Merge delayed text edits into the latest canvas copy to avoid overwriting recent changes.
   const update = (i: number, patch: Record<string, any>) => {
     const cur = useBoardStore.getState().get(op.id)
     if (cur?.kind !== 'op') return

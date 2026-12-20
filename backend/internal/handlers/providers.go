@@ -37,7 +37,7 @@ func (a *App) ListProviders(w http.ResponseWriter, r *http.Request) {
 			if manifest.Valid {
 				_ = json.Unmarshal([]byte(manifest.String), &mj)
 			}
-			// 底层算力服务的地址不对前端暴露
+			// Keep upstream service addresses out of client responses.
 			if m, ok := mj.(map[string]any); ok && name == "ifashop_rust_ai" {
 				delete(m, "base_url")
 			}
@@ -420,7 +420,7 @@ func (a *App) PlatformEngineKey(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodDelete {
 			action = "移除平台密钥"
 		}
-		if _, err := tx.ExecContext(ctx, "INSERT INTO ai_bm_operations(actor_id,action,target,detail) VALUES(?,?,'Suanxi','平台引擎')", uid, action); err != nil {
+		if _, err := tx.ExecContext(ctx, "INSERT INTO ai_bm_operations(actor_id,action,target,detail) VALUES(?,?,'SuanXi','平台引擎')", uid, action); err != nil {
 			bmFail(w)
 			return
 		}

@@ -5,15 +5,15 @@ import { REF_TOKEN_RE, useStudioStore, type RefRole } from '@/stores/studio'
 import type { BoardElement } from '@/types/board'
 
 /**
- * 带内联引用的输入框：文字里的 @图1 渲染成带缩略图的标签（不可编辑、整体删除），
- * 值仍然是纯文本（标签序列化为 @图1），方便存储、回填和发给后端。
+ * Represent numbered image mentions as non-editable thumbnail chips that delete as a unit. Serialize to
+ * plain text for storage, restoration and submission.
  */
 
 export interface RefEditorHandle {
   focus: () => void
-  /** 在光标处（或 @ 搜索词处）插入引用标签 */
+  /** Insert a reference at the caret or replace the active mention query. */
   insertLabels: (labels: string[]) => void
-  /** 把光标放到屏幕坐标处（拖放时用） */
+  /** Move the caret to screen coordinates for drag and drop. */
   setCaretFromPoint: (x: number, y: number) => void
 }
 
@@ -26,7 +26,7 @@ interface Props {
   onChange: (v: string) => void
   onSubmit: () => void
   onMention: (m: MentionState | null) => void
-  /** 提及菜单打开时，方向键 / 回车交给父组件处理；返回 true 表示已处理 */
+  /** Delegate arrow keys and Enter to the parent while the mention menu is open. True means handled. */
   onMentionKey: (e: React.KeyboardEvent) => boolean
   onPasteFiles: (files: File[]) => void
   onChipClick: (label: string, anchor: HTMLElement) => void
@@ -136,10 +136,10 @@ export const RefEditor = forwardRef<RefEditorHandle, Props>(function RefEditor(
   const savedRange = useRef<Range | null>(null)
   const composing = useRef(false)
   const roles = useStudioStore((s) => s.roles)
-  // 标签只指向有编号的素材：其他节点的进度不用刷新标签
+  // Only numbered assets need chips. Ignore progress changes on unrelated nodes.
   const elements = useBoardValue((s) => s.elements.filter((e) => e.label), sameItems)
 
-  // 外部修改（复用参数、引用按钮、发送后清空）才重建 DOM，自己输入时不动，避免光标跳动
+  // Rebuild the DOM only for external changes such as reused settings, inserted references or clearing after send. Preserve the caret while typing.
   useEffect(() => {
     const root = rootRef.current
     if (!root || composing.current || value === lastValue.current) return
@@ -149,7 +149,7 @@ export const RefEditor = forwardRef<RefEditorHandle, Props>(function RefEditor(
     if (document.activeElement === root) placeCaretAtEnd(root)
   }, [value])
 
-  // 角色或缩略图变化时刷新标签外观
+  // Refresh chips when a role or thumbnail changes.
   useEffect(() => {
     const root = rootRef.current
     if (!root) return
@@ -192,7 +192,7 @@ export const RefEditor = forwardRef<RefEditorHandle, Props>(function RefEditor(
       range.selectNodeContents(root)
       range.collapse(false)
     }
-    // 删除正在输入的 @搜索词
+    // Remove the active mention query.
     const node = range.startContainer
     if (node.nodeType === Node.TEXT_NODE) {
       const before = (node.textContent ?? '').slice(0, range.startOffset)

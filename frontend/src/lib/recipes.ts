@@ -2,15 +2,15 @@ import { OP_BY_TOOL, acceptsOutput, opSpecFor, opOutputKind, opTitle, resolveInp
 import type { BoardElement, OpElement } from '@/types/board'
 
 /**
- * 流程模板：一组带参数的 AI 节点 + 它们之间的连接，外部输入留作「插槽」。
- * 套用时按顺序把选中的素材接到插槽上，内部连接变成上游节点连线（跟随选用产出）。
+ * A recipe stores AI nodes, settings and connections with external inputs as slots. Assign selected
+ * assets in order and wire internal ports to follow selected upstream outputs.
  */
 
 export interface RecipeInput {
   key: string
   label: string
   kind: PortKind
-  /** A person goes here (cast, presenter), so the 模特库 can fill it. */
+  /** This slot accepts a character or presenter from the talent library. */
   person?: boolean
   /** Can stay empty: its links are dropped when nothing is bound (video entry dialog). */
   optional?: boolean
@@ -20,7 +20,7 @@ export interface RecipeLink {
   edit?: import('./timeline').ClipEdit
   subtitle?: string
   port: string
-  /** in:<插槽 key> | op:<节点 ref> */
+  /** in:<slot key> | op:<node ref> */
   from: string
 }
 
@@ -32,17 +32,17 @@ export interface RecipeNode {
   ugcRole?: import('./ugcVideo').UgcRole
   ref: string
   tool: string
-  /** 节点名（不填用节点类型名） */
+  /** Optional node name, defaulting to the type label. */
   name?: string
   args: Record<string, any>
   dx: number
   dy: number
   links: RecipeLink[]
-  /** 英文专业提示词的中文说明（节点卡片里显示在提示词下面，不发给模型） */
+  /** Display a Chinese explanation below the English prompt on the card. Exclude it from model requests. */
   note?: string
 }
 
-/** 模板库分组（对应电商日常的几类活） */
+/** Template categories for common commerce tasks. */
 export const TEMPLATE_CATEGORIES = ['基础创作', '商品视觉', '营销推广', '创意生图', '主图', '详情页', '海报推广', '模特与服装', '改图与批量', '视频', '演示与文档', '流程工具', '我的应用'] as const
 export type TemplateCategory = (typeof TEMPLATE_CATEGORIES)[number]
 
@@ -53,34 +53,40 @@ export interface Recipe {
   category?: TemplateCategory
   builtin?: boolean
   marketForm?: boolean
-  /** 服务端模板 id（我的模板） */
+  /** Server ID of a personal template. */
   templateId?: string
   skillSnapshot?: OpElement['skill']
   publication?: 'draft' | 'published'
   sourceAppId?: string
-  /** 套用后的提示（例如还需要填写的参数） */
+  /** Guidance after applying the recipe, such as unfilled parameters. */
   hint?: string
-  /** 只能在画布里运行的原因（例如要逐张处理上一步的多张产出，服务端流程还不支持），模板表单里不列出 */
+  /**
+   * Reason this recipe requires the canvas, such as unsupported iteration over previous outputs. Omit it
+   * from template forms.
+   */
   canvasOnly?: string
   inputs: RecipeInput[]
   nodes: RecipeNode[]
-  /** 应用编辑器里设的表单（CLAUDE.md §35 T1）：哪些参数露出、怎么称呼、可选项、必填；没设的按默认规则 */
+  /**
+   * Form settings from the app editor control visibility, labels, choices and required fields. Use
+   * defaults where unspecified.
+   */
   form?: RecipeFormConfig
 }
 
 export interface RecipeFormConfig {
-  /** 键 = 「节点 ref.参数 key」 */
+  /** Keyed by nodeRef.parameterKey. */
   fields?: Record<string, { show?: boolean; label?: string; hint?: string; options?: string[]; required?: boolean }>
-  /** 键 = 插槽 key */
+  /** Keyed by slot. */
   slots?: Record<string, { label?: string; hint?: string; optional?: boolean }>
-  /** 键 = 要填文本的「提示词模板」节点 ref */
+  /** Keyed by the ref of the prompt template node that needs text. */
   texts?: Record<string, { label?: string; hint?: string; required?: boolean }>
 }
 
-/** 链式节点之间留出放产出的位置 */
+/** Allow room for outputs between dependent nodes. */
 const STEP = 820
 
-/** 两行布局时第二行的位置 */
+/** Position of the second row in a two-row layout. */
 const ROW = 760
 
 const KEEP_ONLY_HAIR = 'Edit image 1 in place. Keep ONLY the hair (the wig) exactly as it is: same position, size, outline, colour and every strand. '
@@ -341,8 +347,8 @@ export const BUILTIN_RECIPES: Recipe[] = [
 
 
 /**
- * 电商场景模板（对标常见电商 AI 设计站的功能清单，CLAUDE.md §26）：全部用画布原子节点搭，
- * 每一步都能改参数、单独重跑；运行前节点和「运行全部」都显示预计费用。
+ * Commerce templates use editable canvas nodes. Each step can run independently. Show cost estimates on
+ * individual steps and Run All.
  */
 const KEEP_PRODUCT = 'Keep the product from the reference image exactly: same shape, colours, logo, printed text and proportions. '
 const MAIN_SHOTS: Array<[string, string, string]> = [
@@ -408,7 +414,7 @@ export const COMMERCE_RECIPES: Recipe[] = [
     builtin: true,
     inputs: [{ key: 'product', label: '商品图', kind: 'image' }],
     nodes: [
-      // 2026-12-11 实测：直接拿商品原图作参考和先抠图效果一样，少一次调用（5 次 → 4 次）
+      // In testing, referencing the original product photo matched the cutout workflow with four calls instead of five.
       { ref: 't1', name: '卖点文字', tool: 'prompt_template', args: { template: '轻盈透气 · 一整天不闷热' }, dx: 0, dy: ROW, links: [] },
       ...MAIN_SHOTS.map(([ref, name, prompt], i) => ({
         ref, name, tool: 'generate_image',
@@ -751,8 +757,8 @@ export const COMMERCE_RECIPES: Recipe[] = [
 
 
 /**
- * 内置应用里「原样发送」的英文提示词，每个配一句中文说明（节点卡片里显示在提示词下面，不发给模型）。
- * 提示词本身保持英文：图像模型对英文的结构化指令更稳；用户改写时直接写中文也可以。
+ * Keep a Chinese explanation beside each built-in English prompt for display only. The default structured
+ * instructions stay in English. Users can rewrite them in Chinese.
  */
 const NODE_NOTES: Record<string, string> = {
   'model_swap_locked.n1': '只保留头发（假发）原样不动，脸、身体、衣服和背景全部换成纯绿色，下一步把它抠成头发遮罩。',
@@ -771,10 +777,10 @@ const NODE_NOTES: Record<string, string> = {
 }
 for (const r of [...BUILTIN_RECIPES, ...COMMERCE_RECIPES]) for (const n of r.nodes) n.note ??= NODE_NOTES[`${r.id}.${n.ref}`]
 
-/** 不进模板的参数：上次运行的分析缓存只对当时的素材有效 */
+/** Exclude cached analysis tied to the assets of a prior run from saved templates. */
 const VOLATILE_ARGS = new Set(['attribute_spec', 'preserve_spec', 'ignore', 'reference_crop_url', 'cache_ref', 'cache_target'])
 
-/** 把选中的节点存成模板：节点间连接保留，外部素材 / 节点变成插槽 */
+/** Save selected nodes with their internal connections and convert external assets or nodes into slots. */
 export function recipeFromOps(ops: OpElement[], getEl: (id: string) => BoardElement | undefined, name: string): Recipe | null {
   if (!ops.length) return null
   const refOf = new Map(ops.map((op, i) => [op.id, `n${i + 1}`]))
@@ -791,7 +797,7 @@ export function recipeFromOps(ops: OpElement[], getEl: (id: string) => BoardElem
         continue
       }
       const port = spec?.inputs.find((p) => p.key === i.port)
-      // 批量端口上的多张素材只留一个插槽（模板套用时接一张，之后可再追加）
+      // Keep a single slot for a batch port. Connect one item when applying the template and allow more later.
       if (port?.batch && links.some((l) => l.port === i.port)) continue
       const sourceKey = i.fromOp ?? i.elementId
       let slot = slotOf.get(sourceKey)
@@ -838,7 +844,7 @@ export function recipeFromOps(ops: OpElement[], getEl: (id: string) => BoardElem
   }
 }
 
-/** 选中的素材按顺序、按类型分配给模板插槽 */
+/** Assign selected assets to matching template slots in order. */
 export function assignSlots(recipe: Recipe, elements: BoardElement[]): Record<string, string> {
   const used = new Set<string>()
   const out: Record<string, string> = {}

@@ -62,7 +62,10 @@ function imageIdentity(url: string) {
   return isCdnUrl(value) || /^\/storage\//i.test(value) ? value.split('?')[0] : value
 }
 
-/** 返回当前模型单次原片直编支持的最大秒数（常见为 15s，部分模型如 Kling 为 10s）。 */
+/**
+ * Maximum seconds per direct edit for the selected model, typically 15 seconds or 10 for some models such
+ * as Kling.
+ */
 export function directEditMaxSegmentSeconds(model?: ModelOption): number {
   const durations = videoCaps(model).durations
   if (!durations.length) return 15
@@ -70,11 +73,9 @@ export function directEditMaxSegmentSeconds(model?: ModelOption): number {
 }
 
 /**
- * 计算原片直编的分段计划：
- * 1) 单段上限内（如 ≤15s，含 0.15s 容差）坚持 1 段整片直编，零拼接缝；
- * 2) 超长时严格按最少段数 ceil(total / limit) 打包（绝不做分镜跟拍的逐镜再细分）；
- * 3) 优先将分界线对齐原片变身点或强硬切镜点（无需接续，可并行）；
- * 4) 若被迫切在连续画面或弱切点内，则标记 handoff: true 启用尾帧接续消除跳变。
+ * Keep direct edits within a single clip when possible, allowing 0.15 s tolerance. Otherwise use the
+ * fewest clips. Prefer transformations or hard cuts for parallel work. Mark weak cuts and continuous
+ * shots for a frame handoff.
  */
 export function directEditSegments(form: ViralVideoForm, model?: ModelOption): DirectEditSegment[] {
   const total = toSeconds((form.refVideo?.duration ?? 0) * 1000)
@@ -176,7 +177,10 @@ export function directEditSegments(form: ViralVideoForm, model?: ModelOption): D
   })
 }
 
-/** 返回需要启用前段尾帧接续的分界时间戳（仅连续画面切分且模型仍有剩余参考图槽位时启用）。 */
+/**
+ * Return boundaries that need the previous final frame only when continuity requires it and a reference
+ * slot is available.
+ */
 export function directEditHandoffs(
   form: ViralVideoForm,
   opts: ViralDirectEditOptions,
@@ -198,7 +202,7 @@ interface DirectEditImageSlot {
   image: ViralProductImage
 }
 
-/** 按稳定编号顺序收集当前原片直编实际需要传入的参考图与模特包。 */
+/** Collect direct editing references and talent packs in stable numbering order. */
 export function directEditReferences(form: ViralVideoForm, opts: ViralDirectEditOptions) {
   const slots: DirectEditImageSlot[] = []
   const d = form.direction
@@ -232,7 +236,7 @@ export function directEditReferences(form: ViralVideoForm, opts: ViralDirectEdit
 
 export const missingEdit = '请至少上传要替换的素材（商品、模特或场景）或输入修改指令'
 
-/** 校验原片复刻表单（允许只换脸 / 只换背景 / 只写自然语言指令，不强制上传商品图）。 */
+/** Accept face-only edits, background changes and plain instructions without requiring a product photo. */
 export function directEditError(form: ViralVideoForm, opts: ViralDirectEditOptions, model?: ModelOption): string {
   if (!form.refVideo?.url) return '请先选择一条参考视频'
   if (!model) return '请选择视频模型'
@@ -280,8 +284,8 @@ function revealTimestampSec(form: ViralVideoForm): { at: number; transition: str
 }
 
 /**
- * 生成经实测验证的手术刀式 Diff 直编指令：
- * 锁定原片机位/动作/节奏/转场，仅精确描述需要替换的维度及对应参考图编号。
+ * Describe only the requested replacements and their numbered references. Preserve the camera, action,
+ * timing and transitions.
  */
 export function buildDirectEditPrompt(
   form: ViralVideoForm,
@@ -412,7 +416,10 @@ export function estimateDirectEditCost(
   }
 }
 
-/** 编译「原片直编」原生画布图：参考视频 + 选定替换参考图 → 1..N 段 raw V2V 直编 → 0 积分精准裁切与原声合成。 */
+/**
+ * Compile the reference and replacements to one or more native video edits, followed by local trimming
+ * and original audio assembly at no credit cost.
+ */
 export function compileDirectEditVideo(
   form: ViralVideoForm,
   opts: ViralDirectEditOptions,

@@ -2,11 +2,18 @@ import path from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// Backend Webman binds to APP_PORT (default 8787 in repo .env, 8788 in this
-// dev box). Keep proxy in sync with backend .env — see CLAUDE.md note.
-const BACKEND = process.env.VITE_PROXY_BACKEND ?? 'http://127.0.0.1:8788'
+// The native installer supplies the loopback URL when the default API port is busy.
+const local = process.env.ARTODAY_LOCAL_API
+const backend = local ?? process.env.VITE_PROXY_BACKEND ?? 'http://127.0.0.1:8788'
+const proxy = {
+  '/api': { target: backend, changeOrigin: true },
+  '/storage': { target: backend, changeOrigin: true },
+  '/ws': { target: backend, ws: true, changeOrigin: true },
+}
 
 export default defineConfig({
+  // Installer-managed sessions only use their isolated backend configuration.
+  envDir: local ? false : undefined,
   plugins: [react()],
   optimizeDeps: { exclude: ['pdfjs-dist'] },
   resolve: {
@@ -33,13 +40,6 @@ export default defineConfig({
       },
     },
   },
-  server: {
-    port: 5173,
-    allowedHosts: true,
-    proxy: {
-      '/api':     { target: BACKEND, changeOrigin: true },
-      '/storage': { target: BACKEND, changeOrigin: true },
-      '/ws':      { target: BACKEND, ws: true, changeOrigin: true },
-    },
-  },
+  server: { port: 5173, proxy },
+  preview: { proxy },
 })

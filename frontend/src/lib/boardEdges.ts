@@ -10,7 +10,10 @@ export type BoardEdge = Edge<{ opId: string; link: OpInput | string }>
 // Shared by every wire so an unchanged edge keeps comparing equal across rebuilds.
 const wire = { type: 'smoothstep' as const, pathOptions: { borderRadius: 12 }, selectable: false }
 
-/** 两条连线画出来一样（连线回调只依赖 id，不参与比较）：画布据此沿用旧对象，React Flow 就不重画这条线 */
+/**
+ * Reuse visually identical edges to avoid React Flow redraws. Callbacks depend only on the ID and are
+ * excluded from comparison.
+ */
 export function sameEdge(a: BoardEdge, b: BoardEdge): boolean {
   return a.id === b.id && a.source === b.source && a.target === b.target &&
     a.sourceHandle === b.sourceHandle && a.targetHandle === b.targetHandle &&
@@ -19,7 +22,7 @@ export function sameEdge(a: BoardEdge, b: BoardEdge): boolean {
     a.data?.opId === b.data?.opId && a.data?.link === b.data?.link
 }
 
-/** 只为可见元素计算连线，包括生成中的占位图。 */
+/** Compute edges only for visible elements, including active generation placeholders. */
 export function boardEdges(visible: BoardElement[]): BoardEdge[] {
   const owners = frameOwnerMap(visible)
   const byId = new Map(visible.map((e) => [e.id, e]))
@@ -36,7 +39,7 @@ export function boardEdges(visible: BoardElement[]): BoardEdge[] {
     })
   }
   for (const el of visible) {
-    // 临时连线不写入 outputIds，避免下游节点取到还没生成的素材。
+    // Keep provisional links out of outputIds until downstream nodes can use the assets.
     if (el.kind === 'pending' && el.status === 'running' && el.opId && getEl(el.opId)?.kind === 'op') {
       connectResult(el.opId, el.id, 'edge-running')
     }

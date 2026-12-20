@@ -4,8 +4,9 @@ import { compileTemplateApp, templateShape } from '@/lib/templateApp'
 import type { ServerGraph } from '@/lib/flowGraph'
 
 /**
- * 应用的 API 规格（CLAUDE.md §35 T3）：和表单同一份——上传框 = inputs，露出的参数 + 要填的文本 = settings。
- * 批量上传框（必填的）每张一项；服务端只校验，图由这里编译（端口规格只在前端维护）。
+ * Build the API spec from the form. Uploads become inputs and exposed controls and text become settings.
+ * Required batch uploads create one item per image. Compile here where port specs live and validate on
+ * the server.
  */
 export function buildAppSpec(recipe: Recipe, defaultModel?: (m: 'image' | 'video' | 'text' | 'vision') => string | undefined):
   { title: string; graph: ServerGraph; fields: SpecField[]; slots: SpecSlot[] } {
@@ -34,7 +35,7 @@ export function buildAppSpec(recipe: Recipe, defaultModel?: (m: 'image' | 'video
   return { title: recipe.name, graph, fields, slots }
 }
 
-/** 给人看的调用示例 */
+/** Human-readable request example. */
 export function curlExample(base: string, appId: string, slots: SpecSlot[], fields: SpecField[]) {
   const inputs = Object.fromEntries(slots.filter((s) => s.required || slots.length === 1).map((s) => [s.key, s.kind === 'text'
     ? '商品卖点…'

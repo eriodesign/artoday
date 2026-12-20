@@ -2,7 +2,7 @@ package rustai
 
 import "strings"
 
-// Older hosted-gateway catalogs (算汐) publish neither roles nor families.
+// Older SuanXi catalogs omit roles and families.
 // These tables keep the preferences tested against them; catalogs that
 // publish roles (the built-in gateway, newer hosted versions) ignore them.
 var legacyRoles = map[string][]string{
@@ -200,7 +200,7 @@ func formatModelName(id string) string {
 	return strings.ReplaceAll(name, "-", " ")
 }
 
-// Some Suanxi catalogs omit the image default. Resolve the same route for quoting and execution.
+// Some SuanXi catalogs omit the image default. Resolve the same route for quoting and execution.
 func ensureImageDefault(models []ModelInfo) {
 	index := -1
 	for i, m := range models {

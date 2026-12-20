@@ -35,7 +35,7 @@ func TestFillTemplateMatchesFrontend(t *testing.T) {
 
 func allowAll(string) bool { return true }
 
-// 换模特（可拆解）的服务端图：只留头发 → 遮罩 → 放到幕布 → 补画（带模特身份）→ 收缩 → 合成 → 质检
+// Test the full swap graph from hair isolation and masking through filling, erosion, compositing and review.
 func swapGraph() *Graph {
 	return &Graph{
 		Version: 1,
@@ -201,7 +201,7 @@ func TestRunItemRetriesFromFillOnAlignmentFailure(t *testing.T) {
 	if res.Status != "done" {
 		t.Fatalf("status %s: %s", res.Status, res.Error)
 	}
-	// 补画重跑一次（共 3 次改图：只留头发 1 + 补画 2），只留头发、遮罩不重跑
+	// Retry only inpainting. Expect one isolation edit and two fills, with the original mask reused.
 	if f.n["edit_image"] != 3 || f.n["key_mask"] != 1 || f.n["composite"] != 2 {
 		t.Fatalf("retry should rerun only from the fill step: %v", f.n)
 	}
@@ -228,7 +228,7 @@ func TestRunItemResumesFromPriorSteps(t *testing.T) {
 	g := swapGraph()
 	f := &fakeTools{}
 	first := (&Runner{Tool: f.run}).RunItem(context.Background(), g, items(t, g, 1)[0], nil, nil, Hooks{})
-	// 从补画步骤重跑：去掉 n4 及其下游
+	// Rerunning inpainting invalidates n4 and its descendants.
 	prior := map[string]*Step{}
 	for ref, s := range first.Steps {
 		if !g.descendants("n4")[ref] {

@@ -21,7 +21,7 @@ import (
 
 var publicIDRe = regexp.MustCompile(`^[0-9A-Za-z]{9}$`)
 
-// 对外 id：接口里所有自增 id 都是 9 位 base62；按对外 id 访问可用，旧的数字 id 也还认；响应里不出现自增 id。
+// Expose auto-increment IDs as nine-character base62 IDs. Accept legacy numeric IDs as input and return only public IDs.
 func TestProjectIDsArePublic(t *testing.T) {
 	cfg := config.Load()
 	cfg.MigrationsDir = "../../database/migrations"
@@ -106,11 +106,11 @@ func TestProjectIDsArePublic(t *testing.T) {
 	if code != 200 || got["id"] != hash || got["name"] != "对外 id" || leaks(raw) {
 		t.Fatalf("get by public id: %d %s", code, raw)
 	}
-	// 旧链接里的数字 id 还能用（返回的仍是对外 id）
+	// Legacy numeric links still work and return public IDs.
 	if code, _, got := do(uid, "GET", fmt.Sprintf("/api/projects/%d", pid), nil); code != 200 || got["id"] != hash {
 		t.Fatalf("get by legacy id: %d %v", code, got["id"])
 	}
-	// 乱写的 id、别人的项目：404
+	// Invalid IDs and projects owned by others return 404.
 	for _, bad := range []string{"zzzzzzzzz", "abc", "-1", pubid.Encode(pid + 1)} {
 		if code, _, _ := do(uid, "GET", "/api/projects/"+bad, nil); code != 404 {
 			t.Fatalf("GET /api/projects/%s: %d", bad, code)
@@ -163,7 +163,7 @@ func TestProjectIDsArePublic(t *testing.T) {
 			t.Fatalf("missing folder %d", c)
 		}
 	})
-	// 画布：canvas_id / project_id 都是对外 id；保存时 canvas_id 可以是对外 id
+	// Both canvas_id and project_id are public IDs. Saving accepts a public canvas_id.
 	code, raw, canvas := do(uid, "GET", "/api/projects/"+hash+"/canvas", nil)
 	cid, _ := canvas["id"].(string)
 	if code != 200 || !publicIDRe.MatchString(cid) || canvas["project_id"] != hash || leaks(raw) {
@@ -176,7 +176,7 @@ func TestProjectIDsArePublic(t *testing.T) {
 		t.Fatalf("canvas by public canvas_id: %d %v", code, c2)
 	}
 
-	// 旧标签页不能覆盖新内容；收到超时后重发同一份快照仍可成功。
+	// A stale tab cannot overwrite newer content. A timed-out save can safely retry the same snapshot.
 	path := "/api/projects/" + hash + "/canvas"
 	_, _, current := do(uid, "GET", path, nil)
 	payload := map[string]any{"canvas_id": cid, "base_revision": current["revision"], "canvas_json": map[string]any{"title": "画布 🖼️"}}
@@ -193,7 +193,7 @@ func TestProjectIDsArePublic(t *testing.T) {
 		t.Fatal("stale save changed the document")
 	}
 
-	// 上传素材：表单里的 project_id 是对外 id
+	// An asset upload accepts a public project_id in the form.
 	var mb bytes.Buffer
 	mw := multipart.NewWriter(&mb)
 	_ = mw.WriteField("project_id", hash)

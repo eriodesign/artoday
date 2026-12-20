@@ -16,9 +16,9 @@ func TestTalentPrivatePaths(t *testing.T) {
 		"/storage/private/talents/" + h + "/2026/12/10/a.png":        42,
 		"/storage/private/talents/" + h + "/a.png?sig=abc":           42,
 		"/storage/private/talents/42/2026/12/10/a.png":               42,
-		"/storage/private/talents/123456789/a.png":                   123456789, // 9 位旧数字目录
+		"/storage/private/talents/123456789/a.png":                   123456789, // Legacy nine-digit directory.
 		"/storage/private/talents/zzzzzzzzz/a.png":                   0,
-		"/storage/private/talents/" + h:                              0, // 没有文件段
+		"/storage/private/talents/" + h:                              0, // Missing filename.
 		"/storage/private/x.png":                                     0,
 		"/storage/uploads/talents/42/a.png":                          0,
 		"/storage/private/talents/-3/a.png":                          0,

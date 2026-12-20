@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// Suanxi publishes both rough per-request figures and resolution-specific
+// SuanXi publishes both rough per-request figures and resolution-specific
 // rates. An unmetered request price is not a five-second video price.
 type Pricing struct {
 	Unit            string             `json:"unit,omitempty"`

@@ -69,7 +69,7 @@ export default function HomeView({ guest }: { guest?: boolean }) {
     if (!useRecipeStore.getState().loaded) void useRecipeStore.getState().load()
   }, [guest])
 
-  // ⌘K「新建画布」
+  // Create a canvas from the Command-K menu.
   useEffect(() => {
     if (guest || params.get('new') !== '1') return
     setParams({}, { replace: true })

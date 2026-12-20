@@ -24,8 +24,8 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 服务端运行管理：建运行（校验 / 估价 / 限额）→ 后台按项并发执行 → 每一步写库 → 前端轮询。
-// 关页不影响；服务重启时进行中的运行标成 interrupted，未完成的项保留已完成步骤，可继续（1 小时内的自动继续）。
+// Validate, estimate and limit each run. Execute items concurrently and persist each step for polling.
+// Runs survive a closed tab. Preserve completed steps after interruption and resume recent runs automatically.
 
 var allowedTools = map[string]bool{
 	"concat_video":   true,
@@ -66,14 +66,14 @@ type Service struct {
 	Runner  *Runner
 
 	MaxActivePerUser int
-	// MaxQueuedPerUser：超过同时运行上限的新运行先排队（待生成队列），前面的跑完自动开始
+	// MaxQueuedPerUser caps the backlog. Start the next waiting run as soon as a slot opens.
 	MaxQueuedPerUser int
 	ItemConcurrency  int
 	// AfterItem runs when an item finishes (e.g. save talent views into the library,
 	// record talent usage). Must not block for long.
 	AfterItem func(ctx context.Context, run RunInfo, index int, inputs map[string][]Value, res *ItemResult)
-	// OnRunFinished：运行到了终态（done / failed / cancelled / interrupted / budget）之后调用，例如投递 API 回调（CLAUDE.md §35 T3）。
-	// 在自己的 goroutine 里跑，不阻塞调度。
+	// OnRunFinished handles terminal states, including interruption and budget stops, for tasks such as webhooks.
+	// Run the callback in a separate goroutine to keep scheduling responsive.
 	OnRunFinished func(runID int64, status string)
 	// KeyFunc resolves the engine key for a user (tests return "" to force demo mode).
 	KeyFunc func(ctx context.Context, uid int64) string
@@ -84,13 +84,13 @@ type Service struct {
 	// but each process only executes its own rows.
 	Peer  string
 	hooks sync.WaitGroup
-	// Credits 是积分账本（nil = 不记账）：整次运行预留、按步结算、结束退回，见 credits.go
+	// Credits is the optional ledger for run holds, step charges and final refunds.
 	Credits *billing.Service
 
 	root       context.Context
 	mu         sync.Mutex
 	active     map[int64]context.CancelCauseFunc
-	activeUser map[int64]int64 // runID → userID（每人同时运行数）
+	activeUser map[int64]int64 // Map run IDs to owners to count active runs per user.
 	activeWG   sync.WaitGroup
 	progress   map[int64]map[int]map[string]Progress
 	events     map[int64]map[int][]Progress
@@ -252,7 +252,7 @@ func (s *Service) Start(root context.Context) {
 			continue
 		}
 		if r.fresh || !r.started {
-			// 还在排队、没开始过的运行：重启后照样排队，按顺序开始
+			// Restore never-started runs in queue order after a restart.
 			queuedUsers[r.uid] = true
 			continue
 		}
@@ -297,8 +297,8 @@ type CreateRequest struct {
 	MaxCost           float64            `json:"max_cost_usd"`
 	MaxCredits        *float64           `json:"max_credits,omitempty"`
 	DryRun            bool               `json:"dry_run"`
-	// ItemOverrides：每一项自己的节点参数（按节点 ref），和展开后的项按顺序对应——表格批量每一行的标题 / 平台不同（CLAUDE.md §35 T2）。
-	// 跑这一项时合并进节点参数，和「改提示词后重跑」用的是同一个 overrides_json。
+	// ItemOverrides maps node references to the corresponding expanded row's settings, such as title and platform.
+	// Merge overrides at execution using the same overrides_json as edited retries.
 	ItemOverrides []map[string]map[string]any `json:"item_overrides"`
 }
 
@@ -313,7 +313,7 @@ type Estimate struct {
 	TotalUSD          float64   `json:"total_usd"`
 	MaxCostUSD        float64   `json:"max_cost_usd"`
 	Minutes           float64   `json:"minutes"`
-	// Credits 是这次运行要预留的积分（TotalUSD 换算后向上取整）
+	// Credits is the reservation obtained by converting TotalUSD and rounding up.
 	Credits float64 `json:"credits"`
 }
 
@@ -343,7 +343,7 @@ func toolCost(n *Node) (usd, seconds float64) {
 		return 0, 30
 	}
 	if po, _ := n.Args["plan_only"].(bool); po && (n.Tool == "detail_page" || n.Tool == "compose_document") {
-		// 只出文案：一次规划（文本 / 视觉模型），不出图
+		// A copy-only plan requires one text or vision call and no images.
 		return 0.01, 15
 	}
 	switch n.Tool {
@@ -361,18 +361,18 @@ func toolCost(n *Node) (usd, seconds float64) {
 		}
 		usd, seconds = 0.01+shots*0.045, 12+math.Ceil(shots/3)*85
 	case "generate_video":
-		// 实测 Seedance 2.5 5 秒 ≈ $0.98（2026-12-10），按每秒 $0.2 估
+		// Estimate $0.20 per second from a five-second Seedance 2.5 sample costing $0.98 on 2026-12-10.
 		d := numArg(n.Args["duration"])
 		usd, seconds = 0.2*max(5, d), 180
 	case "detail_page":
-		// 一次规划（文本 / 视觉模型）+ 每屏一张生图，并发 3
+		// Reserve one text or vision plan and one image per panel, with three parallel requests.
 		screens := 5.0
 		if v := numArg(n.Args["screens"]); v > 0 {
 			screens = min(8, max(3, float64(int(v))))
 		}
 		usd, seconds = 0.01+screens*0.045, 12+math.Ceil(screens/3)*85
 	case "compose_document":
-		// 一次规划 + 每页 / 每节最多一张配图（按上限估：纯文字版式实际不出图），并发 3；with_images=false 只有规划
+		// Budget at most one illustration per section, three at once. Text layouts skip images and with_images=false only plans.
 		images := 6.0
 		lo, hi := 4.0, 12.0
 		if f, _ := n.Args["format"].(string); f == "doc" {
@@ -388,7 +388,7 @@ func toolCost(n *Node) (usd, seconds float64) {
 	case "qa_check", "talent_pack", "analyze_image", "analyze_video", "rank_candidates", "generate_text":
 		usd, seconds = 0.01, 12
 	case "transform_image", "stitch_images", "fit_canvas", "slice_image":
-		// 本地像素处理，不调用模型
+		// Process pixels locally without calling a model.
 		usd, seconds = 0, 2
 	}
 	return
@@ -704,7 +704,7 @@ func (s *Service) Create(ctx context.Context, uid int64, req *CreateRequest) (in
 	if err := validateMarket(req); err != nil {
 		return 0, Estimate{}, err
 	}
-	normalizeIDs(req) // 客户端发来的对外 id → 内部 id（库里只存内部 id）
+	normalizeIDs(req) // Resolve public IDs before persistence.
 	g := &req.Graph
 	if err := g.Validate(AllowedTool); err != nil {
 		return 0, Estimate{}, err
@@ -733,7 +733,7 @@ func (s *Service) Create(ctx context.Context, uid int64, req *CreateRequest) (in
 			} else if err := s.checkRef(ctx, uid, v.URL); err != nil {
 				return 0, Estimate{}, fmt.Errorf("输入 %s 的第 %d 项不可用：%w", slot, i+1, err)
 			}
-			vals[i].RemoteURL = "" // 只使用上面校验过归属的主地址
+			vals[i].RemoteURL = "" // Use only the primary URL whose ownership was verified above.
 		}
 	}
 	for _, n := range g.Nodes {
@@ -776,7 +776,7 @@ func (s *Service) Create(ctx context.Context, uid int64, req *CreateRequest) (in
 	}
 	for _, n := range g.Nodes {
 		if n.Tool == "talent_pack" {
-			tid := pubid.FromAny(n.Args["talent_id"]) // 对外 id 或旧的数字
+			tid := pubid.FromAny(n.Args["talent_id"]) // Public ID or legacy number
 			if _, err := s.Engine.LoadTalent(ctx, uid, tid); err != nil {
 				return 0, Estimate{}, err
 			}
@@ -976,7 +976,7 @@ func (s *Service) Create(ctx context.Context, uid int64, req *CreateRequest) (in
 	if err := tx.Commit(); err != nil {
 		return 0, est, err
 	}
-	// 确认时预留整次运行的积分（enforce 模式下并发建运行抢掉了额度时，这次运行直接标失败，并还原父确认态）
+	// Reserve the whole run on confirmation. If concurrent requests consume the budget, fail this run and restore the parent's confirmation state.
 	if err := s.reserveRun(ctx, uid, runID, truncate(req.Title, 180), est.TotalUSD); err != nil {
 		var ie *billing.InsufficientError
 		if errors.As(err, &ie) || s.Credits.Enforcing() {
@@ -1090,7 +1090,7 @@ func (s *Service) checkRef(ctx context.Context, uid int64, u string) error {
 		return errors.New("只能使用已上传到本平台的图片")
 	}
 	if strings.HasPrefix(p, storage.TalentURLPrefix) {
-		// 模特私有文件：对外 id 目录（新文件）或旧的数字目录
+		// Private talent files use public ID directories or legacy numeric directories.
 		tid, _ := storage.TalentIDFromPrivatePath(p)
 		if _, err := s.Engine.LoadTalent(ctx, uid, tid); err != nil {
 			return err
@@ -1221,7 +1221,7 @@ func (s *Service) launch(runID, uid int64) {
 			s.refreshWatchers(runID)
 			s.mu.Unlock()
 			cancel(nil)
-			// 空出一个位置：排队中的下一个开始
+			// Start the next queued run when a slot opens.
 			// Keep the current worker counted until its successor is registered.
 			s.dispatch(uid)
 		}()
@@ -1317,7 +1317,7 @@ func (s *Service) execute(ctx context.Context, runID int64) {
 	rr.prices = prices
 	ctx = context.WithValue(ctx, ctxProject{}, rr.project)
 	if s.creditsOn() {
-		// 运行里的工具调用由这次运行的预留结算，不再按次预留
+		// Settle tools against the run's existing reservation.
 		ctx = billing.WithRun(ctx, rr.uid, runRef(rr.id, rr.title))
 		if !s.onlyJoinsLeft(ctx, runID, &rr.graph, "'queued'") {
 			if err := s.ensureRunHold(ctx, &rr, rr.title); err != nil {
@@ -1495,7 +1495,7 @@ func (s *Service) finishRun(runID int64, status, msg string) {
 			}
 		}
 	}
-	// 运行结束：没用完的预留退回
+	// Release unused credits at the end of the run.
 	why := "退回"
 	switch status {
 	case "failed":
@@ -1797,7 +1797,7 @@ func (s *Service) Resume(ctx context.Context, uid, runID int64, maxCost float64)
 	}
 	const requeueStatuses = `'queued','running','cancelled','failed'`
 	if s.creditsOn() && !s.onlyJoinsLeft(ctx, runID, g, requeueStatuses) {
-		// 继续：按剩下要跑的项重新预留（enforce 模式下不够就不继续）
+		// Reserve remaining items again on resume. In enforce mode, require sufficient funds.
 		prices, err := s.Credits.Prices(ctx, max(1, g.PriceVersion))
 		if err != nil {
 			return err

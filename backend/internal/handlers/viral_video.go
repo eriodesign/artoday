@@ -50,7 +50,7 @@ type importedVideoMeta struct {
 }
 
 // ImportVideoLink handles POST /api/import/video-link {url?, text?, project_id?}.
-// Calls Suanxi's deployed Data Sources API (POST /v1/data/query) to fetch Douyin / TikTok /
+// Calls the SuanXi Data Sources API (POST /v1/data/query) to fetch Douyin / TikTok /
 // Instagram video metadata + native captions, downloads the video safely,
 // extracts a poster frame, and persists it into Storage + ai_assets.
 func (a *App) ImportVideoLink(w http.ResponseWriter, r *http.Request) {

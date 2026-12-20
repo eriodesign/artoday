@@ -231,7 +231,7 @@ func (e *Engine) runBoardImage(ctx context.Context, stream *AGUIStream, userID i
 		e.emitText(stream, "请先描述想要生成或修改的画面。")
 		return
 	}
-	// “换个模特 / 换成黑人模特”：商品（头发 / 服装）锁定不变，只换人
+	// Change the person while preserving the product, including hairpieces or garments.
 	if len(imgs) >= 1 && mark == nil && modelSwapIntent(userPrompt) {
 		call := plannedCall{ID: newID("tc_swap"), Name: "edit_image", Args: map[string]any{
 			"image": imgs[0].key(), "mode": "model_swap", "model_desc": userPrompt, "keep": inferKeep(userPrompt),
@@ -244,7 +244,7 @@ func (e *Engine) runBoardImage(ctx context.Context, stream *AGUIStream, userID i
 		e.runCardsParallel(ctx, stream, req, userID, apiKey, []plannedCall{call}, nil)
 		return
 	}
-	// “把 A 的 X 换成 B 的”走高保真参考迁移（分析 + 裁剪参考 + 多候选 + 质检），不做普通以图生图
+	// Transferring a feature between references requires analysis, a cropped reference, candidates and quality checks.
 	if t, r, ok := transferIntent(req, userPrompt); ok && mark == nil {
 		call := plannedCall{ID: newID("tc_transfer"), Name: "reference_transfer", Args: map[string]any{
 			"target": t, "reference": r, "instruction": userPrompt,
@@ -488,7 +488,7 @@ func truncateText(s string, max int) string {
 
 // ─── agent planner ───
 
-// outputRegistry assigns labels ("生成图1"…) to media produced during one run
+// outputRegistry assigns sequential labels to media produced during a run
 // so later steps can reference them.
 type outputRegistry struct {
 	mu      sync.Mutex
@@ -524,7 +524,7 @@ func (o *outputRegistry) label(call plannedCall, res map[string]any) {
 			labels = append(labels, l)
 		}
 		if strArg(res, "kind") == "document" {
-			// 文档的大纲也登记成一段文本，后续步骤可以引用（如按大纲写讲稿）
+			// Register outlines as text so later steps can use them for speaker notes.
 			o.texts++
 			l := fmt.Sprintf("生成文本%d", o.texts)
 			o.pending = append(o.pending, Reference{ID: "gen_" + call.ID + "_text", Label: l, Kind: "text", Text: strArg(res, "text")})
@@ -532,7 +532,7 @@ func (o *outputRegistry) label(call plannedCall, res map[string]any) {
 		}
 		res["labels"] = labels
 	case "plan":
-		// 只出文案（plan_only）：大纲登记成一段文本，后续步骤可以引用
+		// In plan_only mode, expose the outline as reusable text.
 		o.texts++
 		l := fmt.Sprintf("生成文本%d", o.texts)
 		o.pending = append(o.pending, Reference{ID: "gen_" + call.ID + "_text", Label: l, Kind: "text", Text: strArg(res, "text")})
@@ -824,7 +824,7 @@ func modelCatalogLines(models []rustai.ModelInfo, rate float64) string {
 		}
 		b.WriteString(g.title + ":\n")
 		for _, m := range list {
-			// 平台里费用一律用积分（按平台汇率），给智能体的价目也用积分，它回复里才不会冒出美元
+			// Quote the agent in credits at the configured exchange rate so replies use the same unit as the UI.
 			line := fmt.Sprintf("- %s · %s · 约 %s 积分/次", m.Code, m.DisplayName, billing.FormatCredits(billing.SettleAmount(m.Quote("", 5)*rate)))
 			if m.MaxRefs > 0 && g.mod == "image" {
 				line += fmt.Sprintf(" · 参考图≤%d", m.MaxRefs)

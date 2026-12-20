@@ -12,7 +12,7 @@ import (
 	"creator-backend/internal/pubid"
 )
 
-// GetMyCredits: GET /api/me/credits — 余额 / 预留中 / 可用（可用 = 余额 − 预留中），账本模式与换算比例。
+// GetMyCredits returns the balance, held and available credits, billing mode and exchange rate.
 func (a *App) GetMyCredits(w http.ResponseWriter, r *http.Request) {
 	uid := httpx.UserID(r)
 	snap, err := a.Billing.Snapshot(r.Context(), uid)
@@ -55,9 +55,9 @@ func (a *App) GetMyCredits(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// GetMyCreditLedger: GET /api/me/credit-ledger?limit=50&before_id= — 账本流水，新的在前。
-// credits 是这一行的带符号积分（预留 −N、结算 −N、退回 +N、发放 +N）；预留 / 退回只冻结、解冻，
-// 不改余额（balance_delta = 0），所以 balance_after 只在结算 / 发放时变化，available_after 每行都变。
+// GetMyCreditLedger lists recent entries first and pages with limit and before_id.
+// credits is signed. Holds and charges are negative, refunds and grants positive.
+// Holds and releases change availability without changing the balance. Only charges and grants change balance_after.
 func (a *App) GetMyCreditLedger(w http.ResponseWriter, r *http.Request) {
 	uid := httpx.UserID(r)
 	limit := httpx.QueryInt(r, "limit", 50)
@@ -86,7 +86,7 @@ func (a *App) GetMyCreditLedger(w http.ResponseWriter, r *http.Request) {
 }
 
 // AdminGrantCredits: POST /api/admin/credits/grant {user_id | email, credits, note}
-// 仅 bm 和明确列出的管理员能发放。
+// Only the admin console and explicitly listed administrators can grant credits.
 func (a *App) AdminGrantCredits(w http.ResponseWriter, r *http.Request) {
 	if !a.isNodeAdmin(r) {
 		httpx.Error(w, "forbidden", http.StatusForbidden)
@@ -250,8 +250,8 @@ func (a *App) BillingCheckout(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, "plan_not_found", http.StatusNotFound)
 		return
 	}
-	// 没接在线支付：开发用的「直接发放」只给管理员（NODE_ADMIN_USER_IDS，和发放接口同一份名单），
-	// 否则任何人都能给自己发积分，积分账本的拦截模式就没有意义
+	// Until payment processing is configured, restrict direct grants to NODE_ADMIN_USER_IDS
+	// to prevent users from bypassing enforcement by crediting their own accounts.
 	if !a.isNodeAdmin(r) {
 		httpx.Error(w, "checkout_unavailable", http.StatusForbidden, map[string]any{"message": "在线支付还没有开通，请联系管理员充值"})
 		return

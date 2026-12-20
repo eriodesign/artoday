@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// 所有测试都用 mockEngine（AI_PROVIDER=mock）+ 空密钥：演示模式，不会产生付费调用。
+// Run all tests with mockEngine and empty credentials to avoid live calls.
 
 func savePNG(t *testing.T, e *Engine, img image.Image) string {
 	t.Helper()
@@ -58,7 +58,7 @@ func TestTextRenderSuffixStyles(t *testing.T) {
 	if !strings.Contains(b, `"轻薄透气" large`) || !strings.Contains(b, `"3D 立体网面，久穿不闷" smaller`) || !strings.Contains(b, "sans-serif") {
 		t.Fatalf("text block: %q", b)
 	}
-	// 改文字：指定字体风格时改字体，不指定时保留原字体
+	// Keep the original font unless a replacement style is specified.
 	p, _ := retextPrompt(map[string]any{"text_edits": []any{map[string]any{"from": "A", "to": "B"}}, "text_style": "jp_mincho"}, "")
 	if !strings.Contains(p, "Mincho") || strings.Contains(p, "Keep each text's font style") {
 		t.Fatalf("retext with style: %s", p)
@@ -121,7 +121,7 @@ func TestReplacePromptsAndChecks(t *testing.T) {
 	}
 }
 
-// 演示模式下跑电商改图：缺参考图报中文错误；有参考图时走原地编辑路径并带上角色说明
+// Expect a localized error for missing references. With a reference, edit in place and include the role.
 func TestEditReplaceModesInDemoMode(t *testing.T) {
 	e := mockEngine(t)
 	ctx := context.Background()
@@ -146,7 +146,7 @@ func TestEditReplaceModesInDemoMode(t *testing.T) {
 	if ids, _ := res["source_ids"].([]string); len(ids) != 2 {
 		t.Fatalf("both inputs should be sources: %v", res["source_ids"])
 	}
-	// 克隆版式：画幅默认跟随版式参考图（1:1）
+	// Match the layout reference's square aspect ratio by default.
 	res, err = e.RunHeadless(ctx, 1, "", &StreamRequest{References: refs}, "edit_image", map[string]any{"image": "p", "mode": "copy_layout", "reference_images": []any{"n"}}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -160,11 +160,11 @@ func TestEditReplaceModesInDemoMode(t *testing.T) {
 	}
 }
 
-// 演示模式：详情页 → 拼接长图 → 白底主图，整条链路不花钱也能跑通
+// Exercise detail generation, stitching and white-background rendering in demo mode.
 func TestDetailPageStitchAndFitInDemoMode(t *testing.T) {
 	e := mockEngine(t)
 	ctx := context.Background()
-	// 透明底上的商品（抠图）
+	// Product cutout with transparency
 	cut := image.NewNRGBA(image.Rect(0, 0, 200, 200))
 	for y := 50; y < 150; y++ {
 		for x := 70; x < 130; x++ {
@@ -202,7 +202,7 @@ func TestDetailPageStitchAndFitInDemoMode(t *testing.T) {
 		t.Fatalf("3:4 demo screens expected, got %v×%v", res["width"], res["height"])
 	}
 
-	// 拼接：4 屏 768×1024 竖拼，间距 0 → 768×4096
+	// Stack four 768×1024 panels with no gaps to produce 768×4096.
 	var srefs []Reference
 	var ids []any
 	for i, u := range imgs {
@@ -221,7 +221,7 @@ func TestDetailPageStitchAndFitInDemoMode(t *testing.T) {
 		t.Fatal("stitching one image must fail")
 	}
 
-	// 白底主图：800×800，商品 60×100 → 长边占 85% = 680 高
+	// Fit a 60×100 product in an 800×800 square at 85% coverage, giving a height of 680.
 	fit, err := e.RunHeadless(ctx, 1, "", &StreamRequest{References: refs}, "fit_canvas", map[string]any{"image": "prod", "width": 800.0, "height": 800.0}, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -236,7 +236,7 @@ func TestDetailPageStitchAndFitInDemoMode(t *testing.T) {
 	if c := out.NRGBAAt(400, 400); c.B < 180 || c.R > 40 {
 		t.Fatalf("product should be centred: %v", c)
 	}
-	// 680 高 → 上下各留 60px；宽 408 → 左右各留 196px
+	// A 408×680 image leaves margins of 196 horizontally and 60 vertically.
 	for _, p := range []image.Point{{400, 55}, {400, 745}, {190, 400}, {610, 400}} {
 		if c := out.NRGBAAt(p.X, p.Y); c.R < 250 || c.G < 250 || c.B < 250 {
 			t.Fatalf("margin should be white at %v: %v", p, c)

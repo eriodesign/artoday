@@ -16,9 +16,9 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 商品链接导入：抓商品页 → 找商品图（JSON-LD / og / 各平台图集 / 大图）→ 校验是图片 → 存进用户的存储和 ai_assets
-// （source = external，metadata_json 记来源链接），所以导入的图和上传的图一样能进画布、进服务端流程（flowrun checkRef）。
-// 抓取走 linkimport 的防 SSRF 客户端：只允许公网 http / https、80 / 443 端口，每次跳转重新校验。
+// Import product pages by finding images in JSON-LD, Open Graph, galleries and large page images, then validating and saving them.
+// Store files under the user and register ai_assets with source=external and the source link in metadata_json so canvas and flowrun checkRef accept them.
+// Use the SSRF-safe linkimport client. Allow public HTTP(S) on ports 80 and 443 and revalidate every redirect.
 
 // linkImporter is replaced in tests (to reach httptest servers on loopback / random ports).
 var linkImporter = linkimport.New(linkimport.Policy{})
@@ -55,8 +55,8 @@ func (a *App) ImportLink(w http.ResponseWriter, r *http.Request) {
 }
 
 // ImportImages handles POST /api/import/images {page_url, title, text, image_urls[], project_id?}:
-// 收藏夹按钮在用户已登录的商品页里收集图片链接（淘宝 / 京东 / 1688 会拦截服务端抓页面），
-// 这里只下载这些图片（同样走防 SSRF 客户端、升级到原图、去重），页面本身不抓。
+// The bookmarklet collects images in the user's signed-in tab on sites that block server-side fetching, such as Taobao, JD and 1688.
+// Fetch only those images with the same protected client, resolve originals and deduplicate them.
 func (a *App) ImportImages(w http.ResponseWriter, r *http.Request) {
 	uid := httpx.UserID(r)
 	var body struct {
@@ -109,7 +109,7 @@ func (a *App) saveImported(w http.ResponseWriter, r *http.Request, uid, projectI
 	})
 }
 
-// storeImported 把校验过的图存进存储和 ai_assets（source = external）；开放 API 的图片链接输入也走这里
+// storeImported saves a validated image and its ai_assets row (source=external). The public API also uses it for image URLs.
 func (a *App) storeImported(ctx context.Context, uid, projectID int64, res *linkimport.Result) []importedImage {
 	var pid any
 	if projectID > 0 {

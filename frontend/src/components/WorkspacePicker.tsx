@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Building2, Check, ChevronDown, ChevronRight, Layers, Plus, Search, Settings, UserRound, UsersRound, X } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useT } from '@/stores/locale'
 import { useAuthStore } from '@/stores/auth'
 import { switchWorkspace, useWorkspace, useWorkspaceDirectory, type Workspace } from '@/stores/workspacePrefs'
 import { companyDirectory, displaySpace, workspaceDestination, workspaceTree } from '@/lib/workspaceTree'
@@ -22,16 +23,19 @@ export function WorkspacePicker({ desk = false }: { desk?: boolean }) {
   const current = companies.find(c => c.id === company) || companies[0]
   const multi = new Set(list.map(s => s.enterprise_id)).size > 1
   const searching = !!query.trim()
-  const label = [active.enterprise_name, displaySpace(active)].filter(Boolean).join(' / ')
+  const t = useT()
+  // Translate the built-in label only. Custom workspace names are user content.
+  const spaceName = (s: Workspace) => !s.id && s.name === '个人工作空间' ? t('个人工作空间') : displaySpace(s)
+  const label = [active.enterprise_name, spaceName(active)].filter(Boolean).join(' / ')
   const row = (space: Workspace) => {
     const here = (space.id || '') === (active.id || '')
     const Icon = space.common ? Building2 : space.group_space ? UsersRound : space.member_home ? UserRound : Layers
-    return <button className="ws-option" aria-current={here || undefined} title={space.common ? '本企业全体成员可见的工作空间' : space.name} onClick={() => {
+    return <button className="ws-option" aria-current={here || undefined} title={space.common ? '本企业全体成员可见的工作空间' : spaceName(space)} onClick={() => {
       toggle(false)
       if (!user || here) return
       switchWorkspace(navigate, user.id, space, '已切换工作空间', space.collaboration ? workspaceDestination(location.pathname, location.search) : '/')
     }}>
-      <Icon size={15} /><span data-i18n-skip>{displaySpace(space)}</span>
+      <Icon size={15} /><span data-i18n-skip>{spaceName(space)}</span>
       {space.common && <small>全公司可见</small>}
       {space.owner_id === user?.id && space.member_home && <small>我的</small>}
       {here && <Check size={16} aria-label="当前" />}
@@ -45,10 +49,10 @@ export function WorkspacePicker({ desk = false }: { desk?: boolean }) {
       expand(new Set([active.parent_space_id, active.group_space && active.id].filter(Boolean) as string[]))
     }
   }}>
-    <PopoverTrigger className={desk ? 'desk-trail' : 'workspace-picker'} title={label} aria-label={label + ' · 切换工作空间'}>
+    <PopoverTrigger className={desk ? 'desk-trail' : 'workspace-picker'} title={label} aria-label={label + ' · ' + t('切换工作空间')}>
       <Layers size={desk ? 14 : 16} />
       {desk && active.enterprise_name && <><span data-i18n-skip>{active.enterprise_name}</span><ChevronRight size={12} /></>}
-      <span data-i18n-skip>{desk ? displaySpace(active) : label}</span><ChevronDown size={14} />
+      <span data-i18n-skip>{desk ? spaceName(active) : label}</span><ChevronDown size={14} />
     </PopoverTrigger>
     <PopoverContent align="start" collisionPadding={10} sideOffset={10} className={'ws-panel' + (multi ? ' ws-multi' : '')} aria-label="切换工作空间">
       {(multi || list.length > 3) && <div className="ws-search">

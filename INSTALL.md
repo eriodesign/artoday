@@ -15,14 +15,17 @@
 | --- | --- |
 | 检查本机依赖 | `./install.sh doctor` |
 | 首次指定 Docker 模式 | `./install.sh docker` |
+| 本机开发，前端热更新 | `./install.sh dev` |
 | 查看登录地址和服务状态 | `./install.sh status` |
 | 待任务完成后停止 | `./install.sh stop` |
 | 重新启动原来的实例 | `./install.sh` |
 | 已停止、备份并更新源码后重新构建和启动 | `./install.sh update` |
 
-本机模式需要 Go 1.24+、Node.js 22+、npm、MySQL 8 服务端和客户端、Redis 7+、FFmpeg。安装器列出缺失项，不会自行提权安装系统软件。安装好软件即可，无需启动系统数据库。首次构建较慢，可在终端查看进度。本机运行日志在 `.artoday/install.log`。
+本机模式需要 Go 1.24+、Node.js 22+、npm、MySQL 8 服务端和客户端、Redis 7+、FFmpeg 和 ffprobe。安装器列出缺失项，不会自行提权安装系统软件。安装好软件即可，无需启动系统数据库。首次构建较慢，可在终端查看进度。本机运行日志在 `.artoday/install.log`。
 
 始终在同一目录用同一方式管理。不要删除 `.artoday`、更换 `APP_KEY` 或切换到手动 Compose。备份时先停止，保存整个 `.artoday`，Docker 模式还要备份对应的数据库、缓存、文件和密钥卷。更新源码前检查发布说明。模型配置参考 [providers.md](docs/providers.md)，安装器使用 `.artoday/.env`。修改后停止并重新启动，已创建账号的密码不会随文件改变。
+
+开发模式沿用本机安装器的数据库和密钥。已有预览服务时，等任务完成后执行 `./install.sh stop`，再运行 `./install.sh dev`。修改 Go 代码后，停止并重新执行开发命令。要用最新代码预览编译版，停止后运行 `./install.sh update`。Docker 用户请在另一个目录开发。
 
 ## AI installation
 
@@ -33,6 +36,12 @@ For a local coding assistant with terminal access. Use this procedure for a new,
 3. If neither option is ready, explain the missing dependencies. With permission, install only the missing packages or start Docker. On macOS with Homebrew, the native packages are `go node mysql@8.4 redis ffmpeg`. No system database services need to be started. On Linux check versions, especially Node 22+, Go 1.24+, Redis 7+ and MySQL 8 server and client. Use [direct Compose](README.md#direct-docker-compose) if only Docker is available and Python cannot be installed. Keep credentials out of chat and logs.
 4. Run `./install.sh auto` from the repository root. It chooses native first, then Docker on a new install. Wait for the first build to complete. Keep loopback binding and demo settings. Do not import credentials, modify system services or run real generation.
 5. Run `./install.sh status`. Using the reported local origin, confirm `GET /api/health` returns JSON with `ok: true` and `GET /login` serves the app. Report the exact login URL, the location of `.artoday/.env`, and the stop command. Never print passwords, tokens, raw logs or environment files. If checks fail, report the failing step and retry after correcting the cause. Do not reset databases or delete volumes.
+
+## Local development
+
+Run `./install.sh doctor` and `./install.sh dev` in a native checkout. The installer compiles the API, installs locked Node dependencies and starts Vite with hot reload on loopback. It uses the native installer's existing data and keys. Keep a separate checkout for Docker. An older manual setup with `backend/.env` uses separate services and data.
+
+Finish active jobs and use `./install.sh stop` before switching modes. Rerun `./install.sh dev` to rebuild Go after a change. Use `./install.sh update` to rebuild the regular preview after stopping. Logs are in `.artoday/install.log`. Keep them private.
 
 ## Maintenance
 

@@ -20,15 +20,15 @@ import { allRecipes, useRecipeStore } from '@/stores/recipes'
 import { useStudioUi } from '@/stores/studioUi'
 import { cn } from '@/lib/utils'
 
-// ── 一句话修改（CLAUDE.md §35 N2）──
-// 对某一张结果说一句怎么改：建一个只有一步「改图」的服务端运行，结果作为这张的新版本挂在下面，原结果不动。
+// Single-instruction edits.
+// Create a one-step server edit for the selected result and attach the new version below it. Keep the original intact.
 
 export const QUICK_EDIT_APP = 'quick-edit'
 const QUICK_IDEAS = ['背景换成纯白', '去掉画面里的文字和水印', '光线更明亮通透', '让模特表情更自然', '整体色调更暖', '商品更清晰、细节更锐利']
 
-// 真实引擎实测（2026-12-11）：只说「背景换成浅米色」时模型会顺手把人物放大、重新取景；清晰度也会变小（部分线路方图最大 1440，
-// 白底主图 2000×2000 改完变 1440 就不符合平台要求了）。所以：没提到构图 / 比例 / 远近时补一句「构图不变」，
-// 清晰度跟原图（≥1800 → 2K，≥3000 → 4K），最后加一步免费的「恢复原尺寸」（本地缩放，和原图同宽高）。
+// In live tests, asking for a beige background sometimes changed the framing or reduced the output to 1440 px.
+// Marketplaces may require a 2000 px square. Preserve composition unless the user asks to change framing, proportions or distance.
+// Match the original resolution tier (2K from 1800 px and 4K from 3000 px), then resize locally to the exact source dimensions.
 const FRAMING_WORDS = /构图|取景|比例|裁|放大|缩小|拉远|拉近|全身|半身|特写|横版|竖版|方图|\d+\s*[:：]\s*\d+/
 export function quickEditGraph(instruction: string, source?: { width?: number; height?: number }): ServerGraph {
   const text = FRAMING_WORDS.test(instruction) ? instruction : `${instruction.replace(/[。.\s]+$/, '')}。其余保持不变：构图、取景、画面比例和主体的大小、位置都和原图完全一样，不要放大或重新裁切。`
@@ -114,7 +114,7 @@ export function QuickEditDialog({ run, index, value, open, onOpenChange, onCreat
   )
 }
 
-/** 这次运行里每一张的「一句话修改」版本（按 meta.source_run / source_item 找） */
+/** Look up edit versions for each output by meta.source_run and source_item. */
 export function useQuickEdits(runId: string) {
   const [list, setList] = useState<FlowRunSummary[]>([])
   const load = () => listFlowRuns({ app_id: QUICK_EDIT_APP, limit: 60 }).then((all) => setList(all.filter((r) => r.meta?.source_run === runId))).catch(() => {})
@@ -123,7 +123,7 @@ export function useQuickEdits(runId: string) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId])
   const hasActive = list.some((r) => r.status === 'queued' || r.status === 'running')
-  // 有进行中的版本时每 4 秒刷新（仅依赖布尔值 hasActive，不随每次结果刷新重建定时器）
+  // Poll every four seconds while edits are active. Depend only on hasActive to avoid recreating the timer on refresh.
   useEffect(() => {
     if (!hasActive) return
     const t = window.setInterval(() => { if (!document.hidden) void load() }, 4000)
@@ -165,8 +165,8 @@ export function QuickEditVersions({ edits, onPreview }: { edits: FlowRunSummary[
   )
 }
 
-// ── 接着做（CLAUDE.md §35 N2）──
-// 做完一步，推荐下一步常用的应用，并把这次的结果直接带进它的表单。
+// Continue with another app.
+// Recommend a common next step and populate its form with the current outputs.
 
 const NEXT_BY_APP: Record<string, string[]> = {
   story_frames: ['tone_curve', 'single', 'sticker_studio'],
@@ -202,7 +202,7 @@ export function NextApps({ run, compact }: { run: FlowRun; compact?: boolean }) 
   const navigate = useNavigate()
   const mine = useRecipeStore((s) => s.mine)
   useEffect(() => { if (!useRecipeStore.getState().loaded) void useRecipeStore.getState().load() }, [])
-  // 已通过的优先；都没审时用没驳回的
+  // Prefer approved results. If none have been reviewed, use those without a rejection.
   const images = useMemo(() => {
     const ok = run.items.filter((i) => i.review_status === 'approved')
     const pool = ok.length ? ok : run.items.filter((i) => i.review_status !== 'rejected' && (i.status === 'done' || i.status === 'needs_review'))

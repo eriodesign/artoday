@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// 待生成队列：超过同时运行上限的新运行先排队（有位置号），前面的跑完按顺序自动开始；排满了拒绝
+// Queue overflow runs in order with visible positions. Reject submissions when the queue is full.
 func TestQueueBeyondActiveLimit(t *testing.T) {
 	env := newEnv(t)
 	env.svc.MaxActivePerUser = 1
@@ -24,7 +24,7 @@ func TestQueueBeyondActiveLimit(t *testing.T) {
 	if pa, pb, pc := env.svc.QueuePosition(ctx, env.uid, a), env.svc.QueuePosition(ctx, env.uid, b), env.svc.QueuePosition(ctx, env.uid, c); pa != 0 || pb != 1 || pc != 2 {
 		t.Fatalf("queue positions a=%d b=%d c=%d, want 0 1 2", pa, pb, pc)
 	}
-	// 1 个运行 + 2 个排队 = 满
+	// One running and two waiting fill the queue.
 	bind := map[string][]Value{"photo": {env.photo(9)}}
 	if _, _, err := env.svc.Create(ctx, env.uid, &CreateRequest{AppID: "test", Title: "t", Graph: lockGraph(), Bindings: bind}); err == nil {
 		t.Fatal("queue should be full")
@@ -34,7 +34,7 @@ func TestQueueBeyondActiveLimit(t *testing.T) {
 		if status(a) == "done" && status(b) == "done" && status(c) == "done" {
 			break
 		}
-		// 同一时刻最多一个在跑
+		// Allow at most one active run at a time.
 		env.svc.mu.Lock()
 		n := 0
 		for _, u := range env.svc.activeUser {
@@ -51,7 +51,7 @@ func TestQueueBeyondActiveLimit(t *testing.T) {
 	if status(a) != "done" || status(b) != "done" || status(c) != "done" {
 		t.Fatalf("statuses a=%s b=%s c=%s", status(a), status(b), status(c))
 	}
-	var sa, sb, sc string // parseTime=false：按字符串比较（同一格式，字典序就是时间顺序）
+	var sa, sb, sc string // With parseTime=false, fixed-format timestamps sort chronologically as strings.
 	_ = env.db.QueryRow(`SELECT started_at FROM ai_flow_runs WHERE id=?`, a).Scan(&sa)
 	_ = env.db.QueryRow(`SELECT started_at FROM ai_flow_runs WHERE id=?`, b).Scan(&sb)
 	_ = env.db.QueryRow(`SELECT started_at FROM ai_flow_runs WHERE id=?`, c).Scan(&sc)

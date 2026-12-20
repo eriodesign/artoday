@@ -16,7 +16,7 @@ export const PRESET_LANGUAGES = ['简体中文', 'English', '繁體中文', '日
 
 const field = 'h-[39px] w-full rounded-md border border-line bg-panel px-2.5 text-[13px] font-medium outline-none focus:border-mark'
 
-/** 品牌预设管理（CLAUDE.md §35 N4）：左边列表，右边编辑 */
+/** Manage brand presets with a list on the left and an editor on the right. */
 export function BrandPresetsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const presets = useBrandStore((s) => s.presets)
   const save = useBrandStore((s) => s.save)

@@ -113,7 +113,7 @@ function RefChips({ msg }: { msg: StudioMessage }) {
   )
 }
 
-/** 用户消息里的 @图N 渲染为带缩略图的标签 */
+/** Show numbered image mentions in user messages as chips with thumbnails. */
 function TokenText({ text }: { text: string }) {
   const parts: Array<string | { label: string }> = []
   let last = 0
@@ -153,7 +153,7 @@ function planState(s: PlanStep): StepState {
   return s.status === 'done' ? 'ready' : s.status === 'running' ? 'working' : s.status === 'pending' ? 'queued' : 'error'
 }
 
-/** 秒表：运行中每 100ms 刷新一次 */
+/** Refresh the stopwatch every 100 ms while running. */
 function useElapsed(since: number, live: boolean) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
@@ -167,8 +167,8 @@ function useElapsed(since: number, live: boolean) {
 }
 
 /**
- * 智能体活动卡（设计稿 .activity）：像素点 + 当前在做什么 + 秒表，一行说明，下面每步一段进度条。
- * 运行结束后变成一行总结（完成几步、实际花了多少积分）。
+ * Activity card with the current action, timer, description and per-step progress. Collapse to completed
+ * steps and actual cost when finished.
  */
 function SkillRecovery({ id }: { id: string }) {
   const applicable = useStudioStore(s => {
@@ -221,7 +221,7 @@ function ActivityCard({ msg, live }: { msg: StudioMessage; live: boolean }) {
   )
 }
 
-/** 用到的工具（设计稿 .tools）：同一工具合并计数，如「生成图像 ×4」 */
+/** Group identical tools and show their invocation counts. */
 function ToolChips({ tools }: { tools: ToolPart[] }) {
   const groups = new Map<string, { title: string; n: number; icon: any }>()
   for (const t of tools) {
@@ -322,7 +322,7 @@ function RetryPlanning({ part, msgId }: { part: ToolPart; msgId: string }) {
   </div>
 }
 
-/** 一次调用的结果（CLAUDE.md §26）：一行标题 + 模型 + 实际花费 + 小缩略图；参数在「属性」里 */
+/** Show the title, model, cost and preview for a tool result. Details live in Properties. */
 function ToolCard({ msgId, part, compact }: { msgId: string; part: ToolPart; compact?: boolean }) {
   const models = useEngineStore((s) => s.models)
   const locations = useBoardValue((s) => locateResults(part, s.elements), sameLocations)
@@ -408,7 +408,7 @@ function ToolCard({ msgId, part, compact }: { msgId: string; part: ToolPart; com
 
 const SELECT = 'h-7 rounded-md border border-line bg-sheet px-2 text-xs'
 
-/** 执行前确认（设计稿 05 .approve）：深橄榄描边的面板卡——要做什么、规格和预计积分、确认运行 / 取消 */
+/** Confirm or cancel a proposed action after reviewing its settings and estimated credit cost. */
 function ConfirmCard({ msgId, part }: { msgId: string; part: Extract<StudioPart, { type: 'confirm' }> }) {
   const demo = useAuthStore(s => s.user?.demo_mode)
   const translate = useT()
@@ -419,7 +419,7 @@ function ConfirmCard({ msgId, part }: { msgId: string; part: Extract<StudioPart,
   const isVideo = part.toolName === 'generate_video'
   const promptKey = part.toolName === 'analyze_image' ? 'question' : 'prompt' in args ? 'prompt' : 'instruction'
   const pending = part.decision === 'pending'
-  // 运行前把这一步要花的积分写清楚（改模型、张数会实时更新）
+  // Update the credit estimate when the model or image count changes.
   const refs = Array.isArray(args.targets) ? args.targets.length : 1
   const est = estimateTool(part.toolName, args, refs)
   const count = part.toolName === 'generate_image' ? Number(args.count ?? 1) : refs
@@ -484,8 +484,8 @@ function ConfirmCard({ msgId, part }: { msgId: string; part: Extract<StudioPart,
 }
 
 /**
- * 批量运行会刷出一串一模一样的结果卡（「逐段克隆」×3）：连续、同一个工具、同一个标题、都成功的合成一张，
- * 缩略图放在一起、花费相加（界面打磨 P7）。运行中 / 失败的保持单独一张，方便看进度和重试。
+ * Group consecutive successful calls with the same tool and title. Combine thumbnails and costs. Keep
+ * active and failed calls separate for tracking and retry.
  */
 function mergeToolRuns(parts: StudioPart[]): StudioPart[] {
   const out: (StudioPart & { members?: ToolPart[] })[] = []
@@ -524,7 +524,7 @@ function mergeToolRuns(parts: StudioPart[]): StudioPart[] {
 // Streaming replaces only the message being updated. Keep the rest of the history still.
 export const ChatMessage = memo(function ChatMessage({ msg, live }: { msg: StudioMessage; live: boolean }) {
   if (msg.role === 'user' && (msg.kind === 'action' || msg.text?.startsWith('运行节点：'))) {
-    // 多步流程的操作记录与工具说明都随面板宽度折行
+    // Wrap operation history and tool descriptions to the panel width.
     return (
       <div className="flex items-start gap-2 text-[11px] text-mute">
         <span className="mt-3 h-px w-3 shrink-0 bg-line" />
@@ -549,7 +549,7 @@ export const ChatMessage = memo(function ChatMessage({ msg, live }: { msg: Studi
 
   const tools = msg.parts.filter((p): p is ToolPart => p.type === 'tool')
   const showActivity = live || tools.length > 0 || !!msg.plan
-  // 运行中的步骤由活动卡和执行计划表示；卡片只放结果（缩略图、花费、重试）
+  // Show active steps in the activity card and plan. Reserve result cards for thumbnails, costs and retries.
   const visible = mergeToolRuns(msg.parts.filter((p) => p.type !== 'status' && !(p.type === 'tool' && p.status === 'running' && showActivity)))
   const compact = visible.filter((p) => p.type === 'tool').length >= 3
   const empty = visible.length === 0 && !msg.plan && !showActivity

@@ -12,9 +12,9 @@ import (
 	"creator-backend/internal/rustai"
 )
 
-// 全部在演示模式下跑（mockEngine：AI_PROVIDER=mock + 空密钥），不会产生付费调用。
+// Use mockEngine with an empty key to keep these tests offline.
 
-// 生成前确认文案：plan_only 只交出规划和缓存、不出图；确认（手改）后的规划原样用来出图，不再重新规划
+// plan_only returns the plan and cache without images. Use the approved edits directly on confirmation.
 func TestDetailPagePlanOnlyThenEditedPlan(t *testing.T) {
 	e := mockEngine(t)
 	ctx := context.Background()
@@ -60,7 +60,7 @@ func TestDetailPagePlanOnlyThenEditedPlan(t *testing.T) {
 		t.Fatalf("screens list: %+v", res["screens"])
 	}
 
-	// 用户改了首屏标题、删掉第 2 屏（屏数参数仍是 4：以规划为准），角色写成中文也认
+	// Honor a changed headline, deleted second panel and localized role names despite the original count of four.
 	first := screens[0].(map[string]any)
 	first["headline"] = "夏天穿它不怕晒"
 	edited := map[string]any{"title": "我改过的详情页", "product": plan["product"], "look": plan["look"],
@@ -87,7 +87,7 @@ func TestDetailPagePlanOnlyThenEditedPlan(t *testing.T) {
 	if !strings.Contains(res["summary"].(string), "复用了节点里保存的详情页规划") {
 		t.Fatalf("summary %v", res["summary"])
 	}
-	// 规划 JSON 字符串（cache 里的形式）同样可用；输入变了（卖点改了）就重新规划
+	// Accept a cached JSON plan string and regenerate it when inputs such as selling points change.
 	res, err = e.RunHeadless(ctx, 1, "", &StreamRequest{References: refs}, "detail_page", args(map[string]any{"plan": planStr, "plan_key": key, "prompt": "换了卖点"}), nil)
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +123,7 @@ func TestComposeDocumentPlanOnlyThenEditedPlan(t *testing.T) {
 		t.Fatalf("items: %+v", res["items"])
 	}
 
-	// 改封面标题、删掉第 3 页（count 仍是 6），版式写成中文
+	// Change the cover title, remove page three and localize the layout while keeping count at six.
 	cover := slides[0].(map[string]any)
 	cover["title"] = "我们的新品"
 	s4 := slides[3].(map[string]any)
@@ -145,14 +145,14 @@ func TestComposeDocumentPlanOnlyThenEditedPlan(t *testing.T) {
 		t.Fatalf("layout %v summary %v", items[2]["layout"], res["summary"])
 	}
 
-	// 文档：plan_only + 不要配图 → 「确认后生成文档」
+	// A plan-only document without illustrations still needs a confirmation step.
 	res = run(map[string]any{"prompt": "门店运营手册", "format": "doc", "with_images": false, "plan_only": true})
 	if res["summary"] != "已规划 5 节文案，确认后生成文档" || res["kind"] != "plan" {
 		t.Fatalf("doc plan_only: %v %v", res["kind"], res["summary"])
 	}
 }
 
-// 切图（本地处理）：3 段内容之间有白色留白 → auto 切成 3 段，按顺序输出
+// Auto-slicing should find three sections separated by whitespace and preserve their order.
 func TestSliceImageToolInDemoMode(t *testing.T) {
 	e := mockEngine(t)
 	ctx := context.Background()
@@ -197,7 +197,7 @@ func TestSliceImageToolInDemoMode(t *testing.T) {
 			t.Fatalf("grid output: %s, %d, %v", mode, len(cells), err)
 		}
 	}
-	// 等分 / 按高度
+	// Equal slices and fixed heights
 	res, _ = e.RunHeadless(ctx, 1, "", &StreamRequest{References: refs}, "slice_image", map[string]any{"image": "long", "count": 5.0}, nil)
 	if imgs, _ := res["images"].([]string); len(imgs) != 5 {
 		t.Fatalf("count 5: %d", len(imgs))
@@ -209,7 +209,7 @@ func TestSliceImageToolInDemoMode(t *testing.T) {
 	if _, err := e.RunHeadless(ctx, 1, "", &StreamRequest{}, "slice_image", map[string]any{}, nil); err == nil || !strings.Contains(err.Error(), "缺少输入") {
 		t.Fatalf("missing image: %v", err)
 	}
-	// 接线：对话可用、卡片标题、免费
+	// Check chat availability, card title and zero cost.
 	if !boardToolNames["slice_image"] || ToolDisplayTitle("slice_image") != "切图" || e.EstimateToolUSD(nil, "slice_image", nil) != 0 {
 		t.Fatal("slice_image not wired into the board tools / titles / credits")
 	}
@@ -224,12 +224,12 @@ func TestSliceImageToolInDemoMode(t *testing.T) {
 	}
 }
 
-// 克隆版式反过来用（layout_source=image）：图 1 是要模仿的版式，参考图是我们的商品；画幅跟随版式图
+// With layout_source=image, take the layout and aspect ratio from image one and the product from the reference.
 func TestCopyLayoutFromImageFlipsRoles(t *testing.T) {
 	e := mockEngine(t)
 	ctx := context.Background()
-	layout := savePNG(t, e, testPhoto(300, 600))  // 竞品详情页切出来的一段（竖版）
-	product := savePNG(t, e, testPhoto(400, 400)) // 我们的商品
+	layout := savePNG(t, e, testPhoto(300, 600))  // A portrait panel sliced from an existing detail page
+	product := savePNG(t, e, testPhoto(400, 400)) // Target product
 	refs := []Reference{
 		{ID: "slice", Kind: "image", URL: layout, Width: 300, Height: 600},
 		{ID: "prod", Kind: "image", URL: product, Width: 400, Height: 400},
@@ -254,12 +254,12 @@ func TestCopyLayoutFromImageFlipsRoles(t *testing.T) {
 	if flip["source_url"] != layout || flip["layout_source"] != "image" || flip["aspect_ratio"] != "9:16" {
 		t.Fatalf("source / aspect should follow the layout image: %v %v %v", flip["source_url"], flip["layout_source"], flip["aspect_ratio"])
 	}
-	// 没给文字：换成关于我们商品的中性文案
+	// When copy is missing, use neutral copy about the target product.
 	if p := run(map[string]any{"mode": "copy_layout", "layout_source": "image", "image": "slice", "reference_images": []any{"prod"}})["engine_prompt"].(string); !strings.Contains(p, "short neutral copy about our product") {
 		t.Fatalf("no text: %s", p)
 	}
 
-	// 默认（refs）：图 1 是商品，参考图是版式；画幅跟随版式参考图
+	// In refs mode, image one supplies the product. The layout reference sets the aspect ratio.
 	def := run(map[string]any{"mode": "copy_layout", "image": "prod", "reference_images": []any{"slice"}})
 	if p, _ := def["engine_prompt"].(string); !strings.Contains(p, "Image 1 shows the product. Image 2 shows the layout reference") {
 		t.Fatalf("default prompt: %s", p)
@@ -267,13 +267,13 @@ func TestCopyLayoutFromImageFlipsRoles(t *testing.T) {
 	if ids, _ := def["source_ids"].([]string); strings.Join(ids, ",") != "prod,slice" || def["aspect_ratio"] != "9:16" || def["layout_source"] != nil {
 		t.Fatalf("default order / aspect: %v %v", ids, def["aspect_ratio"])
 	}
-	// 反过来用但没连商品图
+	// Reversed inputs with no product connected
 	if _, err := e.RunHeadless(ctx, 1, "", &StreamRequest{References: refs, Source: "node"}, "edit_image", map[string]any{"mode": "copy_layout", "layout_source": "image", "image": "slice"}, nil); err == nil || !strings.Contains(err.Error(), "商品实拍图") {
 		t.Fatalf("missing product photos: %v", err)
 	}
 }
 
-// plan_only 只估一次文本 / 视觉调用（目录里没价格时按保守值 $0.01）
+// Estimate a single text or vision call for plan_only, using $0.01 if no catalog price is available.
 func TestEstimatePlanOnly(t *testing.T) {
 	e := &Engine{Cfg: &config.Config{AIProvider: "mock"}, RustAI: rustai.NewClient("", "")}
 	for _, c := range []struct {

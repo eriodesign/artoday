@@ -275,7 +275,7 @@ func (s *Service) DiskPathFromURL(urlPath string) (string, error) {
 		return "", errors.New("remote CDN asset")
 	}
 	const prefix = "/storage/"
-	urlPath = stripQuery(urlPath) // 私有文件的签名链接带 ?sig=
+	urlPath = stripQuery(urlPath) // Private file URLs carry the ?sig= parameter.
 	idx := strings.Index(urlPath, prefix)
 	if idx < 0 {
 		return "", errors.New("not a local storage url")
@@ -385,8 +385,8 @@ func (s *Service) NormalizeImageForRustAI(ref string) (string, error) {
 	return "data:" + mt + ";base64," + base64.StdEncoding.EncodeToString(data), nil
 }
 
-// 引擎入口（nginx）对请求体有上限：多张参考图都按无损 PNG 内联会超过（实测 6 张 1752×2336 的视图 → 413）。
-// 小的 PNG / JPEG 原样传；大图缩到最长边 2048，不透明的编码成 JPEG（质量 90），带透明的保留 PNG。
+// Inline lossless references can exceed the nginx body limit. Six 1752 × 2336 PNG views returned 413 in testing.
+// Pass small PNG and JPEG files through. Limit larger images to 2048 px, use JPEG quality 90 for opaque images and keep PNG for transparency.
 const (
 	engineMaxInline = 1500 << 10
 	engineMaxSide   = 2048
@@ -401,7 +401,7 @@ func compactForEngine(raw []byte, mimeType string) ([]byte, string, error) {
 	}
 	img, _, err := image.Decode(bytes.NewReader(raw))
 	if err != nil {
-		// 解码不了就原样交给引擎判断
+		// Pass undecodable input through for server-side validation.
 		return raw, firstNonEmptyMime(mimeType), nil
 	}
 	b := img.Bounds()

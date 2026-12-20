@@ -1082,7 +1082,7 @@ func (e *Engine) videoRefVideoCap(catalog []rustai.ModelInfo, model string) (int
 }
 
 // probeReferenceVideoSeconds sums real durations of local/cached reference videos
-// so Suanxi's reference-video billing estimate matches actual video length.
+// so SuanXi bills the reference at its actual duration.
 func (e *Engine) probeReferenceVideoSeconds(ctx context.Context, refs []resolvedRef) float64 {
 	if e.Storage == nil || !videoanalysis.Available() {
 		return 0

@@ -12,18 +12,18 @@ interface RecipeState {
   loaded: boolean
   load: (force?: boolean) => Promise<void>
   save: (recipe: Recipe, note?: string) => Promise<Recipe | null>
-  /** 改我的应用：每次保存记一版（CLAUDE.md §35 T1 / T4），返回版本号 */
+  /** Save each edit to My Apps as a new version and return its number. */
   update: (recipe: Recipe, note?: string) => Promise<number | null>
-  /** 内置应用不能直接改：复制一份成为我的应用 */
+  /** Duplicate a built-in app into My Apps before editing. */
   copy: (recipe: Recipe) => Promise<Recipe | null>
-  /** 本地替换（恢复版本后） */
+  /** Replace local state after restoring a version. */
   replace: (recipe: Recipe) => void
   remove: (recipe: Recipe) => Promise<void>
 }
 
 let recipePending: Promise<void> | undefined
 
-/** 我的流程模板存在服务端模板表（category = board_recipe），内置模板在前端 */
+/** Store personal recipes on the server with category board_recipe. Built-ins live in the frontend. */
 export const useRecipeStore = create<RecipeState>((set, get) => ({
   mine: [],
   loaded: false,

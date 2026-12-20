@@ -21,7 +21,7 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 积分测试一律演示模式：apiKey 为空 + AIProvider mock，直接调 ExecuteTool / withCredits（不经过会查系统级密钥的入口）。
+// Run billing tests with a mock provider and an empty key. Call ExecuteTool or withCredits directly to bypass system keys.
 func creditsEngine(t *testing.T, balance float64) (*Engine, int64, *sql.DB) {
 	t.Helper()
 	cfg := config.Load()
@@ -78,7 +78,7 @@ func TestToolCallReservesAndRefundsInDemoMode(t *testing.T) {
 	e, uid, conn := creditsEngine(t, 100)
 	stream := NewSinkStream(func(map[string]any) {})
 	defer stream.Close()
-	// 两张图按目录缺价时的保守价和当前自动线路倍率预留，演示模式应全部退回。
+	// Reserve two images at fallback prices with the automatic routing multiplier. Demo mode refunds both.
 	prices, err := e.Credits.Prices(context.Background(), 0)
 	if err != nil {
 		t.Fatal(err)
@@ -128,13 +128,13 @@ func TestWithCreditsSettlesActualCost(t *testing.T) {
 		t.Fatalf("credits %v", c)
 	}
 
-	// 失败：全额退回，错误原样返回，不带 credits
+	// Refund failures in full and propagate the original error without a credits field.
 	boom := errors.New("引擎出错")
 	res, err = e.withCredits(ctx, nil, req, uid, "tc_fail", "edit_image", args, func(context.Context) (map[string]any, error) { return nil, boom })
 	if !errors.Is(err, boom) || res != nil {
 		t.Fatalf("failure: %v %v", res, err)
 	}
-	// 工具中途 panic：同样全额退回
+	// A panic during execution must also release the full reservation.
 	func() {
 		defer func() { _ = recover() }()
 		_, _ = e.withCredits(ctx, nil, req, uid, "tc_panic", "edit_image", args, func(context.Context) (map[string]any, error) { panic("boom") })
@@ -183,7 +183,7 @@ func TestEnforceModeRefusesToolCall(t *testing.T) {
 	if holds, txs := ledgerRows(t, conn, uid); holds != 0 || txs != 0 {
 		t.Fatalf("refused call wrote %d holds / %d rows", holds, txs)
 	}
-	// 本地处理在 enforce 模式下也不受影响
+	// Local processing still works with credit enforcement enabled.
 	if _, err := e.ExecuteTool(context.Background(), stream, &StreamRequest{}, uid, "", "tc_plan", "update_plan", map[string]any{"steps": []any{"a"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -214,14 +214,14 @@ func TestFreeAndCoveredToolsWriteNothing(t *testing.T) {
 	if _, err := e.RunHeadless(ctx, uid, "", &StreamRequest{References: refs}, "transform_image", map[string]any{"image": "p", "op": "flip_h"}, nil); err != nil {
 		t.Fatal(err)
 	}
-	// 服务端运行里的步骤由运行整体预留：工具调用不再按次预留
+	// Workflow steps share the run reservation.
 	if _, err := e.RunHeadless(billing.MarkCovered(ctx), uid, "", &StreamRequest{}, "generate_image", map[string]any{"prompt": "x"}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if holds, txs := ledgerRows(t, conn, uid); holds != 0 || txs != 0 {
 		t.Fatalf("free / covered tools wrote %d holds / %d rows", holds, txs)
 	}
-	// 账本关掉：付费工具也不写
+	// Disabled billing skips the ledger even for paid tools.
 	e.Credits.Mode = billing.ModeOff
 	if _, err := e.RunHeadless(ctx, uid, "", &StreamRequest{}, "generate_image", map[string]any{"prompt": "x"}, nil); err != nil {
 		t.Fatal(err)
@@ -241,9 +241,9 @@ func TestEstimateToolUSDMirrorsFrontend(t *testing.T) {
 	}{
 		{"generate_image", map[string]any{"count": 3.0}, 0.135},
 		{"edit_image", map[string]any{"mode": "upscale"}, 0.045},
-		{"edit_image", map[string]any{"mode": "model_swap"}, 0.1},                                                  // 2 次改图 + 识别
-		{"edit_image", map[string]any{"mode": "model_swap", "lock_mask_url": "/m.png", "keep_spec": "wig"}, 0.045}, // 缓存后只补画
-		{"reference_transfer", map[string]any{"targets": []any{"图2", "图3", "图4"}}, 0.145},                          // 3 × 0.045 + 一次分析
+		{"edit_image", map[string]any{"mode": "model_swap"}, 0.1},                                                  // Two edits and one recognition pass
+		{"edit_image", map[string]any{"mode": "model_swap", "lock_mask_url": "/m.png", "keep_spec": "wig"}, 0.045}, // With a cached mask, only inpainting remains.
+		{"reference_transfer", map[string]any{"targets": []any{"图2", "图3", "图4"}}, 0.145},                          // Three images at 0.045 each and one analysis
 		{"reference_transfer", map[string]any{"attribute_spec": "x", "candidates": 2.0}, 0.09},
 		{"generate_video", map[string]any{"duration": 10.0}, 1.96},
 		{"storyboard", map[string]any{"shots": 4.0}, 0.19},
@@ -303,7 +303,7 @@ func TestReserveDirect(t *testing.T) {
 	if math.Abs(bal-9) > 1e-6 {
 		t.Fatalf("balance %.4f, want 9 (1 credit charged once)", bal)
 	}
-	// 直接扣也会留一行已关闭的记录（便于按来源汇总），但不能有冻结中的积分
+	// Direct charges leave a closed row for attribution and no outstanding holds.
 	snap, err := e.Credits.Snapshot(ctx, uid)
 	if err != nil {
 		t.Fatal(err)

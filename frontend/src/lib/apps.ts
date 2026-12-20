@@ -3,8 +3,8 @@ import { compileRecipe, type ServerGraph } from '@/lib/flowGraph'
 import type { Recipe, RecipeNode } from '@/lib/recipes'
 
 /**
- * 应用（App 模式）：把一条流程封装成表单 + 批量运行。应用本身就是用画布节点搭的流程模板，
- * 编译成服务端图后逐张执行；每张结果都可以「在画布中打开」，回到节点级微调。
+ * Wrap a canvas recipe in a form for batch runs. Compile a server graph per workflow, execute each image
+ * and allow individual results to reopen for node edits.
  */
 
 export type LockTarget = 'hair' | 'outfit' | 'hair_outfit'
@@ -14,10 +14,13 @@ export type Backdrop = 'seamless' | 'keep' | 'custom'
 export interface SetSwapForm {
   talentId: string
   lock: LockTarget
-  /** 配饰（眼镜、耳环、项链、发饰）也按原图像素锁定；关掉则由新模特决定戴不戴 */
+  /**
+   * Lock original accessory pixels for glasses, earrings, necklaces and hair ornaments. Otherwise the new
+   * person determines which accessories appear.
+   */
   accessories: boolean
   mode: SwapMode
-  /** 只锁头发时，整组共用的服装描述 */
+  /** Shared outfit description when locking only the hair. */
   wardrobe: string
   background: Backdrop
   backgroundText: string
@@ -33,7 +36,7 @@ export const DEFAULT_SET_SWAP: Omit<SetSwapForm, 'talentId'> = {
   wardrobe: '',
   background: 'seamless',
   backgroundText: '',
-  // 实测视觉质检偏保守（目测很好的图 6.8–7.4）：及格线 6.5，积累人工审核结果后再校准
+  // Visual scoring was conservative in tests, with good images at 6.8–7.4. Use 6.5 for now and recalibrate against human reviews.
   threshold: 6.5,
   screen: 'green',
 }
@@ -79,9 +82,12 @@ export function setSwapFromRun(run: FlowRun): SetSwapForm {
   }
 }
 
-/** 组图换模特的流程模板（保真 / 棚拍升级）。和画布里的「换模特 · 头发像素锁定」是同一套原子节点 */
+/**
+ * Batch talent replacement uses the same hair pixel-locking nodes as the canvas for faithful edits and
+ * studio upgrades.
+ */
 export function setSwapRecipe(form: SetSwapForm): Recipe {
-  // 试戴时模特正面照是底图，每一张实拍图只提供假发参考。换人模式则以实拍图为底图。
+  // Use the front view as the try-on base and product photos only as wig references. Use each original photo as the base for person replacement.
   if (form.mode === 'wig') {
     return {
       id: 'app_set_model_swap',
@@ -197,7 +203,7 @@ export function compileSetSwap(form: SetSwapForm, defaultModel?: (m: 'image' | '
   })
 }
 
-/** 每一步在结果页上的说明（按节点 ref） */
+/** Descriptions for the results page keyed by node ref. */
 export const SET_SWAP_STEPS: Record<string, string> = {
   front: '读取模特的正面基准照',
   wig: '将实拍假发戴到模特的正面基准照上',

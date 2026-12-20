@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// 手机竖拍：传感器横向 40×20，EXIF orientation=6（顺时针转 90°），左半红右半蓝
+// Portrait phone shot with a 40 × 20 landscape sensor, EXIF orientation 6, red on the left and blue on the right.
 func exifJPEG(t *testing.T, orientation uint16) []byte {
 	img := image.NewRGBA(image.Rect(0, 0, 40, 20))
 	for y := 0; y < 20; y++ {
@@ -25,7 +25,7 @@ func exifJPEG(t *testing.T, orientation uint16) []byte {
 	if err := jpeg.Encode(&enc, img, &jpeg.Options{Quality: 95}); err != nil {
 		t.Fatal(err)
 	}
-	// TIFF (II)，IFD0 只有一项 orientation
+	// Little-endian TIFF with a single orientation entry in IFD0.
 	tiff := []byte("II*\x00\x08\x00\x00\x00")
 	ifd := make([]byte, 2+12+4)
 	binary.LittleEndian.PutUint16(ifd[0:], 1)
@@ -56,7 +56,7 @@ func TestSanitizeJPEGAppliesOrientation(t *testing.T) {
 	if b := img.Bounds(); b.Dx() != 20 || b.Dy() != 40 {
 		t.Fatalf("rotated size %v", b)
 	}
-	// 顺时针 90°：原来的左半（红）到了上半
+	// A 90-degree clockwise turn moves the red left half to the top.
 	if r, _, b, _ := img.At(10, 5).RGBA(); r>>8 < 150 || b>>8 > 100 {
 		t.Fatalf("top should be red after rotation")
 	}

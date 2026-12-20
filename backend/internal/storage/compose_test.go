@@ -45,7 +45,7 @@ func TestStitchVerticalScalesToCommonWidth(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 公共宽度 = 第一张的宽 400；第二张 800×800 → 400×400；总高 200 + 10 + 400
+	// Use the first width of 400. The second image scales from 800 × 800 to 400 × 400 for a total height of 200 + 10 + 400.
 	if info.Size != 400 || out.Rect.Dx() != 400 || out.Rect.Dy() != 610 {
 		t.Fatalf("size %d, bounds %v", info.Size, out.Rect)
 	}
@@ -63,7 +63,7 @@ func TestStitchVerticalScalesToCommonWidth(t *testing.T) {
 func TestStitchHorizontalClampsAndLimits(t *testing.T) {
 	a := solid(300, 100, color.NRGBA{10, 200, 10, 255})
 	b := solid(100, 100, color.NRGBA{200, 200, 10, 255})
-	// 横拼：公共高度默认取第一张（100），夹到下限 320
+	// For a horizontal layout, clamp the first image's height of 100 to the minimum of 320.
 	out, info, err := Stitch([]image.Image{a, b}, StitchOptions{Horizontal: true, Background: color.NRGBA{255, 255, 255, 255}})
 	if err != nil {
 		t.Fatal(err)
@@ -71,7 +71,7 @@ func TestStitchHorizontalClampsAndLimits(t *testing.T) {
 	if info.Size != 320 || out.Rect.Dy() != 320 || out.Rect.Dx() != 960+320 {
 		t.Fatalf("horizontal bounds %v size %d", out.Rect, info.Size)
 	}
-	// 太长的竖拼：缩小公共宽度保证总长度 ≤ 上限
+	// Reduce the common width so an unusually tall stack fits the length limit.
 	tall := solid(100, 2000, color.NRGBA{0, 0, 0, 255})
 	imgs := make([]image.Image, 12)
 	for i := range imgs {
@@ -101,7 +101,7 @@ func TestStitchImagesFormat(t *testing.T) {
 	if !strings.HasSuffix(sf.URL, ".jpg") || sf.Width != 400 || sf.Height != 600 {
 		t.Fatalf("opaque stitch should be a 400×600 JPEG: %s %dx%d", sf.URL, sf.Width, sf.Height)
 	}
-	// 透明背景 + 间距 → PNG
+	// Use PNG for a transparent background with gaps.
 	sf, _, err = s.StitchImages([]string{a, b}, StitchOptions{Gap: 20, Background: color.NRGBA{}}, "test")
 	if err != nil {
 		t.Fatal(err)
@@ -115,7 +115,7 @@ func TestStitchImagesFormat(t *testing.T) {
 }
 
 func TestFitCanvasTrimsCutoutAndFills(t *testing.T) {
-	// 400×400 透明图，中间偏左上有一块 100×50 的红色商品
+	// A transparent 400 × 400 image with a red 100 × 50 product above and left of center.
 	cut := image.NewNRGBA(image.Rect(0, 0, 400, 400))
 	for y := 40; y < 90; y++ {
 		for x := 30; x < 130; x++ {
@@ -130,7 +130,7 @@ func TestFitCanvasTrimsCutoutAndFills(t *testing.T) {
 	if !trimmed || out.Rect.Dx() != 1000 || out.Rect.Dy() != 1000 {
 		t.Fatalf("trimmed=%v bounds=%v", trimmed, out.Rect)
 	}
-	// 商品 100×50 → 长边占 80% = 800×400，居中：x 100–900，y 300–700
+	// At 80% coverage the 100 × 50 product becomes 800 × 400, centered at x=100–900 and y=300–700.
 	if c := out.RGBAAt(500, 500); !near(c, color.RGBA{200, 30, 30, 255}, 2) {
 		t.Fatalf("centre should be the product: %v", c)
 	}
@@ -143,7 +143,7 @@ func TestFitCanvasTrimsCutoutAndFills(t *testing.T) {
 		}
 	}
 
-	// 底部对齐：底边落在底部留白线（(1-0.8)/2 × 1000 = 100 px）上
+	// Bottom alignment leaves a margin of (1 - 0.8) / 2 × 1000 = 100 px.
 	out, _, err = FitCanvasImage(cut, FitOptions{Width: 1000, Height: 1000, Fill: 0.8, Background: white, Bottom: true})
 	if err != nil {
 		t.Fatal(err)
@@ -155,7 +155,7 @@ func TestFitCanvasTrimsCutoutAndFills(t *testing.T) {
 		t.Fatalf("bottom margin should stay white: %v", c)
 	}
 
-	// 不透明图：整张缩放（不裁）
+	// Scale the whole opaque image without cropping.
 	opaque := solid(200, 100, color.NRGBA{10, 120, 200, 255})
 	out, trimmed, err = FitCanvasImage(opaque, FitOptions{Width: 800, Height: 600, Fill: 1, Background: white})
 	if err != nil {

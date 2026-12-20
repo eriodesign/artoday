@@ -3,9 +3,7 @@ import { Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SearchInput } from '@/components/ui/search-field'
 
-/**
- * 带说明文字的搜索按钮（设计稿 08「搜索应用」/ 09「搜索素材」）：平时是细线按钮，点开变输入框，清空并失焦后收回；`/` 键也能打开。
- */
+/** Expand the labeled search button on click or slash. Collapse on blur when empty. */
 export function LabeledSearch({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
   const [open, setOpen] = useState(!!value)
   const ref = useRef<HTMLInputElement>(null)

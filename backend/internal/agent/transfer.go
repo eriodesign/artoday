@@ -16,21 +16,21 @@ import (
 	"creator-backend/internal/rustai"
 )
 
-// reference_transfer：高保真参考迁移（换发型 / 服装 / 商品 / 妆容 / 背景 / 风格）。
+// reference_transfer handles hair, clothing, product, makeup, background and style transfer.
 //
-// 普通 edit_image 只把两张图丢给模型，属性细节（发色分层、发根、卷度、发质）很容易被“意译”。
-// 这里把流程拆成可控的几步：
-//  1. 视觉分析：写出参考属性的精确规格、目标图必须保持的内容，并给出参考区域框；
-//  2. 裁剪参考区域：只把属性本身交给生成模型，避免另一张脸 / 水印文字串进结果；
-//  3. 多模型 × 多候选并行生成；
-//  4. 视觉质检打分（属性还原度 / 主体保持 / 真实感）；
-//  5. 最高分低于阈值时，把质检意见写进提示词再生成一轮；
-//  6. 按分数排序返回，前端标出最佳候选。
+// A basic two-image edit can lose color layers, roots, curls or texture.
+// Break transfer into verifiable stages.
+// 1. Identify the attribute, protected details in the target and a reference bounding box.
+// 2. Crop the reference to exclude unrelated faces, text and watermarks.
+// 3. Generate candidates across models in parallel.
+// 4. Score attribute fidelity, subject preservation and realism.
+// 5. If the best score is too low, incorporate review feedback and try again.
+// 6. Return candidates in score order so the client can highlight the best.
 
 type transferAspect struct {
 	zh   string
 	en   string
-	spec string // 分析时要求写清的要点
+	spec string // Details required in the analysis
 }
 
 var transferAspects = map[string]transferAspect{
@@ -72,7 +72,7 @@ func inferTransferAspect(instr string) string {
 
 var transferLabelRe = regexp.MustCompile(`[图圖]\s*(\d+)`)
 
-// transferIntent detects "把 A 的 X 换成 B 的" style requests and returns the
+// transferIntent detects requests to copy a specific attribute between images and returns the
 // target / reference keys in the order the user mentioned them.
 func transferIntent(req *StreamRequest, text string) (target, reference string, ok bool) {
 	if !strings.ContainsAny(text, "换換") && !strings.Contains(strings.ToLower(text), "replace") && !strings.Contains(strings.ToLower(text), "swap") {
@@ -153,7 +153,7 @@ func (e *Engine) transferModels(req *StreamRequest, args map[string]any) []strin
 	if l := pick(stringList(raw)); len(l) > 0 {
 		return l
 	}
-	// 显式传了空列表 = 用户选择「推荐模型」，不回落到输入框里的默认模型
+	// An explicit empty list requests recommendations and overrides the composer's default model.
 	if !explicit {
 		if l := pick(req.Preferences.Models); len(l) > 0 {
 			return l
@@ -166,7 +166,7 @@ func (e *Engine) transferModels(req *StreamRequest, args map[string]any) []strin
 		return []string{pickModel(e.cfgModel("image"), "image/default")}
 	}
 	var out []string
-	// 目录里 `transfer` 角色的模型（编辑还原度高的在前）
+	// Use transfer models in catalog order, highest editing fidelity first.
 	for _, code := range rustai.RoleCodes(e.RustAI.CachedModels(), "transfer", "image") {
 		if c := e.firstAvailable([]string{code}, "image"); c != "" {
 			out = append(out, c)
@@ -188,7 +188,7 @@ func (e *Engine) qaModel(req *StreamRequest, args map[string]any) string {
 	if isConcreteModel(req.Preferences.VisionModel) {
 		return req.Preferences.VisionModel
 	}
-	// 质检 / 分析需要可靠的视觉理解与坐标输出：目录里 `qa` 角色的模型
+	// Use the qa role for visual analysis and reliable bounding boxes.
 	if m := e.firstAvailable(rustai.RoleCodes(e.RustAI.CachedModels(), "qa", ""), ""); m != "" {
 		return m
 	}
@@ -338,8 +338,8 @@ func buildTransferPrompt(a transferAspect, attrSpec, preserve, ignore, instructi
 	return b.String()
 }
 
-// toolReferenceTransfer 支持 targets 批量：同一参考换到多张目标图，只在第一张做视觉分析与参考裁剪，
-// 后面复用属性细节（保留描述针对的是第一张目标，换目标时丢掉、用通用描述）。
+// toolReferenceTransfer analyzes and crops the reference once for a batch of targets.
+// Reuse the attribute details but replace first-target preservation notes with generic guidance on later targets.
 func (e *Engine) toolReferenceTransfer(ctx context.Context, stream *AGUIStream, req *StreamRequest, userID int64, apiKey, tcID string, args map[string]any) (map[string]any, error) {
 	targets := stringList(args["targets"])
 	if t := strArg(args, "target"); t != "" && !containsStr(targets, t) {
@@ -439,7 +439,7 @@ func (e *Engine) transferOne(ctx context.Context, stream *AGUIStream, req *Strea
 		aspectKey = inferTransferAspect(instruction)
 	}
 	aspect := transferAspects[aspectKey]
-	// 默认走省资源路径：单模型、单候选、不质检；需要对比时再用 rank_candidates 一次性评分
+	// Default to one model and one candidate without review. Use rank_candidates for batch scoring on request.
 	candidatesPer := clampInt(intArg(args, "candidates", 1), 1, 4)
 	qa := boolArg(args, "qa", false)
 	maxRounds := 1
@@ -469,7 +469,7 @@ func (e *Engine) transferOne(ctx context.Context, stream *AGUIStream, req *Strea
 		costMu.Unlock()
 	}
 
-	// ── 1. 视觉分析 ──
+	// 1. Analyze the reference
 	stream.ToolCallProgress(tcID, fmt.Sprintf("正在分析参考%s的细节…", aspect.zh), 8)
 	targetThumb, err := e.visionImage(target, 1024)
 	if err != nil {
@@ -495,7 +495,7 @@ reference_box is a tight box around the %[1]s in image 2 and target_box is the r
 
 	var analysis map[string]any
 	var aerr error
-	// 节点重跑时带回上次（或用户修改过）的属性细节，直接复用，不再花分析调用
+	// Reuse cached or manually edited details to avoid billing for another analysis.
 	if cached := strArg(args, "attribute_spec"); cached != "" {
 		analysis = map[string]any{
 			"attribute_spec": cached,
@@ -512,7 +512,7 @@ reference_box is a tight box around the %[1]s in image 2 and target_box is the r
 		aerr = errors.New("analysis disabled")
 	}
 	if aerr != nil {
-		// 分析失败不阻断：退回到只用用户指令的提示词
+		// Continue with the user's instructions alone if analysis fails.
 		analysis = map[string]any{}
 		if boolArg(args, "analyze", true) {
 			stream.ToolCallProgress(tcID, "参考分析未返回结构化结果，按原图直接迁移…", 15)
@@ -522,7 +522,7 @@ reference_box is a tight box around the %[1]s in image 2 and target_box is the r
 	preserve := strArg(analysis, "preserve_spec")
 	ignore := strArg(analysis, "ignore")
 
-	// ── 2. 裁剪参考区域 ──
+	// 2. Crop the reference
 	refForGen := ref
 	cropURL := ""
 	if cached := strArg(args, "reference_crop_url"); cached != "" {
@@ -622,7 +622,7 @@ reference_box is a tight box around the %[1]s in image 2 and target_box is the r
 			break
 		}
 
-		// ── 4. 质检打分 ──
+		// 4. Score the candidates
 		stream.ToolCallProgress(tcID, fmt.Sprintf("第 %d 轮：正在质检 %d 张候选…", round, len(fresh)), 55+(round-1)*30)
 		qaPrompt := fmt.Sprintf(`You are a strict quality reviewer for a reference-transfer edit (%[1]s).
 Image 1 = REFERENCE %[1]s (ground truth). Image 2 = CANDIDATE result. Image 3 = ORIGINAL target photo.
@@ -664,14 +664,14 @@ Return ONLY JSON: {"attribute_fidelity": n, "identity_preservation": n, "realism
 		if best == nil || !best.scored || best.overall >= threshold || round == maxRounds {
 			break
 		}
-		// ── 5. 低于阈值：带着质检意见再来一轮（用当前最好的模型）──
+		// 5. Retry below-threshold results on the best model with the review feedback
 		corrections = firstNonEmpty(best.fix, strings.Join(best.issues, "; "))
 		roundModels = []string{best.model}
 		roundCount = 2
 		stream.ToolCallProgress(tcID, fmt.Sprintf("最高分 %.1f 低于 %.1f，按质检意见修正后重试…", best.overall, threshold), 60+(round-1)*30)
 	}
 
-	// ── 6. 排序与结果 ──
+	// 6. Rank and return results
 	sort.SliceStable(all, func(i, j int) bool {
 		if all[i].scored != all[j].scored {
 			return all[i].scored

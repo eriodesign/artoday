@@ -2,9 +2,9 @@ package storage
 
 import "image"
 
-// 浏览器（libjpeg-turbo）解码 JPEG 时色度用「fancy」三角滤波上采样；Go 的 image/jpeg 取像素时是最近邻，
-// 发丝这类细节上两者能差 10 级以上。像素锁定贴回的「原图像素」必须和用户在浏览器里看到的原图一致，
-// 所以本地像素处理读 JPEG 时按 libjpeg 的方式转 RGB（实测 96% 像素完全一致，其余 ≤3，来自 IDCT 取整）。
+// Browser JPEG decoders use libjpeg-turbo's triangular chroma upsampling. Go's image/jpeg samples the nearest neighbor.
+// Fine details such as hair can differ by over 10 levels. Pixel locking should restore what the user saw in the browser.
+// Match libjpeg's RGB conversion. Measurements showed 96% exact agreement and at most three levels of IDCT rounding elsewhere.
 
 // ycbcrToNRGBA converts a decoded JPEG like libjpeg does: fancy chroma
 // upsampling (4:2:0 / 4:2:2) and libjpeg's fixed-point YCbCr→RGB.
@@ -65,7 +65,7 @@ func upsampleChroma(p []uint8, stride, cw, ch, W, H, sx, sy int) []uint8 {
 	}
 	for oy := 0; oy < H; oy++ {
 		cy := oy / sy
-		// 4:2:0：先在纵向按 3:1 混合最近的两行
+		// For 4:2:0, first mix the nearest two rows vertically with weights of 3:1.
 		ny := cy
 		if sy == 2 {
 			ny = cy - 1

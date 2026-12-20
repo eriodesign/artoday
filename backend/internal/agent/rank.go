@@ -8,8 +8,8 @@ import (
 	"strings"
 )
 
-// rank_candidates：一次视觉调用对比多张候选并打分（可选参考图作为标准）。
-// 比逐张质检省得多：N 张候选只花 1 次视觉调用，结果写回各候选的 qa 分数。
+// rank_candidates compares and scores a batch in one vision call against optional references.
+// Store the batch scores on individual candidates to avoid one call per image.
 func (e *Engine) toolRankCandidates(ctx context.Context, stream *AGUIStream, req *StreamRequest, apiKey, tcID string, args map[string]any) (map[string]any, error) {
 	cands := e.resolveRefList(req, args["candidates"])
 	if len(cands) < 1 {

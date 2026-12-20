@@ -13,8 +13,8 @@ import { toast } from '@/lib/toast'
 export type AuthMode = 'login' | 'register'
 
 /**
- * 登录 / 注册弹窗（设计稿 02 / 03）：访客按「开始」时才出现，上面是待发送的草稿，登录后接着发送。
- * 顶栏「登录」、/login、/register 也用它（没有草稿时不显示草稿卡）。登录态变化由路由接管（首页换成登录后的样子）。
+ * Guests see this dialog on Start and can resume their draft after login. The header, /login and
+ * /register reuse it without the draft card. The router handles authentication changes.
  */
 export function AuthModal({ open, onOpenChange, mode, onModeChange, draft }: {
   open: boolean

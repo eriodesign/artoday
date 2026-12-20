@@ -47,7 +47,7 @@ func videoSourcesProp() map[string]any {
 
 var imageAspectEnum = []string{"1:1", "3:4", "4:3", "9:16", "16:9", "2:3", "3:2", "4:5", "5:4", "21:9", "1:4", "4:1", "1:8", "8:1"}
 
-// textStyleProp is the 画面文字字体风格 preset (see textStyles in imaging.go).
+// textStyleProp selects a typography preset from textStyles in imaging.go.
 func textStyleProp() map[string]any {
 	return enumProp("可选：画面文字的字体风格（modern_sans 现代通用黑 / luxury_serif 轻奢衬线 / humanist_kai 温润人文楷 / heavy_display 强势标题黑 / logo 品牌 Logo 感 / rounded 圆润亲和体 / brush 毛笔楷书感 / jp_mincho 日系装饰明朝），省略则由模型按设计搭配",
 		"modern_sans", "luxury_serif", "humanist_kai", "heavy_display", "logo", "rounded", "brush", "jp_mincho")

@@ -16,7 +16,7 @@ import { cleanError } from '@/lib/brand'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
-/** 提示词库图标（设计稿 .tool-trigger.prompt-library） */
+/** Prompt library icon. */
 export function PromptLibraryIcon({ className }: { className?: string }) {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={className}>
@@ -27,9 +27,8 @@ export function PromptLibraryIcon({ className }: { className?: string }) {
 }
 
 /**
- * 提示词库（CLAUDE.md §29，设计稿 14）：按钮打开弹窗——搜索 / 插入自己保存的提示词，也可以把当前内容存进去。
- * `current` = 当前输入框的内容（为空时不能保存），`onInsert` 收到选中的提示词正文。
- * `trigger` 可以换成自定义按钮（访客首页用它弹登录），`side` 只为兼容旧调用保留。
+ * Search, insert or save prompts in a dialog. current supplies the text to save and onInsert receives the
+ * selected body. Override trigger for custom buttons such as guest sign-in. Keep side for compatibility.
  */
 export function PromptLibrary({ current, onInsert, className, trigger }: {
   current: string
@@ -98,7 +97,7 @@ export function PromptLibrary({ current, onInsert, className, trigger }: {
       toast.error(cleanError(err?.message) || '保存失败')
     }
   }
-  // 两个模态叠在一起会卡住页面（CLAUDE.md §26），先关掉提示词库再确认
+  // Close the library before confirming to avoid locking the page behind overlapping dialogs.
   const remove = async (p: SavedPrompt) => {
     setOpen(false)
     if (!(await ask({ title: `删除提示词「${p.title}」？`, description: '删除后不能恢复。', confirm: '删除', danger: true }))) return

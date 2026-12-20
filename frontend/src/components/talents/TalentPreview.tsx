@@ -14,9 +14,9 @@ const examples = [
 export interface Portrait {
   key: string
   name: string
-  /** 本机上传的文件 */
+  /** A locally uploaded file. */
   file?: File
-  /** 素材库里的图：建档时由服务端复制，预览直接用缩略图 */
+  /** Use the library thumbnail for preview and let the server copy the image on profile creation. */
   url?: string
   uploaded?: boolean
 }

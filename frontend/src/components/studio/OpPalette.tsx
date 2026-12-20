@@ -7,12 +7,12 @@ import { OP_CATEGORIES, NODE_LIBRARY, PORT_LABEL, compatibleNodes, portOutput, t
 import type { Recipe } from '@/lib/recipes'
 import { allRecipes, useRecipeStore } from '@/stores/recipes'
 
-/** 拼出最终交付物的本地节点（长图、白底主图、成片）：节点库里归到「输出」 */
+/** Group local nodes that produce final images, layouts or videos under Output. */
 const OUTPUT_TOOLS = new Set(['stitch_images', 'fit_canvas', 'concat_video'])
 
 /**
- * 节点库分组（设计稿 06 / 路由补充 18）：模型（调用模型的节点）→ 输出（拼长图、白底排版、拼视频）→ 本地处理（遮罩、像素处理等，不耗额度）。
- * 组内按原来的分类顺序（生成 / 编辑 / 模特与质检 / 文本 / 视频 / 工具）排。
+ * Group the library by model calls, final outputs and free local processing. Preserve the original
+ * category order within each group.
  */
 export function libraryGroups(list: OpSpec[], mask?: 'upstream' | 'downstream'): Array<{ title: string; items: OpSpec[] }> {
   const order = (s: OpSpec) => OP_CATEGORIES.indexOf(s.category)
@@ -27,8 +27,8 @@ export function libraryGroups(list: OpSpec[], mask?: 'upstream' | 'downstream'):
 }
 
 /**
- * 节点库：画布工具坞、连线拖到空白处、选中素材「接入节点」共用。按分组列出（生成 / 编辑 / 遮罩与合成 / 文本 / 视频 / 工具），可搜索；
- * 传了 onRecipe 时下方再列出应用（内置 + 我的应用）。
+ * Share a searchable node library across the dock, dropped links and selected assets. When onRecipe is
+ * set, also list built-in and personal apps.
  */
 export const NODE_INPUTS = [
   { key: 'library', kind: 'image', icon: Images, title: '图片库', desc: '从素材库选择图片' },

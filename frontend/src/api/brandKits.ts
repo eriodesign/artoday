@@ -1,6 +1,6 @@
 import http from '@/lib/http'
 
-/** 品牌预设（CLAUDE.md §35 N4）：后端品牌包（ai_brand_kits），常用设置放在 metadata_json 里 */
+/** Brand presets use ai_brand_kits with common settings stored in metadata_json. */
 export interface BrandPresetValues {
   logo?: string
   colors?: string[]

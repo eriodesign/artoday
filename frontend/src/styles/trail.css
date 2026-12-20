@@ -388,7 +388,7 @@
   animation-iteration-count: 1 !important;
   scroll-behavior: auto !important;
 }
-/* 系统「减弱动态效果」和工作区设置一样生效 */
+/* Respect both system and workspace reduced-motion preferences. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-duration: 0s !important;

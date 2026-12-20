@@ -26,13 +26,13 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 开放 API（CLAUDE.md §35 T3）：
-//   - 个人密钥 `ck_` + 40 位十六进制，只存 SHA-256；明文只在创建时返回一次，可以随时作废。
-//   - 密钥只能调用 /api/v1/*（JwtAuth 放行带 ck_ 的请求，由 apiAuth 在这里真正校验）；网页登录的 JWT 也能调 v1，方便在页面里试。
-//   - 应用的流程图由前端编译（和表单同一份），用户在介绍页点「启用 API」时存成 ai_app_specs；API 调用按它跑，settings 只能改规格里列出的参数。
-//   - 跑完（任何终态）往 webhook 发一次 JSON，带 X-Creator-Signature: sha256=HMAC(用户的回调密钥, body)；投递走防 SSRF 的客户端，失败重试 3 次。
+// Public API
+//   - Personal keys use the ck_ prefix and 40 hex digits. Only the SHA-256 digest is stored. The secret is shown once and can be revoked.
+//   - Keys are scoped to /api/v1/*. JwtAuth delegates ck_ validation to apiAuth. Browser JWTs can also call v1 for interactive testing.
+//   - Enabling the API saves the graph compiled from the same form in ai_app_specs. Callers can override only the listed settings.
+//   - Each terminal state sends JSON with X-Creator-Signature set to sha256=HMAC(callback secret, body). Use the SSRF-safe client and retry three times.
 
-var webhookPolicy = linkimport.Policy{} // 测试里换成放行本机的策略
+var webhookPolicy = linkimport.Policy{} // Tests allow loopback addresses.
 
 const apiKeyPrefix = "ck_"
 
@@ -47,7 +47,7 @@ func randomHex(n int) string {
 	return hex.EncodeToString(b)
 }
 
-// ── 密钥管理（网页登录后用） ─────────────────────────────
+// Key management for signed-in users.
 
 // ListAPIKeys: GET /api/me/api-keys
 func (a *App) ListAPIKeys(w http.ResponseWriter, r *http.Request) {
@@ -77,7 +77,7 @@ func nullStrAny(s sql.NullString) any {
 	return nil
 }
 
-// CreateAPIKey: POST /api/me/api-keys {name} → 明文 key 只在这里出现一次
+// CreateAPIKey handles POST /api/me/api-keys {name}. This is the only response containing the plaintext key.
 func (a *App) CreateAPIKey(w http.ResponseWriter, r *http.Request) {
 	uid := httpx.UserID(r)
 	body := httpx.ReadJSONMap(r)
@@ -131,7 +131,7 @@ func (a *App) webhookSecret(ctx context.Context, uid int64, rotate bool) (string
 	return sec, err
 }
 
-// GetWebhookSecret: GET /api/me/webhook-secret（没有就生成）；POST /api/me/webhook-secret/rotate 换一个
+// GetWebhookSecret handles GET /api/me/webhook-secret and creates a missing secret. POST /api/me/webhook-secret/rotate replaces it.
 func (a *App) GetWebhookSecret(w http.ResponseWriter, r *http.Request) {
 	sec, err := a.webhookSecret(r.Context(), httpx.UserID(r), false)
 	if err != nil {
@@ -150,7 +150,7 @@ func (a *App) RotateWebhookSecret(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, map[string]any{"secret": sec})
 }
 
-// ── 应用的 API 规格 ─────────────────────────────
+// Application API specifications.
 
 type specField struct {
 	Name    string `json:"name"`
@@ -178,7 +178,7 @@ type appSpec struct {
 	Slots  []specSlot    `json:"slots"`
 }
 
-// PutAppSpec: PUT /api/apps/{appId}/spec {title, graph, fields, slots} —— 介绍页「启用 API」
+// PutAppSpec handles PUT /api/apps/{appId}/spec {title, graph, fields, slots} when the user enables API access.
 func (a *App) PutAppSpec(w http.ResponseWriter, r *http.Request) {
 	uid := httpx.UserID(r)
 	appID := strings.TrimSpace(r.PathValue("appId"))
@@ -253,7 +253,7 @@ func (a *App) loadSpec(ctx context.Context, uid int64, appID string) (*appSpec, 
 	return sp, nil
 }
 
-// GetAppSpec: GET /api/apps/{appId}/spec —— 没启用时 404
+// GetAppSpec handles GET /api/apps/{appId}/spec and returns 404 if API access is disabled.
 func (a *App) GetAppSpec(w http.ResponseWriter, r *http.Request) {
 	sp, err := a.loadSpec(r.Context(), httpx.UserID(r), r.PathValue("appId"))
 	if err != nil {
@@ -263,7 +263,7 @@ func (a *App) GetAppSpec(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, map[string]any{"app_id": sp.AppID, "title": sp.Title, "fields": sp.Fields, "slots": sp.Slots})
 }
 
-// DeleteAppSpec: DELETE /api/apps/{appId}/spec —— 关掉这个应用的 API
+// DeleteAppSpec handles DELETE /api/apps/{appId}/spec to disable API access.
 func (a *App) DeleteAppSpec(w http.ResponseWriter, r *http.Request) {
 	_, _ = a.DB.ExecContext(r.Context(), `DELETE FROM ai_app_specs WHERE user_id = ? AND app_id = ?`, httpx.UserID(r), r.PathValue("appId"))
 	httpx.OK(w, map[string]any{"app_id": r.PathValue("appId"), "enabled": false})
@@ -271,7 +271,7 @@ func (a *App) DeleteAppSpec(w http.ResponseWriter, r *http.Request) {
 
 // ── /api/v1 ─────────────────────────────
 
-// apiAuth：网页 JWT 直接放行；否则校验 ck_ 密钥（没作废的），把用户 id 放进上下文
+// apiAuth accepts a browser JWT or validates an active ck_ key and sets the user ID in context.
 func (a *App) apiAuth(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if uid, ok := httpx.AuthedUserID(r); ok {
@@ -301,7 +301,7 @@ func (a *App) apiAuth(h http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// V1ListApps: GET /api/v1/apps —— 启用了 API 的应用和它们的输入、可改参数
+// V1ListApps handles GET /api/v1/apps and lists enabled apps with their inputs and editable parameters.
 func (a *App) V1ListApps(w http.ResponseWriter, r *http.Request) {
 	uid := httpx.UserID(r)
 	rows, err := a.DB.QueryContext(r.Context(), `SELECT app_id FROM ai_app_specs WHERE user_id = ? ORDER BY updated_at DESC`, uid)
@@ -326,7 +326,7 @@ func (a *App) V1ListApps(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, out)
 }
 
-// publicAppID：API 里用不带 tpl: 前缀的 id（和介绍页地址一致）
+// publicAppID omits the tpl: prefix to match the app page URL.
 func publicAppID(id string) string { return strings.TrimPrefix(id, "tpl:") }
 
 func specAppID(id string) []string {
@@ -344,7 +344,7 @@ type v1RunBody struct {
 	MaxCost  float64                    `json:"max_cost_usd"`
 }
 
-// inputStrings 接受 "url" / ["url", …] / [{"url": …}] / [{"text": …}]
+// inputStrings accepts "url", ["url", …], [{"url": …}] or [{"text": …}].
 func inputStrings(raw json.RawMessage) ([]string, error) {
 	var one string
 	if json.Unmarshal(raw, &one) == nil {
@@ -374,7 +374,7 @@ func inputStrings(raw json.RawMessage) ([]string, error) {
 	return out, nil
 }
 
-// resolveImageInput：http(s) 链接先下载进素材库（防 SSRF，≥300px）；素材 id → 自己的素材；/storage/ 路径交给创建运行时校验
+// resolveImageInput imports HTTP(S) URLs with SSRF protection and a 300 px minimum, resolves owned assets by ID and defers /storage/ validation to run creation.
 func (a *App) resolveImageInputs(ctx context.Context, uid int64, vals []string) ([]flowrun.Value, error) {
 	out := make([]flowrun.Value, 0, len(vals))
 	var remote []string
@@ -551,7 +551,7 @@ func optionAllowed(opts []any, v any) bool {
 	return false
 }
 
-// runPublic：给 API / 回调看的运行结果（成品链接是完整地址）
+// runPublic builds the API and webhook view of a run with absolute output URLs.
 func (a *App) runPublic(ctx context.Context, uid, runID int64) (map[string]any, error) {
 	var app, title, status string
 	var total, done, failed int
@@ -630,7 +630,7 @@ func (a *App) V1GetRun(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, out)
 }
 
-// DeliverRunWebhook：flowrun 的 OnRunFinished。运行的 meta 里有 webhook 才发；结果写回 meta.webhook_status
+// DeliverRunWebhook handles flowrun.OnRunFinished if meta contains a webhook. Store the result in meta.webhook_status.
 func (a *App) DeliverRunWebhook(runID int64, status string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -702,8 +702,8 @@ func (a *App) DeliverRunWebhook(runID int64, status string) {
 	_ = status
 }
 
-// ImportURLs: POST /api/import/urls {urls[], group?} —— 表格批量（CLAUDE.md §35 T2）：表格里的图片链接逐个下载进素材库，
-// 结果和输入一一对应（顺序不变、失败的给原因），这样每一行的图不会错位。和链接导入共用防 SSRF 的下载器。
+// ImportURLs handles POST /api/import/urls {urls[], group?} for spreadsheets. Download each image into the asset library.
+// Return one result per input in order, including failure reasons. Use the same SSRF-safe downloader as link imports.
 func (a *App) ImportURLs(w http.ResponseWriter, r *http.Request) {
 	uid := httpx.UserID(r)
 	var body struct {

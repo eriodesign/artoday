@@ -23,7 +23,7 @@ import (
 )
 
 // Executor orchestrates workflow DAG runs concurrently in Go goroutines,
-// executing AI nodes natively against Suanxi AI Compute Hub and
+// executing AI nodes natively against SuanXi and
 // streaming live token/job progress over the WebSocket hub.
 type Executor struct {
 	Cfg     *config.Config
@@ -395,7 +395,7 @@ func (e *Executor) executeSingleNode(
 }
 
 // runAINodeWithRustAI executes any LLM / Vision / Image / Video node directly against
-// the production Suanxi AI Compute Hub (https://api.suanxi.app).
+// the production SuanXi API (https://api.suanxi.app).
 func (e *Executor) runAINodeWithRustAI(
 	ctx context.Context,
 	runID, nodeRunID, projectID, userID int64,

@@ -13,11 +13,11 @@ import (
 	"time"
 )
 
-// 抓取外部链接的 SSRF 防护：
-//   - 只允许 http / https、端口 80 / 443；
-//   - 解析域名后只要有一个地址落在回环 / 内网 / 链路本地 / CGNAT / 组播 / 未指定 / IPv6 ULA 等范围就拒绝；
-//   - 连接时直接拨已经校验过的 IP（自定义 DialContext），DNS rebinding 换不了地址；
-//   - 每次跳转都重新校验（最多 3 次），不走环境变量里的代理。
+// SSRF safeguards for external links.
+//   - Permit HTTP and HTTPS on ports 80 and 443 only.
+//   - Reject the host if any address is loopback, private, link-local, CGNAT, multicast, unspecified or IPv6 ULA.
+//   - A custom DialContext connects to the validated IP to prevent DNS rebinding.
+//   - Recheck each of up to three redirects and ignore proxy environment variables.
 
 // BlockedError means the destination is not allowed (private address, bad port or scheme).
 type BlockedError struct{ Reason string }

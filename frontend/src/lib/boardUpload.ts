@@ -8,7 +8,10 @@ import { fileMediaKind, normalizeMediaUrl, loadImageSize, loadVideoMeta, uploadF
 import { clearUploadTask, registerUploadPreview, registerUploadTask, revokePreview } from '@/lib/uploadPreview'
 import type { ImageElement, PendingElement, TextElement, VideoElement } from '@/types/board'
 
-/** 上传本地文件到画布：立即用本地 blob: 渲染原图，异步上传并实时更新进度，完成后无缝替换为云端地址。 */
+/**
+ * Show a local blob URL immediately, report upload progress and replace the preview with the remote URL
+ * on completion.
+ */
 export async function addFilesToBoard(files: File[], at?: { x: number; y: number }) {
   const board = useBoardStore.getState()
   const media = files.filter((f) => fileMediaKind(f))
@@ -26,7 +29,7 @@ export async function addFilesToBoard(files: File[], at?: { x: number; y: number
       return undefined
     }
   })
-  // 先在本地读出原始尺寸，0 延迟以真实比例落到画布并避免重叠
+  // Read dimensions locally to place assets at their real proportions without waiting or overlapping.
   const probed = await Promise.all(media.map(async (f, i) => {
     if (fileMediaKind(f) === 'video') {
       const meta = previewUrls[i]
@@ -189,22 +192,28 @@ export interface LinkImport {
 }
 
 /**
- * 商品链接导入（CLAUDE.md §27）：后端抓商品页（防 SSRF），把商品图存进素材库；
- * 这里把图片排成一行放到画布上，商品标题 / 描述作为一张文本卡放在旁边，方便直接 @ 引用。
+ * The server imports product images through SSRF-safe requests. Arrange them in a row beside a text card
+ * with the title and description for easy mentions.
  */
 export async function importLinkToBoard(url: string) {
   const res = await fetchLinkImport(url, useBoardStore.getState().projectId)
   return placeImported(res).count
 }
 
-/** 抓商品页并把图存进素材库（首页「智能开始」粘贴链接时，先建项目再导入） */
+/**
+ * Import product photos into the library. Create the project first for links pasted into the home
+ * composer.
+ */
 export async function fetchLinkImport(url: string, projectId?: string | null) {
   const res = await http.post<LinkImport, LinkImport>('/import/link', { url, project_id: projectId || undefined }, { timeout: 60000 })
   if (!res.images?.length) throw new Error('没有找到商品图')
   return res
 }
 
-/** 导入结果放到画布：图片一行 + 「商品信息」文本卡（链接导入、收藏夹导入、首页附图共用）；返回放上去的图片 id（按顺序）和总项数 */
+/**
+ * Place images in a row beside a product information card. Return ordered image IDs and the total item
+ * count for link, bookmarklet and home page imports.
+ */
 export function placeLibraryMedia(list: LibraryAsset[], origin?: { x: number; y: number }) {
   const images = list.filter(a => canPickAsset(a, true)).map(a => {
     const video = libraryKind(a) === 'video'

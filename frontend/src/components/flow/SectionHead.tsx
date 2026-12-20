@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** 区块标题（设计稿 .section-head）：上面一条细线，左边 21px 标题和一行说明，右边操作 */
+/** Section header below a divider with a 21 px title, description and actions on the right. */
 export function SectionHead({ title, meta, children, className }: { title: ReactNode; meta?: ReactNode; children?: ReactNode; className?: string }) {
   return (
     <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-2 border-t border-line pb-2.5 pt-4 ${className ?? ''}`}>

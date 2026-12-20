@@ -142,7 +142,7 @@ export function BoardMenu({ children, visible, edges, openLibrary, resetWire }: 
   </ContextMenu>
 }
 
-/** 定位链接：打开项目时选中这个元素并移到视野里（`?focus=`，StudioView 读取） */
+/** StudioView reads ?focus= to select and reveal an element on project open. */
 async function copyLocation(id: string) {
   const url = new URL(window.location.href)
   url.hash = ''

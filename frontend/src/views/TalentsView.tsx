@@ -32,7 +32,7 @@ export function ConsentBadge({ t }: { t: Talent }) {
   return label ? <StatusDot tone={tone} label={label} /> : null
 }
 
-/** 模特卡片的说明：AI 模特 · 9 个视角（停用 / 授权 / 需重生成也写在这一行） */
+/** Talent cards show the type, view count, availability, consent and regeneration status. */
 function talentMeta(t: Talent) {
   const parts = [`${t.source === 'real' ? '真人模特' : 'AI 模特'} · ${viewCount(t)} 个视角`]
   if (t.status !== 'active') parts.push(STATUS_LABEL[t.status])
@@ -70,7 +70,7 @@ export default function TalentsView() {
   const [filter, setFilter] = useState<Filter>('all')
   const [q, setQ] = useState('')
   const [params, setParams] = useSearchParams()
-  // 新建模特是一整页（设计稿 路由补充 12 / 13）：/talents?new=1，⌘K、模特选择器里的「新建模特」也走这里
+  // Use /talents?new=1 for the full creation page, including entries from Command-K and the talent picker.
   const creating = params.get('new') === '1'
   const archived = filter === 'archived'
   const startCreating = (source: Talent['source']) => setParams(source === 'real' ? { new: '1', type: 'real' } : { new: '1' })

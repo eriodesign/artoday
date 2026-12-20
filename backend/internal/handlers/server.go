@@ -70,9 +70,9 @@ func (a *App) Handler() http.Handler {
 		a.RustAI.AllowModel = a.modelAllowed
 	}
 
-	// Static files for uploaded & generated assets（不列目录；private/ 只能带签名访问，见 storage/private.go）
+	// Serve uploaded and generated assets without directory listings. Paths under private/ need signatures. See storage/private.go.
 	fileServer := http.StripPrefix("/storage/", a.Storage.PublicHandler())
-	// GET 模式同时匹配 HEAD；不要再单独注册 HEAD，否则和更具体的 private 路由冲突（启动时 panic）
+	// GET already matches HEAD. A separate HEAD handler would conflict with the more specific private route and panic on startup.
 	mux.Handle("GET /storage/", fileServer)
 	mux.HandleFunc("GET /storage/private/", a.ServePrivateFile)
 
@@ -84,7 +84,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/video/performance", httpx.AIRateLimit(a.Cfg, a.RDB, a.VideoPerformance))
 	mux.HandleFunc("POST /api/video/speech-check", httpx.AIRateLimit(a.Cfg, a.RDB, a.VideoSpeechCheck))
 	mux.HandleFunc("POST /api/video/breakdown", httpx.AIRateLimit(a.Cfg, a.RDB, a.VideoBreakdown))
-	// 参考视频拆镜分析、分镜抽帧、单元素缓动曲线拟合、黄金片段裁切与开源动效模板/规范（0 积分，纯本机 Go + FFmpeg）
+	// Local Go and FFmpeg tools cover shot detection, stills, easing curves, highlights and open motion templates at no credit cost.
 	mux.HandleFunc("POST /api/video/analyze", httpx.UserRateLimit(a.RDB, "video_analyze", 20, time.Minute, a.AnalyzeVideo))
 	mux.HandleFunc("POST /api/video/shot-frames", httpx.UserRateLimit(a.RDB, "video_shot_frames", 20, time.Minute, a.ExtractShotFrames))
 	mux.HandleFunc("POST /api/video/trim", httpx.UserRateLimit(a.RDB, "video_trim", 20, time.Minute, a.TrimVideo))
@@ -175,7 +175,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/assets/availability", a.AssetAvailability)
 	mux.HandleFunc("GET /api/projects/{projectId}/assets", a.ListProjectAssets)
 	mux.HandleFunc("DELETE /api/assets/{id}", a.DeleteAsset)
-	// 素材库（账号级，跨项目 / 应用复用，CLAUDE.md §35 N1）
+	// Account-wide assets shared across projects and apps.
 	mux.HandleFunc("GET /api/assets", a.ListLibrary)
 	mux.HandleFunc("GET /api/assets/groups", a.ListAssetGroups)
 	mux.HandleFunc("PUT /api/assets/{id}", a.UpdateLibraryAsset)
@@ -190,7 +190,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/agent/tool/execute", httpx.AIRateLimit(a.Cfg, a.RDB, a.AgentExecuteTool))
 	mux.HandleFunc("POST /api/agent/vision/text", httpx.AIRateLimit(a.Cfg, a.RDB, a.AgentDetectText))
 
-	// 模特库：文件在 /storage/private/talents/{id}/，返回签名链接；真人模特授权到期后停用
+	// Talent files live under /storage/private/talents/{id}/ and use signed URLs. Disable real people when consent expires.
 	mux.HandleFunc("POST /api/storage/sign", a.SignPrivateURLs)
 	mux.HandleFunc("GET /api/talents", a.ListTalents)
 	mux.HandleFunc("POST /api/talents", a.CreateTalent)
@@ -203,7 +203,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/talents/{id}/assets/{aid}", a.DeleteTalentAsset)
 	mux.HandleFunc("POST /api/talents/{id}/generate", httpx.AIRateLimit(a.Cfg, a.RDB, a.GenerateTalent))
 
-	// 服务端流程运行（应用 / 模特库生成）：关页不中断
+	// Server-side app and talent generation continues after the tab closes.
 	mux.HandleFunc("GET /api/episode-voices", a.episodeVoices)
 	mux.HandleFunc("POST /api/episode-voices/preview", httpx.UserRateLimit(a.RDB, "episode_voice", 36, time.Minute, a.previewVoice))
 	mux.HandleFunc("POST /api/episode-voices/design", httpx.UserRateLimit(a.RDB, "episode_voice_design", 12, time.Minute, a.designVoice))
@@ -220,7 +220,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/flow-runs/{id}/items/{idx}/review", a.ReviewFlowItem)
 	mux.HandleFunc("GET /api/flow-runs/{id}/download", a.DownloadFlowRun)
 
-	// 商品链接导入 & 短视频爆款链接解析（算汐数据源 + 防 SSRF 落库）
+	// Import product and short-video links using SuanXi data sources and SSRF-safe downloads.
 	mux.HandleFunc("POST /api/import/link", httpx.UserRateLimit(a.RDB, "link_import", 20, time.Minute, a.ImportLink))
 	mux.HandleFunc("POST /api/import/video-link", httpx.UserRateLimit(a.RDB, "video_link_import", 15, time.Minute, a.ImportVideoLink))
 	mux.HandleFunc("POST /api/import/images", httpx.UserRateLimit(a.RDB, "link_import", 20, time.Minute, a.ImportImages))
@@ -265,19 +265,19 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/templates/{id}", a.GetTemplate)
 	mux.HandleFunc("POST /api/templates/{id}/instantiate", a.InstantiateTemplate)
 	mux.HandleFunc("DELETE /api/templates/{id}", a.DeleteTemplate)
-	// 我的应用：编辑（记版本）/ 版本历史 / 恢复（CLAUDE.md §35 T1 / T4）
+	// My apps supports edits with version history and restoration.
 	mux.HandleFunc("PUT /api/templates/{id}", a.UpdateTemplate)
 	mux.HandleFunc("GET /api/templates/{id}/versions", a.ListTemplateVersions)
 	mux.HandleFunc("POST /api/templates/{id}/versions/{version}/restore", a.RestoreTemplateVersion)
 
-	// 开放 API（CLAUDE.md §35 T3）：密钥、回调签名密钥、应用的 API 规格、/api/v1
+	// Public API keys, webhook signing keys, app specifications and /api/v1.
 	mux.HandleFunc("GET /api/me/api-keys", a.ListAPIKeys)
 	mux.HandleFunc("POST /api/me/api-keys", a.CreateAPIKey)
 	mux.HandleFunc("DELETE /api/me/api-keys/{id}", a.RevokeAPIKey)
 	mux.HandleFunc("GET /api/me/webhook-secret", a.GetWebhookSecret)
 	mux.HandleFunc("POST /api/me/webhook-secret/rotate", a.RotateWebhookSecret)
 
-	// MCP 持久化授权与每助手 1 年期专属令牌（区分开发环境 atm_dev_ 与线上环境 atm_prod_）
+	// Persistent MCP grants and one-year per-assistant tokens with separate atm_dev_ and atm_prod_ prefixes.
 	mux.HandleFunc("GET /api/mcp/state", a.GetMCPState)
 	mux.HandleFunc("POST /api/mcp/grants", a.CreateMCPGrant)
 	mux.HandleFunc("DELETE /api/mcp/grants/current", a.RevokeMCPGrant)
@@ -292,7 +292,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/apps/{appId}/runs", a.apiAuth(httpx.UserRateLimit(a.RDB, "api_v1_runs", 120, time.Hour, httpx.AIRateLimit(a.Cfg, a.RDB, a.V1CreateRun))))
 	mux.HandleFunc("GET /api/v1/runs/{id}", a.apiAuth(a.V1GetRun))
 
-	// 提示词库（个人）：搜索 / 标签 / 使用次数
+	// Personal prompts with search, tags and usage counts.
 	mux.HandleFunc("GET /api/prompts/system", a.SystemPrompts)
 	mux.HandleFunc("GET /api/prompts/system/{source}", a.SystemPrompts)
 	mux.HandleFunc("GET /api/prompts", a.ListPrompts)
@@ -301,7 +301,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/prompts/{id}", a.DeletePrompt)
 	mux.HandleFunc("POST /api/prompts/{id}/use", a.UsePrompt)
 
-	// Skill 技能库：平台系统级（管理员维护）+ 账户级（个人维护）
+	// Skills maintained by administrators or individual users.
 	mux.HandleFunc("GET /api/skills", a.ListSkills)
 	mux.HandleFunc("POST /api/skills", a.CreateSkill)
 	mux.HandleFunc("POST /api/skills/import", a.ImportSkill)
@@ -328,7 +328,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/billing/plans", a.ListBillingPlans)
 	mux.HandleFunc("POST /api/billing/checkout", a.BillingCheckout)
 	mux.HandleFunc("POST /api/billing/webhook", a.BillingWebhook)
-	// 积分账本：流水（预留 / 结算 / 退回 / 发放）与管理员发放
+	// Credit ledger for reservations, settlements, refunds and admin grants.
 	mux.HandleFunc("GET /api/me/credit-ledger", a.GetMyCreditLedger)
 	mux.HandleFunc("POST /api/admin/credits/grant", a.auditChange("管理员发放积分", a.AdminGrantCredits))
 

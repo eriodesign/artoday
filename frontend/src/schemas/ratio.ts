@@ -1,4 +1,4 @@
-// 各入口声明比例控件，沿用原图的值按各自接口约定传递。
+// Each entry point defines ratio controls and passes the source ratio according to its endpoint's contract.
 export const compactRatioGrid = { widget: 'ratio-grid', columns: 4, density: 'compact' } as const
 
 export const ratioGrid = {

@@ -19,9 +19,8 @@ import { LayerProperties } from './LayersPanel'
 import { opState } from './shell/RunHistory'
 
 /**
- * 右侧「属性」（设计稿 .asset-properties，CLAUDE.md §26）：跟随画布选择，一处看全——
- * 选中成品：预览、状态 / 来源 / 规格，来源链条（点任意一步看它的参数与重跑）、质检、图层属性；
- * 选中 AI 节点：节点参数；什么都没选：项目概览（作品数、步骤数、已花费、最近的步骤）。
+ * Properties follows the canvas selection. An output shows provenance, parameters, retries, quality and
+ * layer settings. Nodes show parameters. An empty selection shows project totals, cost and recent steps.
  */
 export function PropertiesPanel() {
   const t = useT()
@@ -30,7 +29,7 @@ export function PropertiesPanel() {
   const byId = useMemo(() => new Map(elements.map((e) => [e.id, e])), [elements])
   const index = useMemo(() => buildFlowIndex(elements), [elements])
   const sel = selectedIds.map((id) => byId.get(id)).filter((e): e is BoardElement => !!e && e.kind !== 'pending')
-  // 设计画布里新建的步骤（节点隐藏着）：还没运行时，在这里先显示它，方便填参数、看费用、运行
+  // Show new hidden canvas steps here before their first run so users can edit settings, inspect costs and run them.
   const inspectOpId = useStudioUi((s) => s.inspectOpId)
   const pinned = inspectOpId ? byId.get(inspectOpId) : undefined
   const fresh = pinned?.kind === 'op' && pinned.outputIds.length === 0 && (sel.length === 0 || pinned.inputs.some((i) => selectedIds.includes(i.elementId))) ? pinned : undefined
@@ -154,7 +153,10 @@ function ElementProps({ el, chain, byId }: { el: BoardElement; chain: OpElement[
   )
 }
 
-/** 一步的卡片：标题行（模型 / 本地标记、更多菜单）+ 参数、运行、版本（复用画布节点的 OpBody） */
+/**
+ * A step card combines the model or local label and menu with OpBody for parameters, execution and
+ * versions.
+ */
 function StepCard({ op, byId }: { op: OpElement; byId: Map<string, BoardElement> }) {
   const spec = OP_BY_TOOL[op.tool]
   const stale = isStale(op, (x) => byId.get(x))
@@ -274,7 +276,7 @@ function Thumb({ el, className }: { el: BoardElement; className?: string }) {
   return <span className={cn('block shrink-0 bg-panel', className)} />
 }
 
-/** 步骤图标：调用模型 = 深色方块 + 青柠图标，本地处理 = 描边方块 */
+/** Use a lime icon on a dark square for model calls and an outline for local steps. */
 function StepIcon({ op, small }: { op: OpElement; small?: boolean }) {
   const spec = OP_BY_TOOL[op.tool]
   const Icon = spec?.icon

@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// DataQueryResult represents one synchronous call to POST /v1/data/query on Suanxi.
+// DataQueryResult represents one synchronous call to POST /v1/data/query on SuanXi.
 type DataQueryResult struct {
 	Source    string         `json:"source"`
 	Data      map[string]any `json:"data"`
@@ -19,7 +19,7 @@ type DataQueryResult struct {
 	Raw       map[string]any `json:"-"`
 }
 
-// DataQuery invokes POST /v1/data/query with the existing Suanxi API key.
+// DataQuery invokes POST /v1/data/query with the existing SuanXi API key.
 // See suanxi/DATA_SOURCES.md for the exact contract.
 func (c *Client) DataQuery(ctx context.Context, apiKey, source string, params map[string]any, maxCostMicro int64) (*DataQueryResult, error) {
 	key := c.effectiveKey(apiKey)

@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"context"
 	"encoding/json"
 	"math"
 	"net/http"
@@ -281,9 +282,11 @@ func TestVideoIntervalAACBoundAtFifteenSeconds(t *testing.T) {
 	eng, ref := referenceFixture(t, "-f", "lavfi", "-i", "color=red:s=90x160:d=30:r=30",
 		"-itsoffset", "0.4", "-f", "lavfi", "-i", "sine=frequency=220:sample_rate=44100:duration=8")
 	for _, start := range []float64{0, 15} {
-		path, info, err := eng.cutVideoInterval(t.Context(), ref, &videoInterval{start, start + 15})
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+		path, info, err := eng.cutVideoInterval(ctx, ref, &videoInterval{start, start + 15})
+		cancel()
 		if err != nil {
-			t.Fatal(err)
+			t.Fatalf("cut starting at %.1fs: %v", start, err)
 		}
 		defer os.Remove(path)
 		if !info.HasAudio || info.Duration != 15 {

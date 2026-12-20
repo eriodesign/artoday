@@ -6,6 +6,7 @@ import socket
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -63,6 +64,44 @@ case "$*" in *" up -d "*) exit 2 ;; esac
         config.write_text("existing")
         self.assertIn("native installation", self.invoke("docker").stderr)
         self.assertEqual(config.read_text(), "existing")
+
+    def test_dev_requires_native_tools(self):
+        result = self.invoke("dev")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Missing prerequisites", result.stderr)
+        self.assertFalse((self.state / ".env").exists())
+
+    def test_dev_leaves_compose_install_alone(self):
+        self.state.mkdir()
+        (self.state / "compose-project").write_text("artoday-local-0123456789ab")
+        result = self.invoke("dev")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("native only", result.stderr)
+        self.assertFalse((self.state / ".env").exists())
+
+    def test_dev_build_and_dependency_refresh(self):
+        import install
+        web = self.root / "frontend"
+        for directory in (web, self.root / "mcp"):
+            (directory / "node_modules").mkdir(parents=True)
+            (directory / "package-lock.json").write_text("{}")
+            (directory / "package.json").write_text("{}")
+        with patch.multiple(install, ROOT=self.root, STATE=self.state, WEB=web), patch.object(install.sp, "run") as run:
+            def commands(dev):
+                run.reset_mock()
+                install.build(dev)
+                return [c.args[0] for c in run.call_args_list]
+
+            first = commands(True)
+            self.assertEqual(first[0][3], self.state / "server-dev")
+            self.assertEqual(first[-1], ["npm", "run", "predev"])
+            self.assertEqual(sum(cmd[:2] == ["npm", "ci"] for cmd in first), 2)
+            self.assertFalse(any(cmd[:2] == ["npm", "ci"] for cmd in commands(True)))
+            (web / "package-lock.json").write_text('{"version":2}')
+            self.assertEqual(sum(cmd[:2] == ["npm", "ci"] for cmd in commands(True)), 1)
+            production = commands(False)
+            self.assertEqual(production[0][3], self.state / "server")
+            self.assertEqual(production[-1], ["npm", "run", "build"])
 
     def test_busy_port(self):
         from install import free_port

@@ -8,16 +8,19 @@ import { ChevronRight, House } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /**
- * 「详情 / 表单」页的版式（设计稿 2026-12-11 更新：应用详情、应用表单、路由补充、应用、素材）。
- * cover-wrap → crumb → cover-head → app-grid（左主栏 + 右侧栏），面板都是 8px 圆角的纸面。
+ * Detail and form pages share a wrapper, breadcrumbs, header and two-column grid of paper panels with an
+ * 8 px radius.
  */
 
-/** 页面容器（设计稿 .cover-wrap）：上 26 左右 54 下 42，最宽 1530；窄屏 22 / 16 */
+/** Container up to 1530 px wide with 26/54/42 px padding, reduced to 22/16 px on small screens. */
 export function CoverWrap({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('mx-auto max-w-[1460px] px-4 pb-11 pt-[34px] sm:px-[26px] xl:px-11', className)}>{children}</div>
 }
 
-/** 面包屑（设计稿 .crumb）：房子图标 + 路径，最后一级加粗；没有 to 的只是文字 */
+/**
+ * Breadcrumbs start with a home icon and bold the final item. Entries without a destination are plain
+ * text.
+ */
 export function Crumb({ items, className }: { items: Array<{ label: ReactNode; to?: string }>; className?: string }) {
   return (
     <nav aria-label="面包屑" className={cn('mb-[11px] flex flex-wrap items-center gap-[7px] text-xs text-mute', className)}>
@@ -37,7 +40,7 @@ export function Crumb({ items, className }: { items: Array<{ label: ReactNode; t
   )
 }
 
-/** 页头（设计稿 .cover-head）：39px / 740 标题 + 13px 说明，右侧按钮和标题底对齐 */
+/** Align actions to the bottom of the 39 px title with a 13 px description. */
 export function CoverHead({ title, desc, actions, className }: { title: ReactNode; desc?: ReactNode; actions?: ReactNode; className?: string }) {
   return (
     <div className={cn('mb-[17px] flex flex-wrap items-end justify-between gap-[14px]', className)}>
@@ -50,7 +53,10 @@ export function CoverHead({ title, desc, actions, className }: { title: ReactNod
   )
 }
 
-/** 两栏（设计稿 .app-grid）：默认 1.5fr / 1fr（≥328px），narrow = 右栏 365px，wide = 右栏 428px；950px 以下单栏 */
+/**
+ * Use 1.5fr and 1fr columns with a 328 px sidebar minimum. Narrow and wide sidebars use 365 and 428 px.
+ * Collapse below 950 px.
+ */
 export function AppGrid({ variant = 'default', children, className }: { variant?: 'default' | 'narrow' | 'wide'; children: ReactNode; className?: string }) {
   return (
     <div
@@ -67,12 +73,12 @@ export function AppGrid({ variant = 'default', children, className }: { variant?
   )
 }
 
-/** 一栏里的面板堆（相邻面板间距 10px） */
+/** Stack panels in a column with 10 px gaps. */
 export function PanelStack({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('flex min-w-0 flex-col gap-2.5', className)}>{children}</div>
 }
 
-/** 面板（设计稿 .cover-panel）：纸面、细线、8px 圆角；pad = 14px 内边距 */
+/** Panel with a paper background, thin border, 8 px radius and optional 14 px padding. */
 export function CoverPanel({ pad, children, className, ...rest }: { pad?: boolean; children: ReactNode; className?: string; 'data-name'?: string }) {
   return (
     <section className={cn('min-w-0 overflow-hidden rounded-[15px] border border-line bg-sheet', pad && 'p-[14px]', className)} data-name={rest['data-name']}>
@@ -81,7 +87,7 @@ export function CoverPanel({ pad, children, className, ...rest }: { pad?: boolea
   )
 }
 
-/** 面板标题行（设计稿 .panel-head）：16px 标题 + 右侧操作，底部细线 */
+/** Panel header with a 16 px title, actions on the right and a divider below. */
 export function PanelHead({ title, right, className }: { title: ReactNode; right?: ReactNode; className?: string }) {
   return (
     <div className={cn('flex min-h-[47px] items-center justify-between gap-[7px] border-b border-line px-[13px] py-[11px]', className)}>
@@ -91,7 +97,7 @@ export function PanelHead({ title, right, className }: { title: ReactNode; right
   )
 }
 
-/** pad 面板里的标题（设计稿 .panel-title） */
+/** Title inside a padded panel. */
 export function PanelTitle({ children, right, className }: { children: ReactNode; right?: ReactNode; className?: string }) {
   return (
     <div className={cn('mb-[7px] flex items-center justify-between gap-2', className)}>
@@ -101,7 +107,7 @@ export function PanelTitle({ children, right, className }: { children: ReactNode
   )
 }
 
-/** 键值表（设计稿 .kv）：81px 键列，13px */
+/** Key-value table with an 81 px label column and 13 px text. */
 export function KV({ rows, className }: { rows: Array<[ReactNode, ReactNode]>; className?: string }) {
   return (
     <dl className={cn('my-3 grid grid-cols-[81px_1fr] gap-x-2 gap-y-[7px] text-[13px]', className)}>
@@ -115,12 +121,12 @@ export function KV({ rows, className }: { rows: Array<[ReactNode, ReactNode]>; c
   )
 }
 
-/** 一行按钮（设计稿 .cover-actions） */
+/** Horizontal action group. */
 export function CoverActions({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('mt-3 flex flex-wrap gap-1.5', className)}>{children}</div>
 }
 
-/** 流程步骤小标签（设计稿 .draw-list / .step-chip）：等宽编号 + 步骤名 */
+/** Workflow step chip with a monospaced number and name. */
 export function StepChips({ steps, className, onStep }: { steps: ReactNode[]; className?: string; onStep?: (i: number) => void }) {
   return (
     <div className={cn('flex flex-wrap gap-[5px]', className)}>
@@ -135,7 +141,7 @@ export function StepChips({ steps, className, onStep }: { steps: ReactNode[]; cl
   )
 }
 
-/** 表单分块（设计稿 .form-block）：13px 标题 + 右侧说明，块之间一条细线 */
+/** Form section with a 13 px title, right-aligned hint and a divider between sections. */
 export function FormBlock({ title, right, children, className, ...rest }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string; 'data-name'?: string }) {
   return (
     <section className={cn('grid gap-2 border-b border-line px-[13px] py-3 last:border-b-0', className)} data-name={rest['data-name']}>
@@ -150,7 +156,7 @@ export function FormBlock({ title, right, children, className, ...rest }: { titl
   )
 }
 
-/** 字段标签（设计稿 .form-block label）：12px / 610，下面是字段 */
+/** Field label above the input in 12 px type at weight 610. */
 export function FieldLabel({ label, hint, children, className, full, grouped }: { grouped?: boolean; label: ReactNode; hint?: ReactNode; children: ReactNode; className?: string; full?: boolean }) {
   const Wrapper = grouped ? 'div' : 'label'
   return (
@@ -164,7 +170,7 @@ export function FieldLabel({ label, hint, children, className, full, grouped }: 
   )
 }
 
-/** 上传区支持拖放、粘贴及键盘选择文件 */
+/** Accept dropped, pasted and keyboard-selected files. */
 export function UploadZone({ thumbs, title, desc, actions, className, onDrop, dragging, onBrowse, ...rest }: {
   thumbs?: ReactNode
   title: ReactNode
@@ -209,19 +215,19 @@ export function UploadZone({ thumbs, title, desc, actions, className, onDrop, dr
   )
 }
 
-/** 缩略图（设计稿 .thumb）：46px（可改），4px 圆角，细线 */
+/** Outlined thumbnail with a 4 px radius and a default size of 46 px. */
 export function Thumb({ src, size = 46, className, alt = '' }: { src: string; size?: number; className?: string; alt?: string }) {
   return (
     <img src={imageSrc(src, displayWidth(size))} alt={alt} draggable={false} loading="lazy" className={cn('shrink-0 rounded-sm border border-line object-cover object-[50%_28%]', className)} style={{ width: size, height: size }} />
   )
 }
 
-/** 三列字段（设计稿 .switch-fields） */
+/** Three-column field group. */
 export function SwitchFields({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('grid grid-cols-1 items-end gap-[7px] sm:grid-cols-2 lg:grid-cols-3', className)}>{children}</div>
 }
 
-/** 可折叠分组（设计稿 .form-collapse）：上边细线，summary 加粗 */
+/** Collapsible group with a top border and bold summary. */
 export function FormCollapse({ summary, children, defaultOpen, className }: { summary: ReactNode; children: ReactNode; defaultOpen?: boolean; className?: string }) {
   return (
     <details className={cn('group border-t border-line py-2 text-xs last:pb-0', className)} open={defaultOpen}>
@@ -233,7 +239,7 @@ export function FormCollapse({ summary, children, defaultOpen, className }: { su
   )
 }
 
-/** 提交条（设计稿 .submitbar）：凹槽底，左边预计费用，右边按钮 */
+/** Submission bar with an estimate on the left and actions on the right. */
 export function SubmitBar({ title, caption, children, className }: { title?: ReactNode; caption?: ReactNode; children?: ReactNode; className?: string }) {
   return (
     <div className={cn('flex flex-wrap items-center justify-between gap-[7px] bg-recess px-[13px] py-2.5', className)}>
@@ -246,7 +252,7 @@ export function SubmitBar({ title, caption, children, className }: { title?: Rea
   )
 }
 
-/** 记录列表（设计稿 .history-list / .history-row）：30px 行，细线分隔 */
+/** History rows are 30 px high with thin dividers. */
 export function HistoryRow({ icon, label, meta, end, onClick, className }: { icon?: ReactNode; label: ReactNode; meta?: ReactNode; end?: ReactNode; onClick?: () => void; className?: string }) {
   const body = (
     <>
@@ -264,7 +270,7 @@ export function HistoryList({ children, className }: { children: ReactNode; clas
   return <div className={cn('grid gap-1', className)}>{children}</div>
 }
 
-/** 方块素材（设计稿 .asset-squares / .asset-cell）：105px 起的格子，76px 图 + 名称 + 说明 */
+/** Asset cells start at 105 px with a 76 px preview, name and description. */
 export function AssetSquares({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('grid max-w-[1030px] grid-cols-[repeat(auto-fill,minmax(105px,1fr))] gap-[9px]', className)}>{children}</div>
 }
@@ -313,7 +319,7 @@ export function AssetCell({ src, generating, columns, title, meta, onClick, sele
   )
 }
 
-/** 结果格（设计稿 .result-grid / .result-item）：4 列方图，下面标题 + 状态 */
+/** Four columns of square outputs with titles and status below. */
 export function ResultGrid({ children, className, cols = 4 }: { children: ReactNode; className?: string; cols?: number }) {
   return <div className={cn('grid grid-cols-2 gap-2 p-2.5 md:grid-cols-[repeat(var(--cols),minmax(0,1fr))]', className)} style={{ ['--cols' as string]: cols }}>{children}</div>
 }
@@ -324,7 +330,7 @@ export function ResultItem({ src, featured, generating, videoSrc, onVideoPlay, s
   videoSrc?: string
   onVideoPlay?: (video: HTMLVideoElement) => void
   src?: string | null
-  /** 没有图时的占位：正在生成 / 等待中 / 失败 */
+  /** Placeholder for generating, queued or failed outputs. */
   state?: ReactNode
   title: ReactNode
   end?: ReactNode
@@ -361,7 +367,7 @@ export function ResultItem({ src, featured, generating, videoSrc, onVideoPlay, s
   )
 }
 
-/** 示例对照（设计稿 .example-grid）：左输入、箭头、右输出 */
+/** Example comparison with the input on the left, an arrow and the output on the right. */
 export function ExampleGrid({ inputs, outputs, inputLabel = '输入示例', outputLabel = '输出示例', className }: {
   inputs: ReactNode
   outputs: ReactNode
@@ -387,7 +393,8 @@ export function ExampleGrid({ inputs, outputs, inputLabel = '输入示例', outp
 }
 
 /**
- * 示例图（设计稿 .example-images）：cols 列方图 + 图注；single = 一张完整显示（344px 高），long = 长图（384px 从顶部裁）。
+ * Show square images with captions in cols columns. single fits a full image at 344 px high and long
+ * shows the top 384 px.
  */
 export function ExampleImages({ items, cols = 1, variant = 'grid', imgClassName, className }: {
   items: Array<{ src: string; caption?: ReactNode; position?: string }>
@@ -421,7 +428,7 @@ export function ExampleImages({ items, cols = 1, variant = 'grid', imgClassName,
   )
 }
 
-/** 示意（设计稿 .blueprint）：没有真实示例时，按产出规格画占位格 */
+/** Draw placeholders from output specifications when no real sample exists. */
 export function Blueprint({ items, cols = 1, caption, className }: { items: Array<{ icon?: ReactNode; label: ReactNode }>; cols?: number; caption?: ReactNode; className?: string }) {
   return (
     <div className={className}>
@@ -437,7 +444,7 @@ export function Blueprint({ items, cols = 1, caption, className }: { items: Arra
   )
 }
 
-/** 空输入示例（设计稿 .example-inputs .empty-mini）：虚线框 + 图标 + 需要什么 */
+/** Use a dashed box and icon to describe a missing example input. */
 export function EmptyMini({ icon, children, className }: { icon?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <div className={cn('grid aspect-[1.2] place-content-center justify-items-center gap-[5px] rounded-md border border-dashed border-line px-3 text-center text-xs text-mute', className)}>
@@ -446,17 +453,17 @@ export function EmptyMini({ icon, children, className }: { icon?: ReactNode; chi
   )
 }
 
-/** 提示条（设计稿 .doc-note）：左边 2px 焦点色、凹槽底、12px */
+/** A 12 px note with a recessed background and 2 px accent on the left. */
 export function DocNote({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('mt-2.5 border-l-2 border-focus bg-recess px-2.5 py-[9px] text-xs text-mute', className)}>{children}</div>
 }
 
-/** 代码块（设计稿 .faux-code） */
+/** Code block. */
 export function FauxCode({ children, className }: { children: ReactNode; className?: string }) {
   return <pre className={cn('m-0 overflow-x-auto whitespace-pre-wrap rounded-md border border-field-line bg-recess p-3 font-mono text-xs leading-[1.6] text-editor-text [overflow-wrap:anywhere]', className)}>{children}</pre>
 }
 
-/** 目录小卡（设计稿 .catalog-links / .catalog-tile）：36px 缩略图 + 名称 + 一行说明，三列 */
+/** Three columns of catalog links with 36 px previews, names and short descriptions. */
 export function CatalogLinks({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('grid grid-cols-1 gap-[7px] sm:grid-cols-2 min-[59.375rem]:grid-cols-3', className)}>{children}</div>
 }

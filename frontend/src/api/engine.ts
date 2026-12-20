@@ -20,7 +20,7 @@ export interface EngineModelsResponse {
   models: EngineModel[]
 }
 
-// 新路径 /engine/*；旧后端只有 /rust-ai/*，失败时回退。
+// Try /engine/* first and fall back to /rust-ai/* on older servers.
 async function getWithFallback<T>(path: string, legacy: string, params?: Record<string, any>): Promise<T> {
   try {
     return await http.get<T, T>(path, { params })

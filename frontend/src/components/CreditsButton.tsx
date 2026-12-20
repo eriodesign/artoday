@@ -9,7 +9,7 @@ import { useEngineStore } from '@/stores/engine'
 import { ENGINE_NAME } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
-/** 用户端与 BM 统一显示整积分。 */
+/** Show whole credits consistently in user and admin views. */
 export function formatCredits(v: number | null | undefined) {
   return creditLabel(v)
 }
@@ -23,8 +23,8 @@ const MODE_NOTE: Record<string, string> = {
 
 
 /**
- * 积分面板（CLAUDE.md §27）：余额 / 预留中 / 明细（预留、结算、退回逐条列出）和引擎状态。
- * 平台顶栏放在账户菜单里（设计稿顶栏只有主题和头像），`CreditsButton` 是独立的触发按钮。
+ * Show balance, reservations, ledger entries and service status. Open from the account menu or use
+ * CreditsButton as a separate trigger.
  */
 export function CreditsPanel({ open = true, onEngineSettings, onClose }: { open?: boolean; onEngineSettings?: () => void; onClose?: () => void }) {
   const summary = useBillingStore((s) => s.summary)
@@ -99,7 +99,9 @@ export function CreditsPanel({ open = true, onEngineSettings, onClose }: { open?
   )
 }
 
-/** 独立的积分按钮：本月已用（记账模式）/ 可用（拦截模式），点开是积分面板 */
+/**
+ * Open the credit panel. Show monthly usage in tracking mode or available credits when a limit applies.
+ */
 export function CreditsButton({ compact, onEngineSettings }: { compact?: boolean; onEngineSettings?: () => void }) {
   const summary = useBillingStore((s) => s.summary)
   const status = useEngineStore((s) => s.status)
@@ -109,7 +111,7 @@ export function CreditsButton({ compact, onEngineSettings }: { compact?: boolean
     if (!useBillingStore.getState().summary) void useBillingStore.getState().loadSummary().catch(() => {})
   }, [])
 
-  // 记账模式（只记账不拦截）余额可能是负数，显示成红字像欠费：改成中性的「本月已用」；拦截模式才显示可用积分
+  // Tracking mode allows negative balances. Show monthly usage to avoid implying an overdue payment.
   const enforce = summary?.mode === 'enforce'
   const used = summary?.used_this_month ?? summary?.used_last_30d
   const low = enforce && (summary?.available ?? 0) < 0.5 * (summary?.credits_per_usd || 100)

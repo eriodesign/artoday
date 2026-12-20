@@ -32,7 +32,7 @@ export type { LibraryView } from './LibraryFilters'
 
 const SOURCE_LABEL: Record<string, string> = { upload: '上传', external: '链接导入', ai_generated: '画布输出', team: '团队素材库' }
 
-/** 卡片说明（设计稿「JPG · 画布输出」）：文件类型 · 来源 */
+/** Card caption with file type and source. */
 export function assetMeta(a: LibraryAsset) {
   const kind = fileExtension(a) || { image: '图片', video: '视频', audio: '音频', pdf: 'PDF', file: '文件' }[libraryKind(a)]
   const dur = libraryKind(a) === 'video' && a.duration && a.duration > 0 ? ` · ${Math.round(a.duration)}s` : ''
@@ -64,7 +64,7 @@ function useGroups() {
   return [groups, reload] as const
 }
 
-/** 分页加载素材：scope / 分组 / 关键词变了重新拉 */
+/** Load assets in pages and reset on scope, group or query changes. */
 function useLibraryList(params: { scope: LibraryScope; group?: string; q: string; kind?: LibraryFilter }) {
   const [items, setItems] = useState<LibraryAsset[]>([])
   const [next, setNext] = useState<string | null>(null)
@@ -96,7 +96,7 @@ function useLibraryList(params: { scope: LibraryScope; group?: string; q: string
   return { items, setItems, next, loading, reload: () => refresh((v) => v + 1), more: () => load(true, next) }
 }
 
-/** 编辑名称和商品分组（单个或多个素材） */
+/** Rename or group individual assets or a selection. */
 function EditAssetDialog({ assets, groups, onClose, onSave }: {
   assets: LibraryAsset[] | null
   groups: string[]
@@ -152,7 +152,7 @@ function EditAssetDialog({ assets, groups, onClose, onSave }: {
   )
 }
 
-/** 素材预览：大图 + 名称、分组、类型 */
+/** Preview a large image with its name, group and type. */
 export function AssetPreview({ asset, onClose, actions, picker }: { picker?: boolean; asset: LibraryAsset | null; onClose: () => void; actions?: React.ReactNode }) {
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
@@ -207,8 +207,9 @@ export function AssetPreview({ asset, onClose, actions, picker }: { picker?: boo
 export interface LibraryManagerHandle { upload: () => void; detail: () => void }
 
 /**
- * 素材页主体（设计稿 09 更新）：商品分组 = 每个分组一块纸面面板（标题 + 「N 张」+ 方格素材），没分组的实拍和收藏的成品各一块；
- * 收藏作品 / 全部生成 = 一块。方格「⋯」：预览、编辑名称与分组、收藏、移除；「多选」后可以批量放进分组 / 收藏 / 移除。
+ * Show one grid per product group, with separate grids for ungrouped photos and favorites. Favorites and
+ * generated views use one grid. Item menus offer preview, edits, favorite and remove. Multi-select
+ * supports bulk grouping, favorites and removal.
  */
 export const LibraryManager = forwardRef<LibraryManagerHandle, { view: LibraryView; kind?: LibraryFilter; q: string; selecting: boolean; onSelectingChange: (v: boolean) => void }>(
   function LibraryManager({ view, kind, q, selecting, onSelectingChange }, ref) {
@@ -287,7 +288,7 @@ export const LibraryManager = forwardRef<LibraryManagerHandle, { view: LibraryVi
       const favs: LibraryAsset[] = []
       for (const a of items) {
         if (a.group) { if (!byGroup.has(a.group)) byGroup.set(a.group, []); byGroup.get(a.group)!.push(a) }
-        // 设计稿 09：没有分组的收藏（上传的参考图也算）单独一架「收藏作品」
+        // Group unassigned favorites, including uploaded references, on a separate shelf.
         else if (a.favorite) favs.push(a)
         else ungrouped.push(a)
       }
@@ -624,7 +625,7 @@ export function LibraryPicker({ max = 12, onPick, onCancel, pickLabel, startInGa
   )
 }
 
-/** 兼容入口：`mode: 'pick'` = 选择内容，`mode: 'manage'` = 素材页主体（商品分组视图） */
+/** Compatibility entry point. pick selects assets and manage shows the product group view. */
 export function LibraryBrowser({ mode, max = 12, onPick, onCancel, pickLabel }: {
   mode: 'pick' | 'manage'
   max?: number

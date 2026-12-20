@@ -19,8 +19,7 @@ const TRIGGER_LABEL: Record<string, string> = {
 }
 
 /**
- * 画布输入框里的 Skill 选择器（对齐提示词库与模特选择器）：
- * 选择要挂载到本轮对话的 Skill（可多选，最多 5 个），也可一键前往 /skills 管理平台与账户 Skill。
+ * Attach up to five skills to a canvas conversation or open /skills to manage system and personal skills.
  */
 type NodePicker = {
   current?: Pick<Skill, 'slug' | 'version' | 'instructions'>

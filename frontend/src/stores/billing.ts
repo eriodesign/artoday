@@ -12,7 +12,7 @@ interface BillingState {
   ledgerNext: string | null
   loading: boolean
   loadLedger: (more?: boolean) => Promise<void>
-  /** 工具结果里带回的最新余额：直接更新顶栏，不用再请求一次 */
+  /** Update the header from a tool result's latest balance to avoid an additional request. */
   applyNote: (note?: CreditsNote | null) => void
   loadSummary: (force?: boolean) => Promise<void>
   loadUsage: (days?: number) => Promise<void>

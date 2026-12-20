@@ -193,7 +193,7 @@ export function DramaEditor({ back, created, dub }: { dub: (draft?: Episode) => 
             })}
           </div>}
           <div className="mt-2 font-normal">
-            {/* 模特库的模特：几张视图放到画布上并选为角色参考，按同一个人生成 */}
+            {/* Place library views on the canvas and use them as character references for the same person. */}
             <TalentBoardButton size="sm" disabled={cast.length >= MAX_CAST} views={(['front', '3q_left', 'full_body'] as const).slice(0, Math.max(1, MAX_CAST - cast.length))}
               onAdded={ids => {
                 const added = ids.flatMap(id => { const el = useBoardStore.getState().get(id); return el?.kind === 'image' ? [el] : [] })

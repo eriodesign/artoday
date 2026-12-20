@@ -17,10 +17,9 @@ import type { ViralWorkMode } from './viralModes'
 export { defaultViralDirection, resizeViralShots, viralDirectionError, viralImages, viralTalents, type ViralDirection, type ViralShot } from './viralDirection'
 
 /**
- * 「TikTok 带货视频爆款复刻」核心模型与画布编译层：
- * - 所有运行均编译为 Artoday 原生画布节点（analyze_video → generate_video，
- *   不支持参考视频的模型自动插入 generate_image 首帧），无隐藏表单逻辑。
- * - 支持一键直出（服务端 flowrun）与画布内自由拆解继续编辑。
+ * Compile reference-based short videos into native Artoday nodes. Use analyze_video and generate_video,
+ * adding generate_image for a first frame when video references are unsupported. Run on the server or
+ * reopen the steps on the canvas.
  */
 
 export type ViralSourceKind = 'community' | 'link' | 'library' | 'upload'
@@ -100,7 +99,7 @@ const SOCIAL_VIDEO_HOSTS = [
   /(?:^|\.)youtu\.be$/i,
 ]
 
-/** 判断链接是否属于社媒短视频或直链视频文件（与电商商品页区分）。 */
+/** Distinguish social video links and direct video files from product pages. */
 export function isSocialVideoUrl(raw: string): boolean {
   const s = raw.trim()
   if (!/^https?:\/\//i.test(s)) return false
@@ -126,7 +125,7 @@ export function isSocialVideoUrl(raw: string): boolean {
 
 const ANY_URL_RE = /https?:\/\/[^\s，。！？；、：”“【】（）《》"'"`<>]+/gi
 
-/** 从用户输入/分享口令中提取第一条社媒短视频链接。 */
+/** Extract the first social video URL from a message or share text. */
 export function extractSocialVideoUrl(text: string): string | undefined {
   const matches = text.match(ANY_URL_RE) ?? []
   for (const raw of matches) {
@@ -136,7 +135,7 @@ export function extractSocialVideoUrl(text: string): string | undefined {
   return undefined
 }
 
-/** 默认挑选最优性价比的爆款复刻视频模型：优先参考视频免加费的 MiniMax H3 V2。 */
+/** Prefer MiniMax H3 V2 when video references carry no additional charge. */
 export function pickDefaultViralModel(models: ModelOption[]): ModelOption | undefined {
   const video = models.filter(isGenerationVideoModel)
   if (!video.length) return undefined
@@ -163,7 +162,7 @@ export interface ViralModelGroup {
   models: ModelOption[]
 }
 
-/** 按复刻方式与性价比分组展示视频模型，不暴露上游供应商名。 */
+/** Group models by reference mode and value while hiding upstream providers. */
 export function groupViralModels(models: ModelOption[]): ViralModelGroup[] {
   const video = models.filter(isGenerationVideoModel)
   const value: ModelOption[] = []
@@ -304,9 +303,8 @@ export function estimateViralVideoCost(
 }
 
 /**
- * 构造原生画布流程（Recipe）：
- * - R2V 模型：参考视频 + 商品图 (+ 可选角色) → analyze_video → generate_video(reference_videos + reference_images)
- * - 非 R2V 模型：参考视频 + 商品图 (+ 可选角色) → analyze_video → generate_image(首帧) → generate_video(first_frame)
+ * Analyze the video, product images and optional cast. Models with direct reference support receive both
+ * video and image inputs. Others generate a first frame and use it for video generation.
  */
 export function viralVideoRecipe(form: ViralVideoForm, canUseR2V: boolean, maxRefSeconds?: number, model?: ModelOption, keyframeModel?: ModelOption): Recipe {
   const supportsR2V = canUseR2V && !form.direction?.styleOnly
@@ -600,7 +598,7 @@ export interface CompiledViralVideo {
   supportsR2V: boolean
 }
 
-/** 编译为服务端 FlowRun 图与插槽绑定（一键直出 & 画布打开共用同一套图）。 */
+/** Compile the shared FlowRun graph and slot bindings for direct execution and canvas editing. */
 export function compileViralVideo(
   form: ViralVideoForm,
   model?: ModelOption,
@@ -658,7 +656,7 @@ export function compileViralVideo(
   return { recipe, graph, bindings, supportsR2V }
 }
 
-/** 生成「对话生成」模式交给画布智能体的开场指令。 */
+/** Build the opening instruction for the canvas agent in conversation mode. */
 export function buildViralAgentPrompt(form: ViralVideoForm, model?: ModelOption): string {
   if (form.direction?.continuity) throw new Error('统一参考图需要跟随原片并选择出镜人物')
   if (form.direction?.garmentLook === true) throw new Error(VIRAL_LOOK_MODE_ERROR)

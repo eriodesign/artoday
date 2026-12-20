@@ -11,9 +11,8 @@ import { checkout as apiCheckout, type PlanRow } from '@/api/billing'
 import { cn } from '@/lib/utils'
 
 /**
- * Compact credits indicator for the editor's TopBar. Auto-loads on mount and
- * exposes a "刷新" trigger via window event so the workflow store can refresh
- * it after each completed run without importing this file directly.
+ * Load the editor's credit indicator on mount. A window event lets the workflow store refresh it after
+ * each completed run without importing this component.
  */
 export function CreditsBadge() {
   const summary = useBillingStore((s) => s.summary)

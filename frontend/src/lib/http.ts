@@ -75,7 +75,7 @@ http.interceptors.response.use(
   (err: AxiosError<{ message?: string; data?: { message?: string } }>) => {
     if (axios.isCancel(err)) return Promise.reject(err)
     const status = err?.response?.status ?? 0
-    // 积分不足（402）等错误的 message 是机器码，给人看的中文在 data.message
+    // Errors such as insufficient credits (402) put a code in message and readable Chinese text in data.message.
     const rawMessage = err?.response?.data?.data?.message || err?.response?.data?.message || err?.message || '请求失败'
     const message = normalizeHttpMessage(rawMessage)
 

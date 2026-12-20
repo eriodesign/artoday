@@ -102,7 +102,7 @@ function ParamsPopover({ mode }: { mode: StudioMode }) {
   const controlMode = useStudioStore((s) => s.controlMode)
   const setControlMode = useStudioStore((s) => s.setControlMode)
   const models = useEngineStore((s) => s.models)
-  // 画幅 / 清晰度随所选模型变化；「自动」按引擎默认模型的能力
+  // Derive ratios and resolutions from the selected model or the default in automatic mode.
   const icaps = sharedImageCaps(prefs.imageModels.length
     ? prefs.imageModels.map((c) => findModel(models, c))
     : [models.find((m) => m.modality === 'image' && m.isDefault)])
@@ -264,7 +264,7 @@ function isReferable(el: BoardElement | undefined): el is Referable {
   return !!el && (el.kind === 'image' || el.kind === 'video' || el.kind === 'text') && !!el.label
 }
 
-/** 输入框工具（设计稿 .tool-trigger）：25px 高、无框、悬停面板底 */
+/** Borderless 25 px composer button with a panel-colored hover state. */
 const TOOL = 'inline-flex h-[25px] shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-0.5 text-xs font-[650] text-editor-text transition-colors hover:bg-panel hover:text-mark [&_svg]:size-[15px] [&_svg]:shrink-0'
 const TOOL_ICON = 'grid size-[25px] shrink-0 place-items-center rounded-md text-mute transition-colors hover:bg-panel hover:text-editor-text [&_svg]:size-[15px]'
 
@@ -285,7 +285,7 @@ function roleOptionsFor(el: Referable, mode: StudioMode): RefRole[] {
     : ['', 'character', 'product', 'scene', 'style', 'mark', 'first_frame', 'last_frame']
 }
 
-/** 选中但没写进文字的素材（设计稿 compose 顶部的「@ 封面主图」）：随消息作为参考发送，可插入文字或取消 */
+/** Send selected assets as references even without inline mentions. Users can insert or remove them. */
 function SelectionChip({ el, onInsert }: { el: Referable; onInsert: () => void }) {
   return (
     <span className="inline-flex max-w-full items-center gap-[5px] rounded-sm border border-dashed border-line py-0.5 pl-0.5 pr-1 text-[11px] font-[620] text-mute" title="画布上选中的素材会作为参考一起发送">
@@ -309,7 +309,7 @@ function SelectionChip({ el, onInsert }: { el: Referable; onInsert: () => void }
   )
 }
 
-/** 点击输入框里的引用标签弹出：设置角色 / 定位 / 移除 */
+/** Click a reference chip to change its role, locate it or remove it. */
 function ChipMenu({ el, anchor, onClose }: { el: Referable; anchor: DOMRect; onClose: () => void }) {
   const mode = useStudioStore((s) => s.mode)
   const role = useStudioStore((s) => s.roles[el.id] ?? '')
@@ -360,7 +360,7 @@ function ChipMenu({ el, anchor, onClose }: { el: Referable; anchor: DOMRect; onC
   )
 }
 
-/** 参数小标签（设计稿 .mode-fields）：图像 = 比例 / 清晰度 / 张数，视频 = 比例 / 时长 / 分辨率 / 运镜 */
+/** Image controls cover ratio, resolution and count. Video controls add duration and camera motion. */
 function ModeField({ label, value, options, onChange }: {
   label: string
   value: string | number
@@ -409,8 +409,8 @@ function ModeFields({ mode }: { mode: StudioMode }) {
 }
 
 /**
- * 对话输入（设计稿 .compose）：选中素材标签、输入框（@ 引用）、参数标签；
- * 一行素材工具（附图 / 素材库 / 模特 / 提示词库 + @ / 参数），一行创作方式 + 停止 + 发送。
+ * The composer combines asset chips, inline mentions and parameters with asset tools, mode selection and
+ * stop or send controls.
  */
 // Takes no props: chat streaming re-renders the panel, not the input box and its editor.
 export const Composer = memo(function Composer() {
@@ -742,7 +742,7 @@ export const Composer = memo(function Composer() {
         )}
 
         <div className="mt-[7px] flex flex-wrap items-center justify-between gap-y-1.5 border-t border-line pt-2">
-          {/* 素材工具：附图 / 素材库 / 模特 / Skill / 提示词库，右边是 @ 和参数 */}
+          {/* Attachments, library, talent, skills and prompts on the left. Mentions and settings on the right. */}
           <div className="flex min-w-0 flex-wrap flex-[0_0_100%] items-center gap-0.5 border-b border-line pb-1.5" aria-label="添加创作参考">
             <button type="button" className={TOOL} onClick={() => fileRef.current?.click()} title="附加图片，可拖拽或粘贴"><ImageIcon />附图</button>
             <button type="button" className={TOOL} onClick={() => setPicking('assets')} title="从素材库选择图片"><Folder />素材库</button>
@@ -812,7 +812,7 @@ export const Composer = memo(function Composer() {
   )
 })
 
-/** 选择模特（设计稿 13）：选中的人物把关键视图放到画布上，作为身份参考加入输入 */
+/** Add the selected person's key views to the canvas and reference them together as one identity. */
 function TalentPickDialog({ open, onOpenChange, onPick }: { open: boolean; onOpenChange: (v: boolean) => void; onPick: (t: Talent) => void }) {
   const list = useTalentStore((s) => s.list)
   const loaded = useTalentStore((s) => s.loaded)
@@ -849,7 +849,7 @@ function TalentPickDialog({ open, onOpenChange, onPick }: { open: boolean; onOpe
   )
 }
 
-/** @ 弹层里的「模特」：点一位模特，把它的关键视图放到画布上并引用（作为同一个人的身份包） */
+/** Selecting a person from the mention picker adds their key views as a single identity pack. */
 function TalentMentionRow({ onPick }: { onPick: (t: Talent) => void }) {
   const list = useTalentStore((s) => s.list)
   useEffect(() => { void useTalentStore.getState().load() }, [])

@@ -15,13 +15,13 @@ async function blobToCanvas(blob: Blob): Promise<HTMLCanvasElement> {
 }
 
 /**
- * 分层导出 PSD（拆图层的结果、画板里的设计）：每个元素一层，按画布上的图层顺序（底 → 顶），
- * 位置、旋转、翻转、不透明度和画布上一致；画板底色作为最底下的「背景」层。文字栅格化成图层，图层名是文字内容。
+ * Export a layered PSD in bottom-to-top order using canvas transforms and opacity. Put the artboard color
+ * on the background layer. Rasterize text into layers named after their contents.
  */
 export async function exportPsd(els: BoardElement[], opts: { clip?: Rect | null; background?: string; name: string }) {
   const layers = els.filter((e) => (e.kind === 'image' || e.kind === 'video' || (e.kind === 'text' && e.tone === 'plain')))
   if (!layers.length) throw new Error('没有可以导出的图层（支持图片、视频画面和设计文字）')
-  // 先合成整张拿到统一的范围和尺寸，再逐层按同一范围渲染，保证每层对齐
+  // Composite once to determine shared bounds, then render each layer against those bounds to maintain alignment.
   const full = await composeLayers(layers, { clip: opts.clip, background: opts.background })
   const box = full.box
   const children: Layer[] = []

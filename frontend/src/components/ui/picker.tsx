@@ -5,8 +5,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { cn } from '@/lib/utils'
 
 /**
- * 选择弹窗（设计稿 12–14 .picker-shell）：545px 宽、18px 内边距，标题 20px + 一行说明，
- * 下面是搜索条（可带一个操作按钮），再下面是两列卡片或一列提示词。
+ * A 545 px picker with 18 px padding, a 20 px heading, description and search bar with an optional
+ * action. Follow with two columns of cards or one list of prompts.
  */
 export function PickerDialog({ open, onOpenChange, title, desc, tools, footer, children, className, wide }: {
   open: boolean
@@ -17,7 +17,7 @@ export function PickerDialog({ open, onOpenChange, title, desc, tools, footer, c
   footer?: ReactNode
   children: ReactNode
   className?: string
-  /** 更宽的版本（素材库管理、表格批量这类内容多的弹窗） */
+  /** Wider dialog for dense views such as asset management and spreadsheet batches. */
   wide?: boolean
 }) {
   return (
@@ -33,7 +33,10 @@ export function PickerDialog({ open, onOpenChange, title, desc, tools, footer, c
   )
 }
 
-/** 两列选择卡（设计稿 .picker-card）：米白底、细线、5px 圆角，图片 98px（模特 153px），下面标题 + 说明 */
+/**
+ * Two-column picker cards with an off-white fill, thin border and 5 px radius. Show a 98 px image or 153
+ * px talent portrait above the name and description.
+ */
 export function PickerCard({ image, displayUrl, imagePosition = 'center 28%', imageHeight = 98, title, meta, onClick, selected, badge, disabled }: {
   image?: string | null
   displayUrl?: string
@@ -67,7 +70,7 @@ export function PickerCard({ image, displayUrl, imagePosition = 'center 28%', im
   )
 }
 
-/** 一列提示词项（设计稿 .prompt-option） */
+/** Single-column prompt option. */
 export function PromptOption({ title, body, onClick, actions }: { title: ReactNode; body?: ReactNode; onClick?: () => void; actions?: ReactNode }) {
   return (
     <div className="group relative grid gap-[3px] rounded-md border border-line bg-canvas p-[9px] transition-colors hover:border-mark">
@@ -79,7 +82,7 @@ export function PromptOption({ title, body, onClick, actions }: { title: ReactNo
   )
 }
 
-/** 素材选择行（设计稿 12 更新后的 .picker-items.assets）：两列紧凑行，48px 缩略图 + 名称 + 说明，字段底 */
+/** Compact asset rows in two columns with a 48 px preview, name and description. */
 export function PickerRow({ image, imagePosition = 'center 30%', title, meta, onClick, selected, badge, disabled }: {
   image?: string | null
   imagePosition?: string

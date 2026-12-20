@@ -23,7 +23,7 @@ interface SkillsState {
   isAdmin: boolean
   loaded: boolean
   loading: boolean
-  /** 画布输入框中用户当前显式挂载的 Skill id 列表 */
+  /** Skill IDs explicitly attached to the current canvas composer. */
   selectedIds: string[]
 
   load: (force?: boolean, includeDisabled?: boolean) => Promise<void>

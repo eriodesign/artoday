@@ -16,7 +16,7 @@ import { feedbackOrigin } from '@/lib/successFeedback'
 
 export type AccessMode = 'login' | 'register'
 
-/** 登录后只跳站内路径（`//evil.com` 这类协议相对地址不跳） */
+/** Redirect only to local paths after login. Reject protocol-relative URLs such as //evil.com. */
 function safeNext(next: string | null) {
   return next && next.startsWith('/') && !next.startsWith('//') ? next : '/'
 }

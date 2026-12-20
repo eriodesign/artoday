@@ -33,7 +33,7 @@ func TestDiscoverJSONLDAndOpenGraph(t *testing.T) {
 		"https://cdn.example.com/a.jpg",             // JSON-LD first
 		"https://shop.example.com/assets/img/b.jpg", // ImageObject, relative to <base>
 		"https://cdn.example.com/og.jpg",            // og:image (protocol-relative)
-		// 结构化数据已有 3 张：页面 <img> 不再参与（避免把 Banner / 推荐商品带进来）
+		// Three structured images are enough. Skip <img> elements to exclude banners and recommendations.
 	}
 	if !reflect.DeepEqual(p.Candidates, want) {
 		t.Fatalf("candidates:\n got %q\nwant %q", p.Candidates, want)
@@ -45,7 +45,7 @@ func TestDiscoverJSONLDAndOpenGraph(t *testing.T) {
 		t.Fatalf("title/text: %q / %q", p.Title, p.Text)
 	}
 
-	// 没有 JSON-LD：og 标题 + meta description
+	// Fall back to the Open Graph title and meta description when JSON-LD is absent.
 	p = Discover(mustURL(t, "https://x.example/p"), []byte(`<meta property="og:title" content="A &amp; B"><meta name="description" content="desc">`))
 	if p.Title != "A & B" || p.Text != "desc" || len(p.Candidates) != 0 {
 		t.Fatalf("og fallback: %+v", p)
@@ -79,7 +79,7 @@ P.when('A').register("ImageBlockATF", function(A){ var data = {
 		t.Fatalf("amazon title %q", p.Title)
 	}
 
-	// 没有 colorImages 时退回 data-old-hires / data-a-dynamic-image（取最大的一张）
+	// Without colorImages, select the largest image from data-old-hires or data-a-dynamic-image.
 	p = Discover(mustURL(t, "https://www.amazon.co.jp/dp/X"), []byte(`<img data-a-dynamic-image="{&quot;https://m.media-amazon.com/images/I/31s._AC_SY200_.jpg&quot;:[200,200],&quot;https://m.media-amazon.com/images/I/61big._AC_SY879_.jpg&quot;:[879,879]}">`))
 	if !reflect.DeepEqual(p.Candidates, []string{"https://m.media-amazon.com/images/I/61big.jpg"}) {
 		t.Fatalf("dynamic image: %q", p.Candidates)

@@ -55,8 +55,8 @@ import type { Recipe } from '@/lib/recipes'
 import { useStudioUi } from '@/stores/studioUi'
 
 /**
- * 应用详情（设计稿「应用详情」37 帧，CLAUDE.md §34）：左边「看看输出」——输入示例 → 输出示例（真实运行结果；没有就画规格示意），
- * 右边「开始前」（说明、需要准备、输出、预计费用和耗时、开始使用）、「流程步骤」、「开放 API」。
+ * Show real inputs and results or a format diagram beside prerequisites, costs, duration, workflow steps
+ * and API access.
  */
 export default function AppIntroView() {
   const { appId = '' } = useParams()
@@ -103,7 +103,7 @@ export default function AppIntroView() {
     )
   }
 
-  // 用示例图试一试（CLAUDE.md §35 N5）：示例原图存进素材库「示例图」分组，带进表单；生成仍要用户自己点
+  // Save originals in the sample asset group and prefill the form. Wait for the user to start generation.
   const tryExample = async () => {
     const ex = app.example
     if (!ex?.inputs.length || trying) return
@@ -326,7 +326,7 @@ export default function AppIntroView() {
   )
 }
 
-/** 「看看输出」：输入示例 → 输出示例（或规格示意） */
+/** Compare sample inputs with outputs or show a diagram of the output format. */
 export function AppExamples({ app }: { app: AppEntry }) {
   const ex = app.example
   const layout = exampleLayout(app.outputs, ex?.outputs)
@@ -364,7 +364,7 @@ export function AppExamples({ app }: { app: AppEntry }) {
   )
 }
 
-/** 开放 API（设计稿 .cover-panel.pad.between，CLAUDE.md §35 T3）：把这个应用的表单编译成 API 规格，之后可以用密钥调用 */
+/** Compile the app form into a specification that clients can call with an API key. */
 export function ApiOptions({ recipe }: { recipe: Recipe }) {
   const [open, setOpen] = useState(false)
   return open ? (

@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 
 const POLL_MS = 1500
 
-/** 输出节点的产出：图片链接 + 文本 */
+/** Output node results include image URLs and text. */
 function outputOf(nr: NodeRunDTO | undefined) {
   const images: string[] = []
   const out = nr?.output_json
@@ -34,8 +34,8 @@ function outputOf(nr: NodeRunDTO | undefined) {
 }
 
 /**
- * 项目应用模式（设计稿 路由补充 09 / 10）：旧工作流发布成应用后，给不碰画布的同事一张表单——
- * 左边「应用表单」填输入参数、运行；右边「输出节点」看结果。没发布时引导去工作流编辑器开启应用模式。
+ * Published legacy workflows provide a form on the left and output nodes on the right. Guide unpublished
+ * projects to enable app mode in the editor.
  */
 export default function AppView() {
   const { projectId } = useParams<{ projectId: string }>()
@@ -63,7 +63,7 @@ export default function AppView() {
   const ensureCatalog = useNodeCatalogStore((s) => s.load)
   const byType = useNodeCatalogStore((s) => s.byType)
 
-  // 表单值按 `${node_key}.${field_key}` 存，两个节点可以有同名字段
+  // Key each form value by node and field so nodes can reuse field names.
   const [values, setValues] = useState<Record<string, any>>({})
   const [submitting, setSubmitting] = useState(false)
   const [projectName, setProjectName] = useState('')
@@ -84,7 +84,7 @@ export default function AppView() {
     }
   }, [pid, load, reset, ensureCatalog])
 
-  // 工作流首次加载后，用各个暴露字段所在节点的当前配置做初始值（运行推送更新 nodes 时不覆盖用户输入）
+  // Initialize exposed values from node configuration once. Later run updates must preserve user input.
   useEffect(() => {
     if (!appConfig?.exposed_inputs || !nodes.length) return
     const key = pid + ':' + appConfig.exposed_inputs.map((e) => `${e.node_key}.${e.field_key}`).join(',')
@@ -99,14 +99,14 @@ export default function AppView() {
     setValues(seed)
   }, [pid, appConfig, nodes])
 
-  // 运行中轮询
+  // Poll while running.
   useEffect(() => {
     if (currentRunId == null) return
     let cancelled = false
     let timer: number | null = null
     async function tick() {
       if (cancelled) return
-      try { await refreshRun() } catch { /* 继续轮询 */ }
+      try { await refreshRun() } catch { /* Continue polling. */ }
       if (cancelled) return
       if (useWorkflowRunStore.getState().isTerminal()) return
       timer = window.setTimeout(tick, POLL_MS)
@@ -135,7 +135,7 @@ export default function AppView() {
     if (workflowId == null) return
     setSubmitting(true)
     try {
-      // 把表单值写回对应节点的配置，保存后运行
+      // Write form values to the corresponding node settings, save and run.
       for (const ein of exposed) {
         const key = `${ein.node_key}.${ein.field_key}`
         updateNodeConfig(ein.node_key, { [ein.field_key]: values[key] })

@@ -3,7 +3,7 @@ import type { BoardElement, ImageElement, VideoElement } from '@/types/board'
 type Media = ImageElement | VideoElement
 type RecordPart = { elementIds: string[]; savedMedia?: Media[] }
 
-// 本站路径的签名可更新。外部 URL 的查询参数可能标识不同素材。
+// Local signatures can change. Query parameters on external URLs may distinguish assets.
 export function mediaKey(url: string) {
   return url.startsWith('/storage/') ? url.split(/[?#]/)[0] : url
 }
@@ -27,7 +27,7 @@ export function locateResults(part: RecordPart, elements: BoardElement[]) {
   const matches = (el: BoardElement, original: Media) =>
     (el.kind === 'image' || el.kind === 'video') && el.kind === original.kind && mediaKey(el.url) === mediaKey(original.url)
 
-  // 先保留原编号，再找其他编号下的同一份文件，避免一张图计入两个结果。
+  // Match the original index first, then search for the same file at other indices to avoid counting one image twice.
   for (const id of ids) {
     const el = byId(elements, id)
     const original = saved.get(id)

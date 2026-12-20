@@ -16,7 +16,7 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 验证有效邀请码和邮箱验证码缺一不可。
+// Require both a valid invitation and the email verification code.
 func TestRegisterInviteCode(t *testing.T) {
 	cfg := config.Load()
 	cfg.AuthMode = "jwt"

@@ -25,7 +25,7 @@ export function parseRatio(ratio: string | undefined | null): number | null {
   return a > 0 && b > 0 ? a / b : null
 }
 
-/** 按比例计算画布上的初始显示尺寸（长边固定）。 */
+/** Preserve the aspect ratio and fix the long edge when placing an asset. */
 export function sizeForRatio(ratio: number, kind: 'image' | 'video' | 'text' = 'image'): { w: number; h: number } {
   if (kind === 'text') return { w: 420, h: 300 }
   const base = kind === 'video' ? VIDEO_BASE : IMAGE_BASE
@@ -75,8 +75,8 @@ export function boundsOf(rects: Rect[]): Rect | null {
 }
 
 /**
- * 为一组新元素找一块空位：有锚点时放在锚点右侧（被占则向下找），
- * 否则从 `origin`（一般是可视区中心）开始向右扫描。返回每个元素的坐标。
+ * Find room for a group of new elements. Search to the right of an anchor and then below it, or scan
+ * right from origin, usually the viewport center. Return a position for each item.
  */
 export function placeRow(
   elements: BoardElement[],
@@ -101,7 +101,7 @@ export function placeRow(
     const hit = obstacles.find((o) => overlaps(cand, o))
     if (!hit) break
     if (opts.anchor) {
-      // 锚点模式：沿同一行向右避让，走得太远再换到锚点下方一行
+      // Try the anchor row first and wrap below the anchor if it gets too wide.
       cand = { ...cand, x: hit.x + hit.w + GAP }
       if (cand.x - start.x > 4000) cand = { ...cand, x: start.x, y: Math.max(cand.y, opts.anchor.y + opts.anchor.h) + GAP }
     } else {
@@ -119,7 +119,7 @@ export function placeRow(
   return out
 }
 
-/** 放在锚点正下方，被 obstacles 里的元素占了就继续往下（设计视图里给隐藏的 AI 节点找位置） */
+/** Place hidden design-view AI nodes below the anchor and keep moving down to avoid obstacles. */
 export function placeBelow(obstacles: Rect[], size: { w: number; h: number }, anchor: Rect): { x: number; y: number } {
   let cand: Rect = { x: anchor.x, y: anchor.y + anchor.h + GAP * 2, ...size }
   for (let i = 0; i < 200; i++) {
@@ -130,7 +130,7 @@ export function placeBelow(obstacles: Rect[], size: { w: number; h: number }, an
   return { x: Math.round(cand.x), y: Math.round(cand.y) }
 }
 
-/** 把元素排成网格（多选「整理」）。 */
+/** Arrange selected elements in a grid. */
 export function gridLayout(items: Rect[], columns?: number): Array<{ x: number; y: number }> {
   if (items.length === 0) return []
   const b = boundsOf(items)!
@@ -150,7 +150,10 @@ export function gridLayout(items: Rect[], columns?: number): Array<{ x: number; 
   return out
 }
 
-/** 只用当前视图可见的内容恢复视口。优先展示近期作品，保持至少 40% 的可读缩放。 */
+/**
+ * Restore the viewport from visible content, prioritizing recent outputs with at least 40% zoom for
+ * readability.
+ */
 export function openingViewport(
   visible: BoardElement[], saved: { x: number; y: number; zoom: number } | null,
   width: number, height: number,

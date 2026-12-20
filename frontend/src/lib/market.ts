@@ -38,8 +38,8 @@ export const allMediaShortcuts = [
     to: '/apps/tools?tool=' + item.tool,
   })),
 ]
-// `single`（「图片编辑」）已在发现页由 EditorShelf 的 13 项功能卡片完整承载，
-// 不再在常规应用流中重复展示，仍保留 /apps/single、/apps/t/single、/apps/edit/* 路由与画布节点兼容。
+// EditorShelf already lists all 13 image editing tools under Discover.
+// Keep single out of the main feed while preserving /apps/single, /apps/t/single, /apps/edit/* and canvas node compatibility.
 export const discoverApps = catalog.filter(
   (app) => app.id !== 'single' && !mediaTools.some(({ recipe }) => recipe === app.id),
 )

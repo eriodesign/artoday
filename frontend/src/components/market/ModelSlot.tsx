@@ -12,8 +12,8 @@ import { cleanError } from '@/lib/brand'
 import { toast } from '@/lib/toast'
 
 /**
- * 应用表单的「模特参考」：可以上传照片，也可以从模特库选人。模特库的模特放进来的是一组视图（正面 + 角度），
- * 显示成一张模特卡、按一个人计数；上限 `max` 也是人数。值的顺序：模特库的人在前，上传的照片在后。
+ * Accept uploads and library talent. Count each person's front and angle views as a single card toward
+ * max. Place library entries before uploaded photos.
  */
 export function ModelSlot({ label, frontOnly, max, required, values, uploading, disabled, onAdd, onPick, onRemovePerson, onAddTalent }: {
   frontOnly?: boolean
@@ -25,7 +25,7 @@ export function ModelSlot({ label, frontOnly, max, required, values, uploading, 
   disabled?: boolean
   onAdd: (files: FileList | File[]) => void
   onPick: (values: FlowValue[]) => void
-  /** 按人移除：index 是 people(values) 里的位置 */
+  /** Remove a person by index in people(values). */
   onRemovePerson: (index: number) => void
   onAddTalent: (pack: FlowValue[]) => void
 }) {
@@ -99,8 +99,7 @@ export function ModelSlot({ label, frontOnly, max, required, values, uploading, 
 }
 
 /**
- * 改图类应用（搭配试穿、换姿势、换装）的人物照片也可以从模特库取：改图只有一张底图，
- * 所以取这位模特的一张视图——试穿优先全身，其余优先正面。
+ * Editing apps take one base image. Prefer a full-body view for try-on and a front view for other edits.
  */
 export function TalentPhotoButton({ prefer, disabled, onPick }: {
   prefer: TalentView[]

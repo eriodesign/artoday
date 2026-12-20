@@ -15,8 +15,8 @@ import (
 	xdraw "golang.org/x/image/draw"
 )
 
-// 电商排版的确定性像素处理（不调用引擎、不花额度）：
-// 拼接长图（详情页逐屏竖向拼成一张）、白底主图（按商品占比把抠图放到精确尺寸的纯色画布上）。
+// Deterministic local product layout operations cost no credits.
+// Stitch sections into a long product page or position a cutout on a solid background at the requested dimensions and coverage.
 
 // ParseHexColor parses #RGB / #RGBA / #RRGGBB / #RRGGBBAA (the # is optional);
 // "transparent" / "none" is fully clear. Anything else returns def.
@@ -70,8 +70,8 @@ const (
 	stitchMinSize   = 320
 	stitchMaxSize   = 2000
 	stitchMaxGap    = 80
-	stitchMaxLen    = 30000      // 长边上限（JPEG 最大 65535，浏览器和平台都吃不消太长的图）
-	stitchMaxPixels = 40_000_000 // 总像素上限，约 160MB 内存
+	stitchMaxLen    = 30000      // Limit the long edge for browsers and marketplaces. JPEG supports at most 65,535 pixels per side.
+	stitchMaxPixels = 40_000_000 // Cap the total pixel count at about 160 MB of memory.
 )
 
 // stitchLayout returns the common size and each tile's rectangle for images of
@@ -91,7 +91,7 @@ func stitchLayout(dims [][2]int, opt StitchOptions) (size int, rects []image.Rec
 		total := gap * (len(dims) - 1)
 		ls := make([]int, len(dims))
 		for i, d := range dims {
-			along, across := d[1], d[0] // 竖拼：沿拼接方向是高，横向是宽
+			along, across := d[1], d[0] // For a vertical stack, height follows the stacking axis and width spans it.
 			if opt.Horizontal {
 				along, across = d[0], d[1]
 			}

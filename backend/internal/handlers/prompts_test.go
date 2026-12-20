@@ -17,7 +17,7 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 提示词库接口：增删改查、搜索 / 标签、使用次数、只能动自己的、长度和数量限制。用本机数据库，结束时清掉测试数据。
+// Test prompt CRUD, filters, usage, ownership and limits. Clean up the local test database afterwards.
 func TestPromptLibraryEndpoints(t *testing.T) {
 	cfg := config.Load()
 	cfg.MigrationsDir = "../../database/migrations"
@@ -30,7 +30,7 @@ func TestPromptLibraryEndpoints(t *testing.T) {
 	if err := db.Migrate(context.Background(), sqlDB, cfg.MigrationsDir); err != nil {
 		t.Fatal(err)
 	}
-	// 用不会和真实用户撞上的大 id
+	// Use a high ID to avoid collisions with real users.
 	base := 970000000 + time.Now().UnixNano()%1000000*10
 	uid, other := base+1, base+2
 	defer func() {
@@ -63,7 +63,7 @@ func TestPromptLibraryEndpoints(t *testing.T) {
 		return resp.StatusCode, env.Message, env.Data
 	}
 	type item struct {
-		ID        string   `json:"id"` // 对外 id（9 位 base62）
+		ID        string   `json:"id"` // Nine-character base62 public ID.
 		Title     string   `json:"title"`
 		Content   string   `json:"content"`
 		Tags      []string `json:"tags"`
@@ -173,7 +173,7 @@ func TestPromptLibraryEndpoints(t *testing.T) {
 		}
 	})
 
-	// 新建：标签去重去空，标题省略时取内容第一行
+	// Creation drops empty and duplicate tags and uses the first line as the default title.
 	code, _, raw := call(uid, "POST", "/api/prompts", map[string]any{"title": "白底主图", "content": "Product on pure white background, 85% fill", "tags": []any{"主图", " 白底 ", "主图", ""}})
 	if code != 201 {
 		t.Fatalf("create: %d %s", code, raw)
@@ -193,7 +193,7 @@ func TestPromptLibraryEndpoints(t *testing.T) {
 		t.Fatalf("no tags must be an empty list: %d %+v", code, c)
 	}
 
-	// 列表：只看自己的，最近编辑的在前；搜索标题 / 内容 / 标签；按标签筛选
+	// List only owned prompts in reverse edit order. Check full-text and exact tag filters.
 	if got := list(uid, ""); len(got) != 3 || got[0].ID != c.ID {
 		t.Fatalf("list: %+v", got)
 	}
@@ -219,7 +219,7 @@ func TestPromptLibraryEndpoints(t *testing.T) {
 		t.Fatalf("other user sees %d prompts", len(got))
 	}
 
-	// 使用：次数 +1，返回提示词；sort=popular 按使用次数
+	// Using a prompt increments its count and returns the prompt. sort=popular orders by count.
 	for i := 0; i < 2; i++ {
 		code, _, raw = call(uid, "POST", fmt.Sprintf("/api/prompts/%s/use", a.ID), nil)
 	}
@@ -230,7 +230,7 @@ func TestPromptLibraryEndpoints(t *testing.T) {
 		t.Fatalf("popular first: %+v", got)
 	}
 
-	// 修改：只改给出的字段
+	// Update only the fields provided.
 	code, _, raw = call(uid, "PUT", fmt.Sprintf("/api/prompts/%s", a.ID), map[string]any{"tags": []any{"亚马逊"}})
 	if u := one(raw); code != 200 || u.Title != "白底主图" || u.Content != a.Content || strings.Join(u.Tags, ",") != "亚马逊" || u.UseCount != 2 {
 		t.Fatalf("update tags: %d %+v", code, u)
@@ -240,7 +240,7 @@ func TestPromptLibraryEndpoints(t *testing.T) {
 		t.Fatalf("update title/content: %d %+v", code, u)
 	}
 
-	// 别人的：改 / 用 / 删都是 404
+	// Editing, using or deleting another user's prompt returns 404.
 	for _, m := range []struct{ method, path string }{
 		{"PUT", fmt.Sprintf("/api/prompts/%s", a.ID)}, {"POST", fmt.Sprintf("/api/prompts/%s/use", a.ID)}, {"DELETE", fmt.Sprintf("/api/prompts/%s", a.ID)},
 	} {
@@ -249,7 +249,7 @@ func TestPromptLibraryEndpoints(t *testing.T) {
 		}
 	}
 
-	// 限制
+	// Limits.
 	cases := []struct {
 		body any
 		code int
@@ -268,11 +268,11 @@ func TestPromptLibraryEndpoints(t *testing.T) {
 			t.Errorf("%v: got %d %s %s, want %d %s", cs.body, code, msg, raw, cs.code, cs.msg)
 		}
 	}
-	// 刚好在上限内的可以保存
+	// Values at the upper bound must succeed.
 	if code, _, _ := call(uid, "POST", "/api/prompts", map[string]any{"title": strings.Repeat("标", 120), "content": strings.Repeat("字", 8000), "tags": []any{strings.Repeat("签", 20)}}); code != 201 {
 		t.Fatalf("limits are inclusive: %d", code)
 	}
-	// 每人最多 500 条
+	// Each user can save up to 500 prompts.
 	if _, err := sqlDB.Exec(`INSERT INTO ai_prompts (user_id, title, content) SELECT ?, 'bulk', 'bulk' FROM information_schema.columns LIMIT 496`, other); err != nil {
 		t.Fatal(err)
 	}
@@ -288,7 +288,7 @@ func TestPromptLibraryEndpoints(t *testing.T) {
 		t.Fatalf("limit: %d %s", code, msg)
 	}
 
-	// 删除
+	// Deletion.
 	if code, _, _ := call(uid, "DELETE", fmt.Sprintf("/api/prompts/%s", b.ID), nil); code != 200 {
 		t.Fatalf("delete: %d", code)
 	}

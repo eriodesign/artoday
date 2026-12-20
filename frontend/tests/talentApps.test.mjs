@@ -29,7 +29,7 @@ test('model zones get the identity pack; the wig try-on only the confirmed front
   assert.deepEqual(main.values.model.map((v) => v.view), ['front', '3q_left', 'full_body'])
   assert.ok(main.values.model.every((v) => v.group === 'talent:Tal3nt0Aa' && v.talent_id === 'Tal3nt0Aa'))
   assert.deepEqual(talentForm(apps.wig_tryon, amara).values.model.map((v) => v.view), ['front'])
-  // 真人模特只有原始照片：身份包用原始照片，假发试戴要确认过的正面，置灰
+  // Use original photos for a real person's identity pack when needed. Disable wig try-on until a front view is approved.
   assert.deepEqual(talentZoneValues('buyer_show', shen).model.map((v) => v.view), ['source_photo'])
   assert.equal(talentForm(apps.wig_tryon, shen), null)
   assert.equal(talentForm(apps['set-model-swap'], amara), null)
@@ -49,11 +49,11 @@ test('views placed from the library go to the model zone when an app opens from 
   const v = (id, view) => ({ kind: 'image', url: id + view, talent_id: id, group: 'talent:' + id, view })
   const product = { kind: 'image', url: 'jacket.jpg' }
   const selection = [v('a', 'front'), product, v('b', 'front'), v('a', '3q_left'), v('a', 'full_body'), v('a', 'smile'), v('c', 'front')]
-  // 产品主图：最多 2 位，每位最多 3 张，按出现顺序；商品图照旧
+  // Product hero images accept up to two people with three views each in input order. Keep product inputs unchanged.
   const main = splitTalentInputs('product_main', selection)
   assert.deepEqual(main.people.map((x) => x.url), ['afront', 'a3q_left', 'afull_body', 'bfront'])
   assert.deepEqual(main.rest, [product])
   assert.deepEqual(splitTalentInputs('buyer_show', selection).people.map((x) => x.talent_id), ['a', 'a', 'a'])
-  // 没有模特区的应用不动
+  // Leave apps without a talent slot unchanged.
   assert.deepEqual(splitTalentInputs('product_poster', selection), { people: [], rest: selection })
 })

@@ -15,8 +15,8 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 图像模型能力与提示词组织：Nano Banana 系列的 14 种画幅 / 14 张参考图 / 精准文字渲染，
-// 参考图角色（人物一致 / 商品还原 / 场景 / 风格），镜头光影与视频运镜预设。
+// Nano Banana supports 14 aspect ratios, up to 14 references and precise text rendering.
+// Build prompts from reference roles, lighting, camera and motion presets.
 
 var bananaAspects = []string{"1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9", "1:4", "4:1", "1:8", "8:1"}
 
@@ -111,7 +111,7 @@ func canvasLayoutPrompt(instruction, aspect, target string) string {
 }
 
 // refRolePreamble explains to the image model what each reference is for, using
-// the roles the user set on @-references (人物 / 商品 / 场景 / 风格).
+// the user-assigned person, product, scene or style roles of mentioned references.
 // offset is the number of images sent before these refs (edit: image 1 is the source).
 // Character refs of the same identity group (a talent's views) become one line that
 // names the views and adds the talent's identity description from the database.
@@ -134,7 +134,7 @@ func refRolePreamble(req *StreamRequest, refs []resolvedRef, offset int) string 
 			if g == nil {
 				g = &group{identity: ref.identity}
 				groups[ref.Group] = g
-				lines = append(lines, "\x00"+ref.Group) // 占位：保持在第一次出现的位置
+				lines = append(lines, "\x00"+ref.Group) // Keep a placeholder at the first occurrence.
 			}
 			g.nums = append(g.nums, n)
 			if v := viewLabel(ref.View); v != "" {
@@ -268,7 +268,7 @@ func identityLine(subject string, count int, views []string, identity string) st
 	return b.String()
 }
 
-// textStyles：画面文字的字体风格预设（text_style 参数）。空值 / 未知值 = 不指定，保持原来的提示词。
+// textStyles maps text_style to type presets. Leave the prompt intact for missing or unknown styles.
 var textStyles = map[string]string{
 	"modern_sans":   "clean, bold modern sans-serif (geometric grotesque / Chinese 黑体), crisp, highly legible e-commerce headline typography",
 	"luxury_serif":  "elegant light high-contrast serif (Didone style / Chinese 宋体) with generous letter-spacing, refined understated luxury",
@@ -304,7 +304,7 @@ func textRenderSuffix(text, style string) string {
 	return s
 }
 
-// textBlockSuffix renders a headline plus smaller supporting copy verbatim (详情页每一屏的文字).
+// textBlockSuffix preserves the headline and smaller supporting copy on each panel.
 func textBlockSuffix(headline, body, style string) string {
 	headline, body = strings.TrimSpace(headline), strings.TrimSpace(body)
 	if headline == "" || body == "" {
@@ -338,7 +338,7 @@ func textEdits(v any) []textEdit {
 	return out
 }
 
-// retextPrompt builds the "改文字 / 翻译文字" edit prompt.
+// retextPrompt builds an edit request for replacing or translating text.
 func retextPrompt(args map[string]any, instruction string) (string, error) {
 	edits := textEdits(args["text_edits"])
 	lang := strArg(args, "translate_to")
@@ -417,7 +417,7 @@ func preset(table map[string]string, v string) string {
 	return v
 }
 
-// cameraPrompt builds the "镜头光影" edit: re-shoot the same content with a new angle / light / focus / grade.
+// cameraPrompt changes the angle, light, focus or grading while keeping the subject.
 func cameraPrompt(args map[string]any, instruction string) string {
 	var parts []string
 	if p := preset(cameraAngles, strArg(args, "camera_angle")); p != "" {
@@ -494,7 +494,7 @@ var motionLevels = map[string]string{
 	"strong": "dynamic, energetic motion",
 }
 
-// videoMotionSuffix appends the 运镜 / 动作幅度 presets to a video prompt.
+// videoMotionSuffix adds camera movement and action intensity to a video prompt.
 func videoMotionSuffix(args map[string]any) string {
 	var parts []string
 	if p := preset(videoCameraMoves, strArg(args, "camera")); p != "" {
@@ -509,13 +509,13 @@ func videoMotionSuffix(args map[string]any) string {
 	return " " + strings.Join(parts, " ")
 }
 
-// editLines：没指定模型时，改图类操作（原图上局部修改）按目录里的 `edit` 角色依次选用，保真度最好的线路在前。
+// editLines uses the catalog's edit priority for local edits when no model is specified.
 func editLines(models []rustai.ModelInfo) []string {
 	return rustai.RoleCodes(models, "edit", "image")
 }
 
-// lineCooldown：线路报了可换线路的错（额度用完、上游故障）后 10 分钟内不再优先用它，
-// 免得每次改图都先打一次必然失败的请求再换线路。
+// lineCooldown lowers a route's priority for ten minutes after a retryable failure
+// so subsequent edits avoid known outages or exhausted quotas.
 var lineCooldown sync.Map // model code → time.Time
 
 const lineCooldownFor = 10 * time.Minute
@@ -525,7 +525,7 @@ const lineCooldownFor = 10 * time.Minute
 func (e *Engine) siblingLine(code string) string {
 	models := e.RustAI.CachedModels()
 	if len(models) == 0 {
-		// 目录还没加载（刚启动）时照样尝试旧目录的另一条线路
+		// Try the legacy alternative while the catalog loads at startup.
 		if alt := rustai.LegacySibling(code); alt != "" && !lineDown(alt) {
 			return alt
 		}
@@ -586,7 +586,7 @@ func aspectMismatch(img persistedImage, aspect string) bool {
 	return math.Abs(math.Log((float64(img.W)/float64(img.H))/(aw/ah))) > 0.08
 }
 
-// errRefDropped：引擎没有用上参考图（返回了无关的新图）
+// errRefDropped indicates that the result is unrelated to the supplied image.
 var errRefDropped = errors.New("图像引擎这次没有用上原图（返回的是无关的新图），已自动换线路重试仍不行，结果没有放到画布上；请稍后再试，或在模型里换一个")
 
 // generateEdit runs an edit (reference images present), persists the result and
@@ -607,7 +607,7 @@ func (e *Engine) generateFramedEdit(ctx context.Context, userID, projectID int64
 	var cost float64
 	tried := map[string]bool{}
 	var lastErr error = errRefDropped
-	// 最多尝试 3 次。应用收到图片后，只有明确零费用的结果才允许自动重试。
+	// Try at most three times. After receiving an image, retry automatically only when the charge is explicitly zero.
 	for attempt := 0; attempt < 3; attempt++ {
 		tried[req.Model] = true
 		res, err := e.RustAI.GenerateImage(ctx, apiKey, req, onProgress)
@@ -644,8 +644,8 @@ func (e *Engine) generateFramedEdit(ctx context.Context, userID, projectID int64
 			if len(imgs) == 0 {
 				return nil, model, cost, errors.New("图像编辑未返回结果")
 			}
-			// 参考图被丢的判定：Google 模型输出自带 C2PA 签名，用了参考图会记录 inputTo 原料，没有就是按文生图画的（最准）；
-			// 其它模型退回比例 / 结构相关性判断
+			// For Google outputs with C2PA provenance, check for inputTo ingredients as evidence of reference use.
+			// Otherwise compare aspect ratios and structural similarity.
 			if len(req.ReferenceImages) == 0 {
 				return imgs, model, cost, nil
 			}

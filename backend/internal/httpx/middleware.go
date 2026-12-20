@@ -111,12 +111,12 @@ func JwtAuth(cfg *config.Config) func(http.Handler) http.Handler {
 				next.ServeHTTP(w, r)
 				return
 			}
-			// 开放 API 的个人密钥（ck_…）只能调 /api/v1/*：这里不认用户，由 handlers.apiAuth 查库校验（CLAUDE.md §35 T3）
+			// Personal ck_ keys apply only to /api/v1/*. Leave authentication and the database lookup to handlers.apiAuth.
 			if strings.HasPrefix(path, "/api/v1/") && strings.HasPrefix(token, "ck_") {
 				next.ServeHTTP(w, r)
 				return
 			}
-			// MCP 助手专属长期令牌（atm_dev_… / atm_prod_…）只能调 /api/mcp/resolve：由 handlers.ResolveMCPAgent 校验环境与归属
+			// Long-lived MCP tokens (atm_dev_ and atm_prod_) only access /api/mcp/resolve. handlers.ResolveMCPAgent checks the environment and owner.
 			if path == "/api/mcp/resolve" && (strings.HasPrefix(token, "atm_dev_") || strings.HasPrefix(token, "atm_prod_")) {
 				next.ServeHTTP(w, r)
 				return

@@ -21,7 +21,7 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 仅显式指定的临时测试库允许运行迁移。工具一律走演示模式（apiKey 为空），不会产生付费调用。
+// Run migrations only on an explicitly configured disposable database. Use demo tools with an empty key.
 type testEnv struct {
 	t     *testing.T
 	db    *sql.DB
@@ -168,7 +168,7 @@ func TestServiceRunRerunAndReview(t *testing.T) {
 	if steps := env.svc.Steps(context.Background(), itemID); len(steps) != 7 {
 		t.Fatalf("expected 7 steps, got %d", len(steps))
 	}
-	// 从补画步骤重跑第 2 张，带参数覆盖：只新增 n4 / n6 两步
+	// Rerun item two from inpainting with overrides. Only n4 and n6 need new steps.
 	if err := env.svc.RerunItem(context.Background(), env.uid, id, 1, "n4", map[string]map[string]any{"n4": {"instruction": "Repaint ALL the green areas again: {1}"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -209,8 +209,8 @@ func TestServiceInterruptAndResume(t *testing.T) {
 	if kept == 0 {
 		t.Fatal("finished steps should be kept")
 	}
-	// 「重启」：新的根 context，1 小时内的运行自动继续，已完成的步骤不重跑
-	_, _ = env.db.Exec(`UPDATE ai_flow_runs SET status='running' WHERE id=?`, id) // 模拟进程被直接杀掉
+	// A fresh root context should resume runs under an hour old without repeating completed steps.
+	_, _ = env.db.Exec(`UPDATE ai_flow_runs SET status='running' WHERE id=?`, id) // Simulate an abrupt process exit.
 	env.slow = 0
 	env.svc.Start(context.Background())
 	if !env.svc.Wait(id, 20*time.Second) {
@@ -242,7 +242,7 @@ func TestServiceCancelAndBudget(t *testing.T) {
 
 	env.slow = 0
 	env.costs = 0.05
-	id2 := env.create(2, 0.12) // 每项两次改图 ≈ 0.1，第二项会超出上限
+	id2 := env.create(2, 0.12) // Two edits cost about 0.1 per item. The second item exceeds the cap.
 	env.svc.Wait(id2, 20*time.Second)
 	run, items := env.status(id2)
 	if run != "budget" || items["queued"] == 0 {

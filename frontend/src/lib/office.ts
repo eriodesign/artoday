@@ -3,14 +3,13 @@ import { textStyleOf } from '@/lib/layers'
 import type { BoardElement, FrameElement, ImageElement, TextElement, VideoElement } from '@/types/board'
 
 /**
- * 导出可编辑的 PPTX / Word（CLAUDE.md §27）：画布上的每个画板 = 一页（幻灯片 / Word 的一节）。
- * 设计文字导出成原生文字框（PPT 里能直接改字），图片按画板里的位置和裁切放好；画板底色作为页面背景。
- * 没有画板时，把选中的元素当成一页。
+ * Export one slide or Word section per artboard, preserving editable text, image placement and
+ * backgrounds as the format permits. Treat the selection as one page when no artboards exist.
  */
 
 type Page = { title: string; fill?: string; box: { x: number; y: number; w: number; h: number }; els: BoardElement[] }
 
-/** 要导出的页：选中的画板（没选就用全部画板），按从上到下、从左到右排序 */
+/** Export selected artboards or all if none are selected, ordered top to bottom and left to right. */
 export function pagesFor(selectedIds: string[], elements: BoardElement[]): Page[] {
   const frames = elements.filter((e): e is FrameElement => e.kind === 'frame' && !e.hidden)
   const picked = frames.filter((f) => selectedIds.includes(f.id))
@@ -18,7 +17,7 @@ export function pagesFor(selectedIds: string[], elements: BoardElement[]): Page[
   if (use.length) {
     return use.map((f) => ({ title: f.title, fill: f.fill, box: { x: f.x, y: f.y, w: f.w, h: f.h }, els: elementsInFrame(f, elements).filter((e) => !e.hidden) }))
   }
-  // 没有画板：选中的元素整体作为一页
+  // Treat selected elements as one page when there are no artboards.
   const els = elements.filter((e) => selectedIds.includes(e.id) && !e.hidden && (e.kind === 'image' || e.kind === 'video' || e.kind === 'text'))
   if (!els.length) return []
   const x = Math.min(...els.map((e) => e.x))
@@ -65,7 +64,7 @@ function mediaUrl(e: ImageElement | VideoElement) {
   return e.kind === 'image' ? e.url : e.posterUrl
 }
 
-/** PPTX：每个画板一页，16:9 以画板比例为准（第一页决定页面尺寸） */
+/** Create one slide per artboard. The first artboard determines the presentation size and aspect ratio. */
 export async function exportPptx(pages: Page[], name: string) {
   if (!pages.length) throw new Error('没有可导出的画板：先选中画板，或在画布上建一个画板')
   const { default: PptxGenJS } = await import('pptxgenjs')
@@ -92,12 +91,12 @@ export async function exportPptx(pages: Page[], name: string) {
         const url = mediaUrl(e)
         if (!url) continue
         const data = await toDataUrl(url)
-        // pptxgenjs 按 w / h 的比例算 cover 裁切：传图片自己的比例，框的尺寸放在 sizing 里（和画布 object-cover 一致）
+        // Pass the image's natural ratio to pptxgenjs and the target box in sizing to match object-cover cropping.
         const [nw, nh] = e.naturalW && e.naturalH ? [e.naturalW, e.naturalH] : await naturalSize(data).catch(() => [e.w, e.h])
         slide.addImage({ data, x, y, w, h: (w * nh) / nw, rotate: e.rotation || undefined, flipH: e.flipX || undefined, flipV: e.flipY || undefined, transparency: e.opacity != null ? Math.round((1 - e.opacity) * 100) : undefined, sizing: { type: 'cover', w, h } })
       } else if (e.kind === 'text') {
         const st = textStyleOf(e as TextElement)
-        // 画布像素 → 英寸 → 磅：字号随画板缩放
+        // Convert canvas pixels to inches and points so type scales with the artboard.
         const pt = Math.max(6, st.fontSize * s * 72)
         slide.addText((e as TextElement).text, {
           x, y, w, h,
@@ -121,7 +120,10 @@ export async function exportPptx(pages: Page[], name: string) {
   await pptx.writeFile({ fileName: `${name}.pptx` })
 }
 
-/** Word：每个画板一节（之间分页），文字按从上到下排列，字号大的作为标题；图片按比例插入正文宽度 */
+/**
+ * Start each Word section on a new page. Order text vertically, use large text as headings and scale
+ * images to the available width.
+ */
 export async function exportDocx(pages: Page[], name: string) {
   if (!pages.length) throw new Error('没有可导出的内容：先选中画板或文字、图片')
   const { Document, Packer, Paragraph, TextRun, ImageRun, HeadingLevel, AlignmentType, PageBreak } = await import('docx')
@@ -152,7 +154,7 @@ export async function exportDocx(pages: Page[], name: string) {
         const res = await fetch(url)
         if (!res.ok) continue
         const buf = await res.arrayBuffer()
-        // Word 里不裁切：按图片自己的比例插入整张图
+        // Keep the entire image at its natural aspect ratio in Word.
         const media = e as ImageElement | VideoElement
         const ratio = media.naturalW && media.naturalH ? media.naturalH / media.naturalW : e.h / e.w
         const w = Math.min(MAX_W, Math.round(e.w))

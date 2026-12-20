@@ -7,9 +7,9 @@ import (
 	"strings"
 )
 
-// 模型返回的 JSON 经常不干净：包在 ```json 代码块里、前后带说明文字（说明里也可能有花括号）、
-// 字符串里直接换行、对象末尾多逗号、用了中文引号。这里先取出第一个完整的 JSON 对象，
-// 解析失败再做最小修复，尽量不因为格式问题让整个工具失败。
+// Model responses can contain fenced JSON, prose with braces, unescaped line breaks,
+// trailing commas or typographic quotes. Extract the first complete JSON object
+// and attempt minimal repairs only if parsing fails.
 
 var errNoJSON = errors.New("视觉模型返回的不是有效 JSON")
 
@@ -37,7 +37,7 @@ func jsonCandidates(text string) []string {
 	for start := strings.IndexByte(s, '{'); start >= 0 && len(out) < 4; {
 		end := balancedEnd(s, start)
 		if end < 0 {
-			// 输出被截断：把剩下的部分当作一个候选，修复时补齐括号
+			// For truncated responses, keep the remaining candidate and repair its closing delimiters.
 			out = append(out, s[start:])
 			break
 		}

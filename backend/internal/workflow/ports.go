@@ -34,7 +34,7 @@ type ResolvedInputs struct {
 	Images   []string       `json:"images"`
 	Videos   []string       `json:"videos"`
 	Masks    []string       `json:"masks"`
-	AssetIDs []int64        `json:"-"` // 内部 id；对外见 ToMap（asset_ids 为对外 id）
+	AssetIDs []int64        `json:"-"` // Internal ID. ToMap exposes public IDs in asset_ids.
 	BrandKit map[string]any `json:"brand_kit,omitempty"`
 	Palette  []any          `json:"palette,omitempty"`
 	RawUp    []any          `json:"raw_up,omitempty"`

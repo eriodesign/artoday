@@ -38,7 +38,7 @@ func TestEcommerceToolsAllowedAndPriced(t *testing.T) {
 	}
 }
 
-// 服务端运行：详情页（演示模式）→ 按屏序拼成长图；同一张商品图做白底主图。不连数据库、不花钱。
+// Stitch the demo panels in order and produce a white-background shot from the same product offline.
 func TestRunItemDetailPageChainInDemoMode(t *testing.T) {
 	store := storage.New(t.TempDir(), 20<<20)
 	eng := &agent.Engine{Cfg: &config.Config{AIProvider: "mock"}, Storage: store, RustAI: rustai.NewClient("", "")}
@@ -85,7 +85,7 @@ func TestRunItemDetailPageChainInDemoMode(t *testing.T) {
 	if len(d.Outputs) != 3 || d.Text == "" || d.Result["language"] != "English" {
 		t.Fatalf("detail page step: outputs=%d text=%q lang=%v", len(d.Outputs), d.Text, d.Result["language"])
 	}
-	// amazon 默认英文；演示屏 3:4 = 768×1024，竖拼 3 屏 + 2 个 20px 间距
+	// Amazon defaults to English. Stack three 768×1024 demo panels with two 20 px gaps.
 	if len(res.Final) != 1 || res.Final[0].Width != 768 || res.Final[0].Height != 3*1024+2*20 {
 		t.Fatalf("stitched final: %+v", res.Final)
 	}

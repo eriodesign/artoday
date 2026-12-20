@@ -8,12 +8,15 @@ import { prefillRecolor } from './productColors'
 import type { Recipe } from '@/lib/recipes'
 
 /**
- * 模板表单：任何能在服务端跑的流程模板都自动生成一张表单——「填表 → 开始生成」，
- * 背后仍是同一个模板编译成的服务端流程（关页不中断、逐项审核、zip 下载、在画布中打开）。
- * 表单只露出影响结果的少数参数：要填的文本（提示词模板节点）、张数 / 屏数、比例、清晰度、语言、字体、模型等；其余保持模板默认。
+ * Build a form for each server-compatible recipe. Expose key inputs such as text, counts, ratio,
+ * resolution, language, typeface and model. Keep remaining defaults. Server runs survive closing the page
+ * and support review, ZIP download and canvas editing.
  */
 
-/** 插槽怎么接素材：batch = 每张单独跑一项（批量），multi = 一项里用多张（参考图），single = 一张 */
+/**
+ * A batch slot runs one item per image. A multi slot uses multiple references in one item. A single slot
+ * takes one image.
+ */
 export type SlotMode = 'batch' | 'multi' | 'single'
 
 export interface TemplateSlot {
@@ -28,27 +31,27 @@ export interface TemplateSlot {
 
 export interface TemplateField {
   ref: string
-  /** 节点名（表单分组标题） */
+  /** Node name used as a form section heading. */
   node: string
   spec: ParamSpec
-  /** 应用编辑器设成必填（文本类空着不让开始） */
+  /** The app editor marks this field as required. Empty required text prevents execution. */
   required?: boolean
 }
 
 export interface TemplateShape {
   slots: TemplateSlot[]
-  /** 要用户填的文本：不接输入的「提示词模板」节点（模板里的文本常量） */
+  /** Unconnected prompt template nodes provide text fields for the user. */
   texts: Array<{ ref: string; label: string; hint?: string; required?: boolean }>
   fields: TemplateField[]
-  /** 不能在服务端跑时的原因 */
+  /** Reason server execution is unavailable. */
   blocked: string | null
 }
 
-// 表单里露出的参数（其余保持模板设定）；缓存类参数（分析结果、规划）永远不露出
+// Expose selected parameters and keep template defaults for the rest. Always hide cached analysis and plans.
 const EXPOSE = new Set([
   'screens', 'count', 'shots', 'candidates', 'kind', 'platform', 'language', 'text_style', 'aspect_ratio', 'resolution',
   'format', 'style', 'with_images', 'duration', 'translate_to', 'camera', 'motion',
-  // 本地免费节点里影响成品规格的
+  // Local settings that affect the final output format.
   'width', 'height', 'fill', 'background', 'direction', 'gap',
 ])
 const TEXT_PORTS = new Set(['prompt_in', 'texts', 'source_text'])
@@ -59,10 +62,13 @@ function nodeName(recipe: Recipe, ref: string) {
   return n?.name || OP_BY_TOOL[n?.tool ?? '']?.title || ref
 }
 
-// 一次会产出多张的步骤：下游批量端口接它时要「逐张再跑一遍」，服务端流程还做不到（只会拿到第一张）
+// A downstream batch port needs to iterate over multiple upstream outputs. Server runs currently take only the first.
 const MULTI_OUTPUT = new Set(['detail_page', 'slice_image', 'storyboard', 'compose_document'])
 
-/** 有没有「上一步的多张产出 → 下一步逐张处理」：服务端流程不能对节点产出做 map，这类只能在画布里跑 */
+/**
+ * Detect per-output iteration between steps. These recipes require the canvas because server graphs
+ * cannot map over node outputs.
+ */
 function mapsOverOutputs(recipe: Recipe): boolean {
   const byRef = new Map(recipe.nodes.map((n) => [n.ref, n]))
   return recipe.nodes.some((n) => n.links.some((l) => {
@@ -99,7 +105,7 @@ export function templateShape(recipe: Recipe): TemplateShape {
       optional: cfg?.optional ?? /可选/.test(inp.label), max: mode === 'batch' ? MAX_ITEMS : mode === 'multi' ? 8 : 1, hint: cfg?.hint,
     }
   })
-  // 同一多图端口绑定多个不同用途的参考时，每个插槽只收一张，保持顺序。
+  // When multiple reference roles share one image port, accept one image per slot and retain order.
   for (const slot of slots) {
     if (slot.mode === 'multi' && recipe.nodes.some((n) => n.links.some((l) =>
       l.from === `in:${slot.key}` && n.links.some((other) => other.port === l.port && other.from !== l.from && other.from.startsWith('in:'))
@@ -119,7 +125,7 @@ export function templateShape(recipe: Recipe): TemplateShape {
     const cfg = recipe.form?.fields?.[`${c.ref}.${c.spec.key}`]
     if (!(cfg?.show ?? c.byDefault)) continue
     let spec: ParamSpec = { ...c.spec, label: cfg?.label?.trim() || c.spec.label, hint: cfg?.hint ?? c.spec.hint } as ParamSpec
-    // 可选项子集：只留编辑器里勾选的（一个都没勾 = 不限制）
+    // Keep only options selected by the editor. An empty selection leaves all options available.
     if (cfg?.options?.length && (spec.type === 'select' || spec.type === 'segment')) {
       const allowed = (spec.options as Array<{ value: string | number }>).filter((o) => cfg.options!.includes(String(o.value)))
       if (allowed.length) spec = { ...spec, options: allowed } as ParamSpec
@@ -129,12 +135,12 @@ export function templateShape(recipe: Recipe): TemplateShape {
   return { slots, texts, fields, blocked }
 }
 
-// 分析缓存、规划结果、改了会换掉整条链路语义的参数：编辑器里也不给露出
+// Hide cached analyses, saved plans and settings that change the meaning of the workflow even in the app editor.
 const NEVER_EXPOSE = new Set(['attribute_spec', 'keep_spec', 'reference_crop_url', 'plan', 'plan_key', 'raw', 'mode', 'check_only', 'analyze', 'confirm_plan'])
 
 /**
- * 表单能露出的全部参数（应用编辑器列出来让作者勾选），byDefault = 没配置时露不露出：
- * 规格类参数、模特、调用模型的节点里的模型 / 没接文本输入的画面文字 / 非「原样发送」的提示词。
+ * List controls the author can expose. byDefault selects the initial set, including format, talent,
+ * model, unconnected image text and prompts that allow rewriting.
  */
 export function formCandidates(recipe: Recipe): Array<{ ref: string; node: string; spec: ParamSpec; byDefault: boolean }> {
   const out: Array<{ ref: string; node: string; spec: ParamSpec; byDefault: boolean }> = []
@@ -145,14 +151,14 @@ export function formCandidates(recipe: Recipe): Array<{ ref: string; node: strin
       const port = spec.inputs.find((p) => p.key === l.port)
       return port && TEXT_PORTS.has(port.argKey)
     })
-    // 「原样发送」的节点是模板精心写好的专业提示词（多为英文）：表单里默认不露出提示词，只露出画面文字等
+    // Verbatim nodes have carefully authored prompts, often in English. Expose image text and keep those prompts hidden by default.
     const expert = !!n.args.raw
     const args = { ...spec.defaults, ...n.args }
     for (const p of spec.params) {
-      // 只对这一步当前方式有意义的参数（例如「换模特」的模特描述不出现在「去背景」步骤里）
+      // Show only controls relevant to the current mode. For example, background removal has no talent description.
       if (NEVER_EXPOSE.has(p.key) || (p.when && !p.when(args))) continue
       const byDefault = EXPOSE.has(p.key) || p.type === 'talent'
-        // 调用模型的节点：模型、没有接文本输入时的画面文字，以及非「原样发送」节点的提示词
+        // Model nodes expose model choice, image text when unconnected and editable prompts when the node allows rewriting.
         || (!spec.free && (p.type === 'model' || (p.type === 'text' && !fedText) || (p.type === 'prompt' && !fedText && !expert)))
       out.push({ ref: n.ref, node: nodeName(recipe, n.ref), spec: p, byDefault })
     }
@@ -160,7 +166,7 @@ export function formCandidates(recipe: Recipe): Array<{ ref: string; node: strin
   return out
 }
 
-/** 当前参数（模板默认 + 节点设定 + 表单改动） */
+/** Combine template defaults, node settings and form overrides. */
 export function nodeArgs(recipe: Recipe, ref: string, overrides: Record<string, Record<string, any>>) {
   const n = recipe.nodes.find((x) => x.ref === ref)
   if (!n) return {}
@@ -168,8 +174,8 @@ export function nodeArgs(recipe: Recipe, ref: string, overrides: Record<string, 
 }
 
 /**
- * 成品 = 没被别的步骤用掉的节点（模板的终点），按模板顺序；主图套图这类并列的几张都算。
- * 服务端 `outputs.final` 支持逗号分隔多个节点，结果按顺序拼在一起。
+ * Treat all unconsumed nodes as final outputs in template order. The server accepts multiple
+ * comma-separated node refs in outputs.final and concatenates results in that order.
  */
 export function finalRefs(recipe: Recipe): string[] {
   const used = new Set(recipe.nodes.flatMap((n) => n.links.filter((l) => l.from.startsWith('op:')).map((l) => l.from.slice(3))))
@@ -196,7 +202,9 @@ export function compileTemplateApp(
 
 export const templateAppId = (recipeId: string) => `tpl:${recipeId}`
 
-/** 首页「智能开始」识别到的规格（`lib/intent.ts parseParams` 的子集，避免循环依赖） */
+/**
+ * Use a subset of parseParams from lib/intent.ts for home page settings to avoid a circular dependency.
+ */
 export interface PrefillParams {
   count?: number
   aspect?: string
@@ -255,9 +263,9 @@ function optionValues(spec: ParamSpec): string[] | null {
 }
 
 /**
- * 把首页带来的素材、文字和规格填进模板表单（界面打磨 · 智能开始）：
- * 图片按顺序放进图片插槽（只有一个插槽就全放进去）；有实质内容的文字填进第一个要填的文本（卖点 / 简介…）；
- * 张数 / 屏数 / 页数、比例、平台、语言、清晰度、时长只在选项合法时才填。模特填进「模特」参数。
+ * Prefill the template from home. Distribute photos in order or put them all in a single slot. Use the
+ * first text field for meaningful content. Apply valid format, destination, language, resolution and
+ * duration choices and fill the talent parameter.
  */
 export function prefillTemplate(
   recipe: Recipe,
@@ -291,8 +299,8 @@ export function prefillTemplate(
   })
   const overrides: Record<string, Record<string, any>> = {}
   const set = (ref: string, key: string, v: any) => { overrides[ref] = { ...overrides[ref], [key]: v } }
-  // 「…卖点：A、B、C」这类写法只取冒号后面的内容，可以填进任何要填的文本；
-  // 没写冒号时整句只填给「规划类」步骤（详情页、图文策划、分镜、写文案）当简介——画面文字这类会逐字画到图上的不填
+  // For labeled selling points, use only the value after the colon in any text field.
+  // Send unlabeled sentences only to planning steps as briefs. Keep them out of fields that render literal text.
   const t0 = shape.texts[0]
   const labeled = /(?:卖点|简介|商品信息|产品信息|文案|活动信息|参数)\s*[:：]\s*([\s\S]{4,})$/.exec(text)?.[1]?.trim()
   const PLANNERS = new Set(['detail_page', 'compose_document', 'storyboard', 'generate_text'])

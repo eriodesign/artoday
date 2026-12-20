@@ -12,9 +12,9 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 素材库（CLAUDE.md §35 N1）：账号级的素材，跨项目、跨应用复用。
-// 默认只列实拍（上传 / 导入）；生成的图很多是中间结果（绿幕、遮罩），只有「收藏」的才算成品进库，
-// 「全部生成」页签给要翻找的人。移除只是从素材库隐藏（hidden），不删文件：画布和运行里可能还在用。
+// The account library shares assets across projects and apps.
+// Show uploads, imports and favorited outputs by default. Other generated images may be intermediate masks or backdrops.
+// Keep an all-results tab. Hiding a library entry must retain files used in canvases or runs.
 
 const libraryCols = `id, type, source, filename, original_filename, group_name, library_tags, favorite, width, height, duration, url, created_at, mime_type, file_size, metadata_json`
 
@@ -98,7 +98,7 @@ func (a *App) ListLibrary(w http.ResponseWriter, r *http.Request) {
 		where = append(where, "source = 'ai_generated'")
 	case "all":
 		where = append(where, "(source <> 'ai_generated' OR favorite = 1)")
-	default: // photos：上传和导入的实拍
+	default: // photos includes uploaded and imported originals.
 		where = append(where, "source IN ('upload','external')")
 	}
 	switch t := q.Get("type"); t {
@@ -159,7 +159,7 @@ func (a *App) ListLibrary(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, map[string]any{"items": list, "next_before_id": next})
 }
 
-// ListAssetGroups: GET /api/assets/groups —— 商品分组和每组的素材数（实拍 + 收藏）
+// ListAssetGroups returns product groups with counts of photos and favorites.
 func (a *App) ListAssetGroups(w http.ResponseWriter, r *http.Request) {
 	uid := httpx.UserID(r)
 	rows, err := a.DB.QueryContext(r.Context(), `SELECT COALESCE(group_name, ''), COUNT(*) FROM ai_assets
@@ -293,7 +293,7 @@ func (a *App) UpdateLibraryAsset(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, m)
 }
 
-// FavoriteAssetByURL: POST /api/assets/favorite {url, favorite, group?} —— 结果页 / 画布上的成品只知道链接，按链接找到自己的素材再收藏
+// FavoriteAssetByURL resolves an owned asset from its result or canvas URL and updates its favorite status.
 func (a *App) FavoriteAssetByURL(w http.ResponseWriter, r *http.Request) {
 	uid := httpx.UserID(r)
 	var body struct {

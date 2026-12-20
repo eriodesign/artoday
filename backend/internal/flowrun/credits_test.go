@@ -12,7 +12,7 @@ import (
 	"creator-backend/internal/billing"
 )
 
-// 积分：整次运行预留 → 每步按实际结算 → 结束退回剩下的。工具仍走演示模式（apiKey 为空），花费由 env.costs 模拟。
+// Simulate per-step costs with env.costs and demo tools to check reservation, settlement and final refund.
 func creditsEnv(t *testing.T, balance float64) (*testEnv, *billing.Service) {
 	t.Helper()
 	env := newEnv(t)
@@ -22,7 +22,7 @@ func creditsEnv(t *testing.T, balance float64) (*testEnv, *billing.Service) {
 		t.Fatal(err)
 	}
 	uid, _ := r.LastInsertId()
-	env.uid = uid // newEnv 的清理和工具回调都按 env.uid 取值
+	env.uid = uid // Both newEnv cleanup and the tool callbacks read env.uid.
 	db := env.db
 	t.Cleanup(func() {
 		for _, q := range []string{
@@ -34,7 +34,7 @@ func creditsEnv(t *testing.T, balance float64) (*testEnv, *billing.Service) {
 	})
 	bill := billing.New(env.db)
 	env.svc.Credits = bill
-	env.eng.Credits = bill // 运行里的工具调用不能再按次预留
+	env.eng.Credits = bill // Tool calls within a run must share its hold.
 	return env, bill
 }
 
@@ -91,7 +91,7 @@ func TestFlowRunReservesSettlesPerStepAndReleases(t *testing.T) {
 		t.Fatalf("tool holds %d, reserves %d, refunds %d, settles %d (paid steps %d)", toolHolds, reserves, refunds, settles, paidSteps)
 	}
 
-	// 从补画重跑第 2 张：只为要重跑的步骤预留，结束再退回
+	// Restart the second image at inpainting. Reserve only repeated steps and refund the remainder.
 	if err := env.svc.RerunItem(ctx, env.uid, id, 1, "n4", nil); err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestFlowRunEnforceAndCancelRelease(t *testing.T) {
 		t.Fatal("a refused run must not be created")
 	}
 
-	// 有额度：建运行就预留；取消后剩下的全部退回
+	// With sufficient credit, reserve at creation and release all unused credits on cancellation.
 	if _, err := bill.Grant(ctx, env.uid, 50, "测试"); err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestFlowRunEnforceAndCancelRelease(t *testing.T) {
 	if rows[0].Kind != "refund" || rows[0].Label != "t · 取消退回" || rows[0].Credits != perItem {
 		t.Fatalf("cancel refund %+v", rows[0])
 	}
-	// 继续：按剩下的项重新预留
+	// On resume, reserve only the remaining items.
 	env.slow = 0
 	if err := env.svc.Resume(ctx, env.uid, id, 0); err != nil {
 		t.Fatal(err)

@@ -1,30 +1,33 @@
-/*
- * 画布内部（设计稿 Artoday · Design Workspace 04 / 05 / 06）里 Tailwind 写不了的 React Flow 覆盖。
- * 颜色一律用 global.css 的令牌；这里只放画布专用的结构规则。
- */
+/* Canvas-specific React Flow layout overrides beyond Tailwind. Use color tokens from global.css. */
 
-/* 画布底色交给 <Background bgColor>（画板色 + 17px 圆点），容器本身也是画板色，避免缩放时露出页面色 */
+/*
+ * Match the container to the board color beneath the 17 px dotted Background to avoid exposing page color
+ * during zoom.
+ */
 .studio-board,
 .studio-board .react-flow { background: rgb(var(--c-board)) !important; }
 
-/* 自定义节点没有默认外观；选中 / 拖动时不要 React Flow 的蓝色描边 */
+/* Reset the default React Flow outline when selecting or dragging custom nodes. */
 .studio-board .react-flow__node { border-radius: 0; box-shadow: none; }
 .studio-board .react-flow__node.selected,
 .studio-board .react-flow__node:focus,
 .studio-board .react-flow__node:focus-visible { outline: none; }
 
-/* 节点卡片的端口落点区：平时不挡卡片上的点击，拖线时才接收指针（落点判断用 elementFromPoint） */
+/*
+ * Activate port hit areas only during connection drags so normal clicks reach the card. Use
+ * elementFromPoint for hit testing.
+ */
 .studio-board [data-port-row] { pointer-events: none; }
 .studio-board [data-port-row] .react-flow__handle { pointer-events: auto; }
 .studio-board.is-connecting [data-port-row] { pointer-events: auto; }
 .studio-board.is-connecting .port-label { opacity: 1; }
 .studio-board .port-row.port-row-hot .port-label { opacity: 1; color: rgb(var(--c-mark)); border-color: rgb(var(--c-mark)); }
 
-/* 端口圆点在节点上不放大位移（global.css 的 hover scale 是给旧工作流的） */
+/* Keep ports stationary on hover. The global scaling rule applies to the legacy editor. */
 .studio-board .board-handle:hover { transform: translate(-50%, -50%) scale(1.25); }
 .studio-board .react-flow__handle-right.board-handle:hover { transform: translate(50%, -50%) scale(1.25); }
 
-/* 直角折线的连线（smoothstep）：线帽圆润 */
+/* Round the caps on orthogonal smoothstep connections. */
 .studio-board .react-flow__edge-path { stroke-linecap: round; fill: none; }
 
 .studio-board .react-flow__edge.board-wire { cursor: pointer; }
@@ -33,7 +36,7 @@
   stroke: rgb(var(--c-mark)); stroke-opacity: 1; stroke-width: 3;
 }
 
-/* 概览（设计稿 .minimap）：右下，缩放条上方 */
+/* Position the minimap at the lower right above zoom controls. */
 .studio-board .react-flow__minimap.studio-minimap {
   margin: 0;
   right: 16px;
@@ -43,13 +46,13 @@
   background: rgb(var(--c-editor-surface)) !important;
 }
 
-/* 框选 */
+/* Box selection. */
 .studio-board .react-flow__selection { border-radius: 3px; }
 
-/* 节点拖拽中的连线预览 */
+/* Connection preview while dragging a node. */
 .studio-board .react-flow__connectionline { z-index: 20; }
 
-/* 文本线（赭色虚线）优先于「节点 → 节点」的加粗实线：提示词模板等文本节点串下去仍是文本线 */
+/* Keep ochre dashed text connections even between nodes, including chained prompt templates. */
 
 /* Port colors are backed up by text labels and different line patterns. */
 .canvas-workspace { container-type: size; }
@@ -66,7 +69,7 @@
   --wire-color: light-dark(#408ffc, #86bdff);
 }
 [data-port-kind="mask"], [data-layer-kind="mask"], .studio-board .edge-mask {
-  /* Masks are grayscale images: graphite, never purple (CLAUDE.md 配色). */
+  /* Use graphite for grayscale masks. */
   --port-color: light-dark(#55606c, #c3ccd6);
   --wire-color: light-dark(#7d8895, #c3ccd6);
 }

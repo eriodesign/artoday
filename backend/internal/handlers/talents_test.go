@@ -79,7 +79,7 @@ func TestTalentConsentAndPrivateFiles(t *testing.T) {
 		return resp.StatusCode, env.Data
 	}
 
-	// 真人模特没有授权 → 拒绝；授权不含第三方 AI 处理同意 → 拒绝
+	// Reject missing consent and consent that excludes third-party AI processing.
 	if code, _ := call("POST", "/api/talents", map[string]any{"name": "Ava", "source": "real"}); code != 422 {
 		t.Fatalf("real talent without consent: %d", code)
 	}
@@ -104,7 +104,7 @@ func TestTalentConsentAndPrivateFiles(t *testing.T) {
 		t.Fatalf("talent id must be a public id: %v", tal["id"])
 	}
 
-	// 上传照片 → 私有目录（对外 id 目录）+ 签名链接
+	// Store uploads in the private directory named by public ID and return signed URLs.
 	img := image.NewRGBA(image.Rect(0, 0, 30, 40))
 	for i := range img.Pix {
 		img.Pix[i] = 200
@@ -158,7 +158,7 @@ func TestTalentConsentAndPrivateFiles(t *testing.T) {
 	if c := get("/storage/private/talents/" + tidHash + "/"); c == 200 {
 		t.Fatalf("directory listing must not work")
 	}
-	// 早期文件在数字目录下：照样能签名、访问，归属校验也认
+	// Legacy numeric directories still support signing, access and ownership checks.
 	legacy, err := store.SaveBytes(jb.Bytes(), "jpg", "image/jpeg", "old.jpg", storage.LegacyTalentDir(tid))
 	if err != nil || !strings.HasPrefix(legacy.URL, fmt.Sprintf("/storage/private/talents/%d/", tid)) {
 		t.Fatalf("legacy file: %v %v", err, legacy)
@@ -175,7 +175,7 @@ func TestTalentConsentAndPrivateFiles(t *testing.T) {
 			t.Fatalf("sign should cover both directory layouts of my talent only: %v", urls)
 		}
 	}
-	// 接口里不出现自增 id
+	// Do not expose auto-increment IDs in responses.
 	if _, m := call("GET", "/api/talents/"+tidHash, nil); m["id"] != tidHash {
 		t.Fatalf("get by public id: %v", m["id"])
 	} else if b, _ := json.Marshal(m); strings.Contains(string(b), fmt.Sprintf(`"id":%d`, tid)) || strings.Contains(string(b), fmt.Sprintf("talents/%d/", tid)) {
@@ -185,12 +185,12 @@ func TestTalentConsentAndPrivateFiles(t *testing.T) {
 		t.Fatalf("legacy numeric path id should still work: %d %v", code, m["id"])
 	}
 
-	// 改身份描述 → spec_version +1
+	// Editing the identity description increments spec_version.
 	if _, m := call("PUT", "/api/talents/"+tidHash, map[string]any{"identity_spec": "oval face, freckles"}); m["spec_version"].(float64) != 2 {
 		t.Fatalf("spec_version should bump: %v", m["spec_version"])
 	}
 
-	// 授权到期 → 扫描停用 → 链接 410、生成被拦
+	// After expiry, the scan disables access, links return 410 and generation is blocked.
 	_, _ = sqlDB.Exec(`UPDATE ai_talents SET consent_expires_at=NOW() - INTERVAL 1 MINUTE WHERE id=?`, tid)
 	ctx, cancel := context.WithCancel(context.Background())
 	go app.SweepTalentConsent(ctx)
@@ -217,7 +217,7 @@ func TestTalentConsentAndPrivateFiles(t *testing.T) {
 	if code, _ := call("PUT", "/api/talents/"+tidHash, map[string]any{"status": "active"}); code != 422 {
 		t.Fatalf("re-activating without new consent should fail: %d", code)
 	}
-	// 续签授权 → 恢复
+	// Renewed consent restores access.
 	if _, m := call("PUT", "/api/talents/"+tidHash, map[string]any{"consent": simple}); m["status"] != "active" || m["consent_expires_at"] != nil || get(up.Data.URL) != 200 {
 		t.Fatalf("renewed consent should re-enable: %v", m["status"])
 	}
@@ -234,7 +234,7 @@ func TestTalentConsentAndPrivateFiles(t *testing.T) {
 	}
 }
 
-// 演示模式下走完模特库生成：AI 模特 → 4 张正面候选（自动写入身份描述）→ 设为正面基准 → 生成 2 个视图（带身份质检）→ 360° 转身视频
+// Exercise demo talent creation, four front views with identity notes, selection of an anchor, two identity-checked views and a 360-degree turn.
 func TestTalentGenerationFlowDemoMode(t *testing.T) {
 	cfg := config.Load()
 	cfg.MigrationsDir = "../../database/migrations"

@@ -8,9 +8,9 @@ import (
 	"strings"
 )
 
-// qa_check：一次视觉调用给生成结果打分——身份一致（对模特参考）/ 商品保真（对原图：发色、长度、卷度、分缝、发量）/ 真实感。
-// 背面、看不到脸的照片身份分返回 null（不算失败）。mode=set 时比较整组：是不是同一个人、同一身衣服。
-// 视觉模型打分是主观判断，像素锁定的客观指标（对齐度）由合成节点给出，二者一起看。
+// qa_check evaluates identity, product fidelity (color, length, curls, part and volume) and realism in one vision call.
+// Return a null identity score for hidden faces. Set mode compares identity and clothing across images.
+// Consider the subjective vision score alongside the compositor's measured alignment.
 
 func scoreOf(v any) (float64, bool) {
 	f, ok := v.(float64)

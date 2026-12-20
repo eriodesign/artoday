@@ -105,7 +105,7 @@ function initial({ id, feature, pending, inputs, close }: Props) {
       Object.assign(assets, wigInputs(values))
       if (assets.aux.length) f.wardrobe = 'reference'
     } else if (spec.assets.length) {
-      // 模特库的视图进「模特参考」，不当成商品图
+      // Send library talent views to the person slot and keep them separate from product photos.
       const { people, rest } = splitTalentInputs(id, values)
       if (people.length) assets.model = people
       assets.primary = rest.slice(0, slots(spec, f)[0].max)
@@ -319,7 +319,7 @@ function FormEditor(props: Props & { output: string | null; query: ReturnType<ty
   const [setup] = useState(() => {
     const prefilled = !reuse && !!currentPrefill(id, !!close)
     const transfer = props.handoff.current?.key === props.feature ? props.handoff.current : null
-    // 主动切换编辑子模式（transfer）时，绝不被目标子模式的旧 sessionStorage 草稿吞噬新上传素材
+    // When switching to transfer mode explicitly, preserve new uploads over stale sessionStorage drafts.
     const draft = !((wig || spec.renderer === 'lookbook') && (reuse?.frameNumber || reuse?.lookNumber || reuse?.proof)) && !params.has('work') && !prefilled && !transfer && readMarketDraft(session, spec)
     let start = reuse || initial(props)
     if (run && !draft && !reuse && !prefilled && !pending && !transfer && run.meta?.input?.assetRoles) {
@@ -628,7 +628,7 @@ function FormEditor(props: Props & { output: string | null; query: ReturnType<ty
       setError('')
       if (!output && page !== 'history' && !lookbook) show('inputs')
     }
-    // The model zone counts people: a 模特库 talent is several views of one person.
+    // Count one person for all views in a library identity pack.
     const room = modelZone(key) ? max - people(values).length : max - values.length
     const addFiles = (files: FileList | File[]) => {
       const list = Array.from(files)
@@ -689,7 +689,7 @@ function FormEditor(props: Props & { output: string | null; query: ReturnType<ty
           if (!output && page !== 'history' && !lookbook) show('inputs')
         }} /></div>
     }
-    // Try-on, pose and clothing swaps edit a photo of a person: it may come from 模特库.
+    // Try-on, pose and clothing edits can use a photo from the talent library.
     const personPhoto = editor && key === 'primary' && (outfitPreset(spec, f) || posePreset(spec, f) || editAction(f) === 'replace_clothing')
     return <div key={key} data-field={key} className="mk-slot"><SlotBlock slot={{ key, label, max, optional: !required, mode: max > 1 ? 'multi' : 'single', kind: 'image' }}
       values={values} uploading={busy === '上传' + label} onPick={add}

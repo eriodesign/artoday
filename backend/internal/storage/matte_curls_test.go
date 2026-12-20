@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// 卷发 / 编发的缝隙被头发围住、不和边缘相连：抠完后不应该留下明显的绿色（真实引擎输出的一块）。
+// An enclosed gap in curls or braids must have no visible green after extraction. This fixture comes from actual model output.
 func TestKeyBackdropEnclosedCurls(t *testing.T) {
 	f, err := os.Open("testdata/curls_greenscreen.png")
 	if errors.Is(err, os.ErrNotExist) {
@@ -113,7 +113,7 @@ func TestKeyBackdropEnclosedRings(t *testing.T) {
 	}
 }
 
-// 主体上的绿色图案（没有接近纯幕布色的像素）不能被当成空隙抠掉
+// Preserve green patterns on the subject when no pixels are near the pure screen color.
 func TestKeyBackdropKeepsGreenSubject(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 60, 60))
 	for y := 0; y < 60; y++ {
@@ -121,7 +121,7 @@ func TestKeyBackdropKeepsGreenSubject(t *testing.T) {
 			img.Pix[img.PixOffset(x, y)+0], img.Pix[img.PixOffset(x, y)+1], img.Pix[img.PixOffset(x, y)+2], img.Pix[img.PixOffset(x, y)+3] = 0, 255, 0, 255
 		}
 	}
-	// 一件灰色衣服，中间一块薄荷绿（和幕布色相距很远）
+	// A gray garment with a mint-green patch far from the screen color.
 	for y := 10; y < 50; y++ {
 		for x := 10; x < 50; x++ {
 			o := img.PixOffset(x, y)

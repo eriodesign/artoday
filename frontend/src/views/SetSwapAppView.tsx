@@ -56,7 +56,10 @@ import { defaultPreset, useBrandStore } from '@/stores/brand'
 
 const MAX_PHOTOS = 12
 
-/** 组图换模特（设计稿「路由补充 08」）：一组实拍商品图 → 模特库里的同一位模特，逐张服务端运行 + 质检 */
+/**
+ * Replace the person across a set of product photos with one library identity. Run and check each image
+ * on the server.
+ */
 export default function SetSwapAppView() {
   return <RestoreRun app="set-model-swap">{run => {
     const photos = run && taskInputs(run).photo
@@ -102,7 +105,7 @@ function SwapForm({ saved, initialPhotos }: { saved?: SetSwapForm; initialPhotos
   const set = <K extends keyof SetSwapForm>(k: K, v: SetSwapForm[K]) => setForm((f) => ({ ...f, [k]: v }))
 
   useEffect(() => {
-    // 品牌预设里的常用模特（预设还没加载时等加载完再填）
+    // Wait for the brand preset to load before prefilling its preferred person.
     if (!saved && !params.get('talent') && !useBrandStore.getState().loaded) {
       void useBrandStore
         .getState()
@@ -115,7 +118,7 @@ function SwapForm({ saved, initialPhotos }: { saved?: SetSwapForm; initialPhotos
     listFlowRuns({ app_id: 'set-model-swap', limit: 6 })
       .then(setRuns)
       .catch(() => {})
-    // 首页「智能开始」/ 示例带过来的实拍图和模特
+    // Photos and talent passed from the home composer or a sample.
     const pf = useStudioUi.getState().pendingForm
     if (!saved && pf?.recipeId === 'set-model-swap') {
       useStudioUi.getState().setPendingForm(null)
@@ -184,7 +187,7 @@ function SwapForm({ saved, initialPhotos }: { saved?: SetSwapForm; initialPhotos
       setUploading(n => n - batch.length)
     }
   }
-  // 拖动格子调整顺序（顺序就是输出顺序）
+  // Dragging cells changes output order.
   const moveTo = (from: number, to: number) =>
     setPhotos((list) => {
       if (from === to) return list
@@ -212,7 +215,7 @@ function SwapForm({ saved, initialPhotos }: { saved?: SetSwapForm; initialPhotos
     }
   }
 
-  // 每张图的流程（设计稿 .draw-list）
+  // Workflow for each image.
   const steps = wig ? ['正面基准', '假发试戴', '质检'].map(tr) : [
     '模特身份包',
     form.lock === 'outfit' ? '只留服装' : form.lock === 'hair' ? '只留头发' : '只留商品',

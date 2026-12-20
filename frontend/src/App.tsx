@@ -19,7 +19,7 @@ import { useBrandStore } from '@/stores/brand'
 import { useSkillsStore } from '@/stores/skills'
 import { readImportPayload } from '@/lib/bookmarklet'
 
-// 收藏夹导入：没登录时会跳到登录页、丢掉 # 里的数据，先存一份（readImportPayload 会存进 sessionStorage）
+// Save the bookmarklet payload in sessionStorage via readImportPayload before a login redirect can drop the hash.
 if (location.pathname === '/import' && location.hash.length > 1) readImportPayload()
 
 // Failed imports are cached by React.lazy. Reload the entry point for fresh asset URLs.
@@ -117,15 +117,15 @@ export default function App() {
       window.removeEventListener('online', retry)
     }
   }, [checkFailed, checking, loadMe])
-  // 任务中心：登录后在后台跟踪运行，跑完提示（CLAUDE.md §35 N3）
+  // Track runs in the background after login and notify users when they finish.
   useEffect(() => {
     if (creator && user && selected && !loaded) void loadWorkspaces(user.id).catch(() => {})
   }, [creator, user?.id, selected, loaded])
   useEffect(() => (creator && (!selected || loaded) ? useTasksStore.getState().start() : undefined),
     [token, creator, selected, loaded, workspace.collaboration])
-  // 品牌预设：画布新建节点、套用应用时也要用（CLAUDE.md §35 N4）
+  // Brand presets also apply when creating canvas nodes or using apps.
   useEffect(() => { if (creator) void useBrandStore.getState().load() }, [token,creator])
-  // Skill 技能库：预加载平台与个人 Skill，画布 /指令与选择器零等待
+  // Preload system and personal skills for instant canvas slash commands and selection.
   useEffect(() => { if (creator) void useSkillsStore.getState().load(true, true) }, [token,creator])
 
   if (token && !ready && checkFailed) return (
@@ -152,7 +152,7 @@ export default function App() {
           <Route path="/bm/*" element={<RequireAuth><Missing forbidden /></RequireAuth>} />
           <Route path="/login" element={<LoginView />} />
           <Route path="/register" element={<RegisterView />} />
-          {/* 首页对访客开放：能写需求、附图，按开始才进入登录（设计稿 01–03） */}
+          {/* Visitors can describe a task and attach images before signing in to start. */}
           <Route path="/" element={<HomeRoute />} />
           <Route path="/join" element={<EnterpriseInvite />} />
           <Route path="/enterprise" element={<RequireAuth>{user?.enterprise_role === 'manager' ? <AppShell><Enterprise /></AppShell> : <Missing forbidden />}</RequireAuth>} />
@@ -189,7 +189,7 @@ export default function App() {
           <Route path="/apps/t/:recipeId" element={<RequireAuth><AppShell><TemplateAppView /></AppShell></RequireAuth>} />
           <Route path="/apps/single" element={<RequireAuth><AppShell><TemplateAppView /></AppShell></RequireAuth>} />
           <Route path="/apps/edit/:feature" element={<RequireAuth><AppShell><TemplateAppView /></AppShell></RequireAuth>} />
-          {/* 设计画布 / 节点工作流是同一个页面的两个视图（设计稿 17 页面覆盖索引）：同一条路由，切换视图不会重新挂载画布 */}
+          {/* The design canvas and node workflow share a route so switching views keeps the canvas mounted. */}
           <Route
             path="/projects/:projectId/:view?"
             element={
@@ -198,7 +198,7 @@ export default function App() {
               </RequireAuth>
             }
           />
-          {/* 旧的独立工作流编辑器（旧项目数据、项目应用模式的配置在这里） */}
+          {/* Legacy standalone workflow editor for older projects and app-mode settings. */}
           <Route
             path="/projects/:projectId/workflow/legacy"
             element={

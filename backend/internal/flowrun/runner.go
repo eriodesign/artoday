@@ -268,7 +268,7 @@ func (r *Runner) RunItem(ctx context.Context, g *Graph, inputs map[string][]Valu
 					reset(n.Retry.From)
 					continue
 				}
-				// 并行批次中已成功产出的节点仍保留到 res.Final，避免已扣费生成的其余成图无法查看或下载
+				// Preserve successful siblings in res.Final so paid results remain available after partial failure.
 				for j, other := range steps {
 					if other.Status == "done" {
 						done[ready[j].Ref] = other
@@ -282,7 +282,7 @@ func (r *Runner) RunItem(ctx context.Context, g *Graph, inputs map[string][]Valu
 				res.Status, res.Error = "failed", fmt.Sprintf("%s：%s", firstNonEmpty(n.Name, n.Tool), s.Error)
 				return res
 			}
-			// 工具返回的缓存（例如换模特的商品描述、锁定遮罩）合并回参数，重跑时复用
+			// Merge cached tool data such as product descriptions and masks into the parameters for retries.
 			if cache, ok := s.Result["cache"].(map[string]any); ok && len(cache) > 0 {
 				p := map[string]any{}
 				for k, v := range argPatch[n.Ref] {
@@ -309,8 +309,8 @@ func (r *Runner) RunItem(ctx context.Context, g *Graph, inputs map[string][]Valu
 	if needsReview {
 		res.Status = "needs_review"
 	}
-	// final 可以列多个节点（"node:m1,node:m2"，例如模板里并行的几个主图节点）：按列出的顺序拼起来，
-	// 没跑 / 没产出的节点跳过
+	// Concatenate the final nodes in the listed order, including outputs from parallel branches.
+	// Skip nodes that did not run or returned no result.
 	for _, ref := range outputRefs(g.Outputs["final"]) {
 		if d := done[ref]; d != nil {
 			res.Final = append(res.Final, d.Outputs...)
@@ -487,7 +487,7 @@ func buildArgs(n *Node, inputs map[string][]Value, done map[string]*Step, patch 
 		if in.Multi {
 			prev, _ := args[in.Arg].([]string)
 			if !assigned[in.Arg] {
-				prev = nil // 节点参数里的静态值不和连接混用
+				prev = nil // Keep static parameter values separate from connected inputs.
 			}
 			args[in.Arg] = append(prev, ids...)
 			assigned[in.Arg] = true

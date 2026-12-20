@@ -213,7 +213,7 @@ func minimaxSynthesizeLine(ctx context.Context, voiceID, text, delivery, outPath
 }
 
 // VoiceDesignRequest creates a persistent persona-matched voice_id from a text
-// description (e.g. "27岁、清冷、轻微气声") using MiniMax Speech Voice Design.
+// description (e.g. "age 27, reserved, slightly breathy") using MiniMax Speech Voice Design.
 type VoiceDesignRequest struct {
 	Prompt      string `json:"prompt"`
 	PreviewText string `json:"preview_text"`

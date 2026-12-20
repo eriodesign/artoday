@@ -17,8 +17,8 @@ type Tool = 'brush' | 'rect' | 'eraser'
 const MARK_COLOR = '#ff2d2d'
 
 /**
- * 局部重绘：在图片上涂抹 / 框选要修改的区域。
- * 引擎不接收 mask，所以把标注叠加到原图上作为第二张参考图，由后端组织提示词。
+ * Brush or select a rectangular edit area. Since the model has no mask input, send an annotated copy as a
+ * second reference and let the server construct the prompt.
  */
 export function MarkEditor() {
   const markId = useStudioUi((s) => s.markId)
@@ -111,7 +111,7 @@ export function MarkEditor() {
     snapshot.current = null
     const c = canvasRef.current
     if (!c) return
-    // 逐像素检查，避免缩小笔刷后漏掉细小标记。
+    // Inspect each pixel to catch tiny strokes made with a smaller brush.
     const data = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data
     let any = false
     for (let i = 3; i < data.length; i += 4) {
@@ -143,7 +143,10 @@ export function MarkEditor() {
     }
   }
 
-  /** 不立即重绘：把标注图放到画布上，并把「原图 + 标注」作为引用发到对话框，由用户自由组织指令 */
+  /**
+   * Place the annotated image on the canvas and send both references to chat so the user can write the
+   * edit instruction before running.
+   */
   const sendToChat = async () => {
     const c = canvasRef.current
     if (!c || !hasMark || busy) return

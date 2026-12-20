@@ -280,23 +280,53 @@ func encodeVideoInterval(ctx context.Context, src, path string, r *videoInterval
 	frames := int(math.Round(r.seconds() * fps))
 	seconds := float64(frames) / fps
 	// Retain the audio and picture offsets relative to the seek point.
-	// apad supplies quiet samples even when all sound ends before this cut.
+	// Pad a short track with silence even when the seek leaves no packets.
 	// Some providers sum AAC packets including the encoder's priming packet.
 	// Counting that packet makes a nominal 15s file look like 15.02s. Keep
 	// every video frame and fit encoded audio in the same billed second.
 	packetBudget := int(math.Ceil(seconds)) * audioRate / aacFrame
 	samples := min(frames*(audioRate/fps), (packetBudget-1)*aacFrame)
+	encodeCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
 	args := []string{"-nostdin", "-v", "error", "-xerror", "-y", "-protocol_whitelist", "file",
-		"-ss", fmt.Sprintf("%.6f", r.start), "-i", src, "-t", fmt.Sprintf("%.6f", seconds),
-		"-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "-1", "-map_chapters", "-1",
-		"-vf", "fps=30:start_time=0:round=down,tpad=stop_mode=clone:stop_duration=0.2,scale='min(iw,1920)':'min(ih,1920)':force_original_aspect_ratio=decrease:force_divisible_by=2",
-		"-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"}
+		"-ss", fmt.Sprintf("%.6f", r.start), "-i", src}
 	if info.HasAudio {
-		args = append(args, "-af", fmt.Sprintf("aresample=%d:async=1:first_pts=0,apad=whole_len=%d,atrim=end_sample=%d", audioRate, samples, samples),
-			"-c:a", "aac", "-b:a", "128k")
+		// Decode the short audio window separately. Some FFmpeg versions stall
+		// when apad and a video filter must drain at different timestamps.
+		// Signed 16-bit stereo PCM is bounded at 2.88 MB for a 15-second cut.
+		pcm, err := os.CreateTemp("", "artoday-interval-*.pcm")
+		if err != nil {
+			return empty, errVideoIntervalCut
+		}
+		defer os.Remove(pcm.Name())
+		_ = pcm.Close()
+		rate := strconv.Itoa(audioRate)
+		decode := append(args, "-map", "0:a:0", "-t", fmt.Sprintf("%.6f", seconds),
+			"-af", fmt.Sprintf("aresample=%d:async=1:first_pts=0,atrim=end_sample=%d", audioRate, samples),
+			"-ar", rate, "-ac", "2", "-f", "s16le", pcm.Name())
+		if err := exec.CommandContext(encodeCtx, "ffmpeg", decode...).Run(); err != nil {
+			if encodeCtx.Err() != nil {
+				return empty, encodeCtx.Err()
+			}
+			return empty, errVideoIntervalCut
+		}
+		if err := os.Truncate(pcm.Name(), int64(samples)*4); err != nil {
+			return empty, errVideoIntervalCut
+		}
+		args = append(args, "-f", "s16le", "-ar", rate, "-ac", "2", "-i", pcm.Name())
+	}
+	args = append(args, "-t", fmt.Sprintf("%.6f", seconds),
+		"-map", "0:v:0", "-map_metadata", "-1", "-map_chapters", "-1",
+		"-vf", "fps=30:start_time=0:round=down,tpad=stop_mode=clone:stop_duration=0.2,scale='min(iw,1920)':'min(ih,1920)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+		"-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p")
+	if info.HasAudio {
+		args = append(args, "-map", "1:a:0", "-c:a", "aac", "-b:a", "128k")
 	}
 	args = append(args, "-movflags", "+faststart", path)
-	if err := exec.CommandContext(ctx, "ffmpeg", args...).Run(); err != nil {
+	if err := exec.CommandContext(encodeCtx, "ffmpeg", args...).Run(); err != nil {
+		if encodeCtx.Err() != nil {
+			return empty, encodeCtx.Err()
+		}
 		return empty, errVideoIntervalCut
 	}
 	cut, err := videoanalysis.Probe(ctx, path)

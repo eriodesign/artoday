@@ -2,13 +2,14 @@ import type { FlowValue } from '@/api/flows'
 import { VIEW_META, type Talent, type TalentAsset, type TalentView } from '@/api/talents'
 
 /**
- * 模特库的模特在应用里是一组视图（身份包），不是一张图：正面基准在前，再补最能说明长相和身形的角度。
- * 同一组的图片带同一个 group（talent:<id>），后端据此在提示词里写明「这几张是同一个人」并带上身份描述。
+ * Start each identity pack with the approved front view, then add informative face and body angles. The
+ * talent:<id> group lets the backend identify the views as one person and include the identity
+ * description.
  */
 export const PACK_SIZE = 3
-// AI 模特：一个 3/4 侧补脸型，全身补身形（服装类最需要），再往后是其它角度
+// For synthetic talent, prioritize a three-quarter view for face shape and a full-body view for clothing before additional angles.
 const AI_ORDER: TalentView[] = ['3q_left', 'full_body', '3q_right', 'profile_left', 'profile_right', 'face_closeup', 'smile']
-// 真人模特：原始照片不会像生成视图那样每轮漂一点，排在生成视图前面（和后端 pickTalentViews 一致）
+// For real people, prefer original photos to reduce drift across generations, matching pickTalentViews on the server.
 const REAL_ORDER: TalentView[] = ['source_photo', ...AI_ORDER]
 
 export const talentGroup = (id: string) => 'talent:' + id
@@ -19,7 +20,7 @@ export function talentFront(t: Talent) {
 
 export function talentPack(t: Talent, size = PACK_SIZE): FlowValue[] {
   const usable = (t.assets ?? []).filter((a) => a.kind === 'image' && a.status === 'approved' && a.url && a.view !== 'back' && a.view !== 'consent_evidence')
-  // 真人模特还没选正面时，原始照片就是最可靠的身份参考
+  // Use original photos until a real person's front view has been chosen.
   const front = usable.find((a) => a.view === 'front' && a.is_canonical) ?? usable.find((a) => a.view === 'front') ?? usable.find((a) => a.is_canonical)
     ?? (t.source === 'real' ? usable.find((a) => a.view === 'source_photo') : undefined)
   if (!front) return []
@@ -38,8 +39,8 @@ export function talentPack(t: Talent, size = PACK_SIZE): FlowValue[] {
 }
 
 /**
- * 改人物照片的应用（搭配试穿、换姿势、换装）只有一张底图：按 prefer 的顺序取一张视图，
- * 真人模特都没有时用原始照片。没有可用的返回 null。
+ * Single-image edits choose the first available preferred view. Fall back to an original photo for real
+ * people and return null if none is available.
  */
 export function talentPhoto(t: Talent, prefer: TalentView[]): FlowValue | null {
   const usable = (t.assets ?? []).filter((a) => a.kind === 'image' && a.status === 'approved' && a.url)
@@ -52,10 +53,13 @@ export function talentPhoto(t: Talent, prefer: TalentView[]): FlowValue | null {
   }
 }
 
-/** 人物参考区：应用的「模特参考」和分镜的「角色」（共用 model，或镜头自己的 model1、model2…） */
+/**
+ * Person slots include app talent references and storyboard characters shared via model or scoped per
+ * shot via model1, model2 and so on.
+ */
 export const modelZone = (zone: string) => /^model\d*$/.test(zone)
 
-/** 按人分组：同一位模特的连续视图是一个人，其余每张照片各算一个人 */
+/** Group consecutive views of the same person. Count each standalone photo separately. */
 export function people(values: FlowValue[] = []): FlowValue[][] {
   const out: FlowValue[][] = []
   for (const v of values) {
@@ -66,7 +70,7 @@ export function people(values: FlowValue[] = []): FlowValue[][] {
   return out
 }
 
-/** 「模特「Amara」」或「模特图 2」：绑定下拉和策划说明用 */
+/** Label each person by library name or photo number for binding menus and planning notes. */
 export function personLabel(person: FlowValue[], index: number) {
   const name = person[0]?.talent_id && /^模特「(.+?)」/.exec(person[0].label ?? '')?.[1]
   return name ? `模特「${name}」` : `模特图 ${index + 1}`

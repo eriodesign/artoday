@@ -1,7 +1,9 @@
 import http from '@/lib/http'
 import type { FlowEstimate, FlowRunSummary } from '@/api/flows'
 
-/** 模特库：文件在服务端私有目录，返回的链接带签名；真人模特授权到期后链接失效 */
+/**
+ * Private talent files use signed URLs. Links to real people's files stop working when consent expires.
+ */
 
 export type TalentView =
   | 'front' | '3q_left' | '3q_right' | 'profile_left' | 'profile_right' | 'back'
@@ -87,7 +89,7 @@ export function uploadTalentAsset(id: string, file: File, view: TalentView) {
   return http.post<any, { id: string; url: string }>(`/talents/${id}/assets`, fd, { timeout: 120_000 })
 }
 
-/** 素材库里自己的图直接复制进模特档案（服务端拷贝），不经过浏览器下载再上传 */
+/** Copy owned assets into a talent profile on the server to avoid a browser round trip. */
 export const attachTalentAsset = (id: string, body: { url: string; view: TalentView; status?: 'approved' | 'candidate' }) =>
   http.post<any, { id: string; url: string }>(`/talents/${id}/assets/attach`, body)
 
@@ -97,7 +99,10 @@ export const updateTalentAsset = (id: string, aid: string, body: { status?: Tale
 export const deleteTalentAsset = (id: string, aid: string) => http.delete(`/talents/${id}/assets/${aid}`)
 
 export interface TalentGenerate {
-  /** front_from_photos：照着原始照片生成标准正面（真人模特）；旧后端不认识会直接拒绝，不会退回文字生图 */
+  /**
+   * front_from_photos generates a standard front view from a real person's originals. Older servers
+   * reject this mode without falling back to text generation.
+   */
   kind: 'candidates' | 'front_from_photos' | 'views' | 'video'
   brief?: string
   reference_asset_id?: string
@@ -116,7 +121,7 @@ export const listTalentRuns = (id: string) =>
 export const generateTalent = (id: string, body: TalentGenerate) =>
   http.post<any, { run_id?: string; estimate: FlowEstimate }>(`/talents/${id}/generate`, body)
 
-/** 视图的中文名与说明（left / right = 脸朝画面的左 / 右） */
+/** Chinese view names and descriptions. Left and right refer to where the face points in the image. */
 export const VIEW_META: Record<TalentView, { label: string; hint?: string }> = {
   front: { label: '正面', hint: '基准：所有生成都以它为准' },
   '3q_left': { label: '左 3/4 侧', hint: '脸朝画面左侧约 45°' },

@@ -151,7 +151,7 @@ function Numeric({ title, value, set, min = 0, max = 36000, unit = 's', classNam
   </label>
 }
 
-/** Artoday 开关：用于烧录字幕、主轨静音与生成音频。 */
+/** Artoday toggle for burned-in captions, main-track mute and generated audio. */
 export function SwitchButton({ checked, onChange, label, disabled }: {
   checked: boolean; onChange: (next: boolean) => void; label: string; disabled?: boolean
 }) {

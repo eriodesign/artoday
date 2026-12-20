@@ -1,6 +1,6 @@
 /**
- * 对外品牌文案集中在这里。底层算力服务的真实名称不在 UI 中出现，
- * 需要改名时只改这一个文件（后端对应 ENGINE_DISPLAY_NAME 环境变量）。
+ * Centralize public branding here and keep upstream service names out of the interface. The server
+ * counterpart is ENGINE_DISPLAY_NAME.
  */
 export const APP_NAME = 'Artoday'
 export const AGENT_NAME = 'Artoday Agent'
@@ -35,8 +35,8 @@ export function publicStatusText(value?: string | null) {
 const URL_RE = /\(?https?:\/\/[^\s)）]+\)?/g
 
 /**
- * 错误信息展示前去掉上游服务名和链接（后端已经处理，这里兜底历史记录里的旧消息）。
- * 上游额度用完这类线路问题换成可操作的提示。
+ * Strip upstream names and links from historical errors that predate server sanitization. Replace quota
+ * issues with actionable guidance.
  */
 export function contentRejected(message?: string | null) {
   const text = message?.trim() ?? ''

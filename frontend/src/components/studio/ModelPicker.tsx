@@ -22,12 +22,15 @@ import { cn } from '@/lib/utils'
 
 interface Props {
   modalities: Modality[]
-  /** 单选时长度 0/1；多选（多模型对比）最多 maxSelect 个；空数组 = 自动 */
+  /**
+   * Single selection allows zero or one item, comparison allows up to maxSelect and an empty array
+   * selects automatically.
+   */
   value: string[]
   onChange: (codes: string[]) => void
   multiple?: boolean
   maxSelect?: number
-  /** 只列出满足条件的模型（如：需要工具调用、需要首尾帧） */
+  /** List only models with the required capabilities, such as tool calls or first and last frames. */
   filter?: (m: ModelOption) => boolean
   resolution?: string
   references?: number
@@ -113,7 +116,7 @@ export function ModelPicker({
         })
       : models
     const map = new Map<string, ModelOption[]>()
-    // 新一代旗舰（Nano Banana 3 / Pro）单独置顶
+    // Pin Nano Banana 3 and Pro separately.
     const flagship = kw ? [] : list.filter((m) => m.modality === 'image' && imageCaps(m).flagship)
     if (flagship.length) map.set('推荐', flagship)
     for (const m of list) {

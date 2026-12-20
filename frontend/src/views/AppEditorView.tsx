@@ -29,9 +29,8 @@ import { cn } from '@/lib/utils'
 const REQUIRED_OPTIONS = [{ value: 'required', label: '必填' }, { value: 'optional', label: '选填' }]
 
 /**
- * 应用编辑器（设计稿「路由补充 04 / 05」，CLAUDE.md §35 T1）：不碰流程本身，只决定表单长什么样——
- * 基础信息、素材字段（上传框叫什么、说明、必填）、文本字段、节点参数（露出哪些、叫什么、默认值、可选范围）。
- * 右边是版本记录和表单预览。内置应用先「复制一份改」。
+ * Edit app metadata, upload slots, text fields and visible parameters without changing the workflow. Show
+ * version history and a form preview on the right. Duplicate built-ins before editing.
  */
 export default function AppEditorView() {
   const { appId = '' } = useParams()
@@ -146,7 +145,7 @@ export default function AppEditorView() {
     }
   }
 
-  // 参数按节点分组
+  // Group parameters by node.
   const byNode = draft.nodes.map((n) => ({ ref: n.ref, name: n.name || OP_BY_TOOL[n.tool]?.title || n.ref, list: candidates.filter((c) => c.ref === n.ref) })).filter((g) => g.list.length)
   const optionsOf = (spec: ParamSpec) => (spec.type === 'select' || spec.type === 'segment' ? (spec.options as Array<{ value: string | number; label: string }>) : null)
   const categories = Array.from(new Set(['基础创作', '商品视觉', '营销推广', ...APP_CATEGORIES.filter((c) => c !== '我的应用')]))
@@ -345,7 +344,7 @@ export default function AppEditorView() {
   )
 }
 
-/** 表单预览（设计稿 04 右侧）：按当前设置画出使用者会看到的上传框和文本框（不可操作） */
+/** Render a read-only preview of the current upload and text controls. */
 function FormPreview({ draft }: { draft: Recipe }) {
   const shape = templateShape(draft)
   const ex = RECIPE_EXAMPLES[draft.id]?.inputs ?? []

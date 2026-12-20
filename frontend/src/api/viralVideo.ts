@@ -83,7 +83,7 @@ export function videoReference(item: ImportedVideoLink | LibraryAsset, fallbackN
   }
 }
 
-/** 解析社媒视频链接（抖音 / TikTok / Instagram / 直链），并转存到素材库。 */
+/** Resolve Douyin, TikTok, Instagram or direct video links and save the video to the asset library. */
 export async function importVideoLink(url: string, projectId?: string | null, report?: (event: ImportEvent) => void): Promise<ImportedVideoLink> {
   const payload = { url: extractSocialVideoUrl(url) ?? url.trim(), project_id: projectId || undefined }
   const options = { timeout: 180000, inlineErrors: true }
@@ -98,7 +98,7 @@ export async function importVideoLink(url: string, projectId?: string | null, re
   }
 }
 
-/** 使用 FFmpeg 免费裁剪参考视频片段。 */
+/** Trim a reference video locally with FFmpeg at no credit cost. */
 export async function trimVideoAsset(payload: {
   asset_id?: string
   url?: string
@@ -130,7 +130,7 @@ export async function trimVideoAsset(payload: {
   }
 }
 
-/** 读取爆款社区里带视频预览的模板/帖子。 */
+/** Load community templates and posts with video previews. */
 export async function listCommunityVideoTemplates(query = ''): Promise<CommunityPost[]> {
   const params: Record<string, string> = { kind: 'video', limit: '24' }
   if (query.trim()) params.q = query.trim()

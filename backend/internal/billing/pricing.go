@@ -84,7 +84,7 @@ func (p Pricing) Factor(role, model, route string) float64 {
 	return 1
 }
 
-// RetailModel copies tier maps so BM and the shared Suanxi catalog stay at cost.
+// RetailModel copies the tier maps to preserve cost prices in the admin view and the shared SuanXi catalog.
 func (p Pricing) RetailModel(m rustai.ModelInfo) rustai.ModelInfo {
 	f := p.Factor(m.Modality, m.Code, "")
 	scale := func(src map[string]float64) map[string]float64 {

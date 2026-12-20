@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// AudioRequest mirrors POST /v1/audio/generations on Suanxi Compute Hub:
+// AudioRequest mirrors POST /v1/audio/generations on SuanXi.
 // supports MiniMax Speech 2.8 Turbo/HD, ElevenLabs V4 Turbo/V4/V3,
 // MiniMax Voice Clone, MiniMax Voice Design, and ElevenLabs Audio Dubbing.
 type AudioRequest struct {

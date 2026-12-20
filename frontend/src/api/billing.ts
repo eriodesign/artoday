@@ -2,18 +2,21 @@ import http from '@/lib/http'
 
 export interface CreditsSummary {
   balance: number
-  /** 进行中的预留（运行结束后按实际结算，多余的退回） */
+  /** Pending reservations settle at actual cost and release excess credits when the run finishes. */
   reserved: number
   available: number
   mode: 'off' | 'track' | 'enforce'
   credits_per_usd: number
   plan: { id: string; code: string; name: string; monthly_credits: number } | null
   used_last_30d: number
-  /** 本月（自然月）已用积分 */
+  /** Credits spent in the current calendar month. */
   used_this_month?: number
 }
 
-/** 积分明细一行：reserve / refund 只动可用积分，settle / grant / adjust / transfer_in / transfer_out 会改变余额 */
+/**
+ * Ledger entry. reserve and refund affect availability. settle, grant, adjust, transfer_in and
+ * transfer_out change the balance.
+ */
 export interface LedgerRow {
   id: string
   kind: 'reserve' | 'settle' | 'refund' | 'grant' | 'adjust' | string
@@ -27,7 +30,7 @@ export interface LedgerRow {
   created_at: string
 }
 
-/** 工具结果 / 运行里带的积分记录 */
+/** Credit entry attached to a tool result or run. */
 export interface CreditsNote {
   reserved?: number
   charged?: number

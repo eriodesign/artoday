@@ -25,7 +25,7 @@ type Graph struct {
 	Slots        []Slot   `json:"slots"`
 	Fanout       []string `json:"fanout,omitempty"` // list slots zipped by index: one item per element
 	Nodes        []Node   `json:"nodes"`
-	// final / qa → "node:<ref>"；final 可以列多个节点，逗号分隔（"node:m1,node:m2"），结果按顺序拼接
+	// Use node:<ref> for final and qa. Concatenate comma-separated final references in order.
 	Outputs map[string]string `json:"outputs,omitempty"`
 }
 
@@ -34,7 +34,7 @@ type Slot struct {
 	Key        string `json:"key"`
 	Kind       string `json:"kind"` // image | video | text
 	List       bool   `json:"list,omitempty"`
-	GroupSizes []int  `json:"group_sizes,omitempty"` // 各行参考图数量，仅用于按行展开的图片列表
+	GroupSizes []int  `json:"group_sizes,omitempty"` // Per-row reference counts apply only to image lists expanded by row.
 	Label      string `json:"label,omitempty"`
 }
 
@@ -94,7 +94,7 @@ type Value struct {
 	Role      string   `json:"role,omitempty"`
 	Group     string   `json:"group,omitempty"`
 	View      string   `json:"view,omitempty"`
-	TalentID  pubid.ID `json:"talent_id,omitempty"` // 对外 id；旧运行里存的是数字，读取时两种都认
+	TalentID  pubid.ID `json:"talent_id,omitempty"` // Read both public IDs and numeric IDs stored by older runs.
 }
 
 // textArgs are tool args that take text inputs rather than images.
@@ -242,7 +242,7 @@ func (g *Graph) Validate(allowed func(tool string) bool) error {
 			return fmt.Errorf("批量输入 %s 必须是列表", f)
 		}
 	}
-	// 环检测
+	// Detect graph cycles.
 	state := map[string]int{}
 	var visit func(ref string) bool
 	visit = func(ref string) bool {

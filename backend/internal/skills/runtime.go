@@ -312,7 +312,7 @@ func (t *TurnSkills) EventPayload() map[string]any {
 	return map[string]any{"items": items}
 }
 
-// ActiveNamesSummary returns a short human-readable string like "电商主图全案专家、品牌海报总监".
+// ActiveNamesSummary returns a short readable list of active skill names.
 func (t *TurnSkills) ActiveNamesSummary() string {
 	if t == nil {
 		return ""

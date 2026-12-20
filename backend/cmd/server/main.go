@@ -35,7 +35,7 @@ func main() {
 	if err := validateSlot(cfg); err != nil {
 		log.Fatal(err)
 	}
-	pubid.SetKey(cfg.AppKey) // 对外 id（不暴露自增主键）；换 APP_KEY 会改变全部对外 id
+	pubid.SetKey(cfg.AppKey) // Public IDs conceal sequential keys. Rotating APP_KEY changes all public IDs.
 	log.Printf("[creator-go] starting %s (%s) — HTTP :%d, WS :%d",
 		cfg.AppName, cfg.AppVersion, cfg.AppPort, cfg.CollabWSPort)
 
@@ -126,7 +126,7 @@ func main() {
 		}
 	}
 	agentEngine := agent.NewEngine(cfg, sqlDB, store, rustClient, exec)
-	agentEngine.Credits = bill // 工具调用：预留 → 按实际结算 → 退回
+	agentEngine.Credits = bill // Reserve credits before each tool call, settle actual usage and release the remainder.
 	flows := flowrun.NewService(sqlDB, agentEngine, store)
 	host, _ := os.Hostname()
 	flows.Instance = fmt.Sprintf("%s:%d", host, cfg.AppPort)
@@ -135,7 +135,7 @@ func main() {
 		flows.Peer = fmt.Sprintf("%s:%d", host, peerPort)
 		hub.BridgeSlots(rootCtx, flows.Instance, flows.Peer)
 	}
-	flows.Credits = bill // 服务端运行：整次预留、按步结算、结束退回
+	flows.Credits = bill // Reserve once per server run, settle each step and refund the balance on completion.
 
 	app := &handlers.App{
 		Cfg:      cfg,
@@ -149,9 +149,9 @@ func main() {
 		Agent:    agentEngine,
 		Flows:    flows,
 	}
-	flows.AfterItem = app.TalentAfterItem       // 模特生成结果存进模特库；其它应用记录模特使用
-	flows.OnRunFinished = app.DeliverRunWebhook // 开放 API：跑完投递回调
-	flows.Start(rootCtx)                        // 挂好回调之后再恢复上次中断的运行
+	flows.AfterItem = app.TalentAfterItem       // Save new talent to the library and record its use in other apps.
+	flows.OnRunFinished = app.DeliverRunWebhook // Deliver the Open API callback when a run finishes.
+	flows.Start(rootCtx)                        // Register callbacks before recovering interrupted runs.
 	maintenanceCtx, stopMaintenance := context.WithCancel(rootCtx)
 	defer stopMaintenance()
 	maintenanceDone := make(chan struct{})
@@ -231,7 +231,7 @@ func main() {
 		log.Print("[creator-go] slot drained")
 		return
 	}
-	flows.ShutdownWait(8 * time.Second) // 等待活跃运行写库并退回预留积分
+	flows.ShutdownWait(8 * time.Second) // Wait for active runs to persist results and release their credit holds.
 	cancelRoot()
 
 	shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

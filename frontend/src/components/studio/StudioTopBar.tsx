@@ -215,7 +215,7 @@ function ProjectName() {
   )
 }
 
-/** 导出：所选 PNG / PSD / 原图，PPTX / Word，全部作品 */
+/** Export selected items as PNG, PSD, originals, PPTX or Word, or export all outputs. */
 function ExportMenu() {
   const [exporting, setExporting] = useState(false)
   // The button is always on screen. Only the open menu and the export dialog read the board,
@@ -284,7 +284,10 @@ function ExportItems({ onBatch }: { onBatch: () => void }) {
   )
 }
 
-/** 节点工作流：运行全部需要跑的步骤（带预计积分，≥ 1 美元先确认），运行中变成「停止工作流」 */
+/**
+ * Estimate the steps that need to run and confirm costs of at least one dollar. Switch to Stop workflow
+ * while active.
+ */
 function RunFlowButton() {
   const { targets, scope, grid, filtered } = useFlowView()
   const elements = useBoardStore(s => s.elements)

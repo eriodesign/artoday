@@ -29,7 +29,7 @@ async function eachLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<
   }))
 }
 
-/** 本机文件能不能当照片用：浏览器能解码就行（HEIC 等会被拦下） */
+/** Accept local photos the browser can decode. Unsupported formats may include HEIC. */
 async function readable(file: File) {
   if (file.type && !/^(image\/(jpe?g|png|webp|gif|bmp)|application\/octet-stream)$/i.test(file.type)) return false
   const url = URL.createObjectURL(file)

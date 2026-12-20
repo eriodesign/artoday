@@ -15,16 +15,16 @@ import (
 	"creator-backend/internal/pubid"
 )
 
-// 积分账本（对标电商 AI 站：确认时预留积分，完成后按实际用量结算，多余积分自动退回；失败全额退回）。
+// Reserve at confirmation, charge actual usage and release the difference. Refund failures in full.
 //
-//   - 按采购美元费用 × CREDITS_PER_USD × 生效倍率计算积分。
-//   - 每个计费步骤的预留和结算均向上取整到整积分。结算超过预留时，多出来的直接从余额扣（余额可以变负，事后不能拒绝）。
-//   - users.credits_balance = 余额，只在结算 / 发放时变化；预留是冻结（ai_credit_holds），可用 = 余额 − 进行中的预留。
-//   - CREDITS_MODE：off 不记账；track（开发默认）全部记账、余额可以变负、不拦截；enforce（生产默认）预留超过可用积分时拒绝（insufficient_credits）。
-//   - 预留写在库里，重启不丢；进程崩溃留下的预留由 SweepStale 退回（启动时 + 定期，2 小时没有动静）。
+//   - Multiply USD cost by CREDITS_PER_USD and the effective rate multiplier.
+//   - Round each hold and settlement up. Charge overruns directly even when the balance becomes negative.
+//   - Only grants and settlements change users.credits_balance. Subtract open holds to get available credits.
+//   - CREDITS_MODE off skips the ledger, track records without blocking and enforce rejects insufficient funds.
+//   - Persist holds across restarts. SweepStale releases inactive holds after two hours at startup and periodically.
 //
-// 所有写操作先锁 users 行（FOR UPDATE）再动预留行，同一用户的账本操作串行，顺序固定、不会死锁。
-// 用户不存在时 enforce 拒绝执行，其他模式不记账。
+// Lock the user row FOR UPDATE before any hold rows to serialize writes in a consistent order.
+// Reject missing users in enforce mode and skip their ledger entries in other modes.
 
 // Mode is CREDITS_MODE.
 type Mode string
@@ -52,9 +52,9 @@ const ErrCodeInsufficient = "insufficient_credits"
 
 // InsufficientError is returned in enforce mode when a reservation exceeds the available credits.
 type InsufficientError struct {
-	Need      float64 // 积分
+	Need      float64 // Credits
 	Available float64
-	Scope     string // 「这一步」/「这次运行」
+	Scope     string // Display scope for a step or a whole run
 }
 
 func (e *InsufficientError) Error() string {
@@ -65,7 +65,7 @@ func (e *InsufficientError) Error() string {
 type Ref struct {
 	Type  string // tool_call | flow_run
 	Key   string // tool call id / run id
-	Label string // 中文用途：「生成图像」「组图换模特」
+	Label string // Localized purpose, such as image generation or batch model swap
 }
 
 func (r Ref) scope() string {
@@ -780,7 +780,7 @@ func (s *Service) SweepStale(ctx context.Context, olderThan time.Duration) (int,
 			return n, err
 		}
 		if !ok {
-			// 用户已删除：直接关掉，不写账本
+			// Close the hold without a ledger entry if the account was deleted.
 			_, _ = s.DB.ExecContext(ctx, `UPDATE ai_credit_holds SET status='closed', closed_at=NOW() WHERE id=?`, p.id)
 			continue
 		}

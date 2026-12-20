@@ -45,7 +45,7 @@ function MoreButton({ children, label = '更多' }: { children: React.ReactNode;
   )
 }
 
-/** 当前这组作品的名字：最近一次智能体的计划标题，没有就用最近一步的名字 */
+/** Name this group after the latest agent plan or, if absent, the most recent step. */
 function useCurrentGroup(): string | null {
   const messages = useStudioStore((s) => s.messages)
   return useMemo(() => {
@@ -206,7 +206,7 @@ function RenameInput({ value, onDone }: { value: string; onDone: () => void }) {
   )
 }
 
-/** 节点工作流的节点库：输入（图片 / 素材库 / 文字）+ 按分组列出的节点；点一下放到画布可见区域正中 */
+/** The workflow library offers inputs and grouped nodes. Add a selection at the visible canvas center. */
 function NodeLibrary({ searchRequest, onAdd }: { searchRequest: number; onAdd: () => void }) {
   const [q, setQ] = useState('')
   const [picking, setPicking] = useState(false)
@@ -235,7 +235,7 @@ function NodeLibrary({ searchRequest, onAdd }: { searchRequest: number; onAdd: (
       fileRef.current.click()
     }
   }
-  // 输入 / 模型 / 输出 / 本地处理（设计稿 06 / 路由补充 18）
+  // Inputs, models, outputs and local processing.
   const mask = isMaskSource(selected)
   const library = kind && follow ? compatibleNodes(NODE_LIBRARY, 'downstream', [kind]) : NODE_LIBRARY
   const groups = libraryGroups(library.filter((s) => match(s.title, s.desc, s.category, s.tool, PORT_LABEL[portOutput(s)])), mask && follow ? 'downstream' : undefined)

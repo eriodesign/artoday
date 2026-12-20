@@ -1,7 +1,10 @@
 import { nanoid } from 'nanoid'
 import type { BoardDoc, BoardViewport } from '@/types/board'
 
-/** 每个编辑会话独立占一行。慢请求只可删除提交时那一版，不能清掉后续编辑。 */
+/**
+ * Keep a row per editing session. A slow request may clear only its submitted revision so later edits
+ * survive.
+ */
 export interface BoardDraft {
   scope: string
   id: string
@@ -64,7 +67,7 @@ export function checkpoint(scope: string, id: string, doc: BoardDoc, onError: ()
   return draft
 }
 
-// 平移和缩放不单独写云端，避免只读浏览导致另一个编辑者的版本过期。
+// Keep pan and zoom local between edits so a viewer cannot invalidate another editor's revision.
 export function readViewport(scope: string | null) {
   if (!scope) return null
   try {
@@ -72,7 +75,7 @@ export function readViewport(scope: string | null) {
     if (Number.isFinite(value?.x) && Number.isFinite(value?.y) && Number.isFinite(value?.zoom)) {
       return { x: Number(value.x), y: Number(value.y), zoom: Number(value.zoom) }
     }
-  } catch { /* 浏览器可能禁用持久化存储 */ }
+  } catch { /* The browser may disable persistent storage. */ }
   return null
 }
 
@@ -80,5 +83,5 @@ export function rememberViewport(scope: string | null, viewport: BoardViewport) 
   if (!scope) return
   try {
     localStorage.setItem('creator.viewport.' + scope, JSON.stringify(viewport))
-  } catch { /* 仍可随下一次编辑同步到云端 */ }
+  } catch { /* The next edit can still sync to the server. */ }
 }

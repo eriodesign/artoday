@@ -14,8 +14,8 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 模特库生成：POST /api/talents/{id}/generate 建一个服务端运行（app_id = talent:{id}），
-// 运行每完成一项，TalentAfterItem 把结果存成这位模特的候选素材（关页也不丢）。
+// POST /api/talents/{id}/generate creates a server-side run with app_id set to talent:{id}.
+// TalentAfterItem saves each completed result as a candidate even after the browser closes.
 
 type talentGenBody struct {
 	Kind             string   `json:"kind"` // candidates | front_from_photos | views | video
@@ -170,7 +170,7 @@ func (a *App) TalentAfterItem(ctx context.Context, run flowrun.RunInfo, index in
 		return
 	}
 	if rest, ok := strings.CutPrefix(run.AppID, "talent:"); ok {
-		tid, _ := pubid.Parse(rest) // 库里存 "talent:17"；对外 id 也认
+		tid, _ := pubid.Parse(rest) // Store "talent:17" internally and accept public IDs too.
 		a.saveTalentResults(ctx, run, tid, inputs, res)
 		return
 	}

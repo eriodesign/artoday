@@ -530,7 +530,7 @@ func (a *App) GetWorkflowRun(w http.ResponseWriter, r *http.Request) {
 				if oj.Valid {
 					_ = json.Unmarshal([]byte(oj.String), &outObj)
 				}
-				// 旧运行存的是数字素材 id（新的输出已经是对外 id）
+				// Older runs stored numeric asset IDs. New outputs use public IDs.
 				pubid.PublicizeKeys(inObj, "asset_id", "asset_ids", "brand_kit_id")
 				pubid.PublicizeKeys(outObj, "asset_id", "asset_ids", "brand_kit_id")
 				nodeRuns = append(nodeRuns, map[string]any{

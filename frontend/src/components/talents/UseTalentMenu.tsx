@@ -10,8 +10,8 @@ import { talentApps, talentForm, type TalentApp } from '@/lib/talentApps'
 import { useStudioUi } from '@/stores/studioUi'
 
 /**
- * 模特详情「用这位模特」：列出能放这位模特的应用，打开表单时模特已经放好
- * （模特参考区 = 身份包，改人物照片的工具 = 一张视图）。组图换模特要确认过的正面。
+ * List compatible apps and prefill each with the person's identity pack or a single view for photo edits.
+ * Batch replacement requires an approved front view.
  */
 export function UseTalentMenu({ talent, hasFront }: { talent: Talent; hasFront: boolean }) {
   const navigate = useNavigate()

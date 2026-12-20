@@ -1606,7 +1606,7 @@ function ViralEditor({ restored, saved, source, restoreForm }: { restoreForm: bo
                     </div>
                   </PopoverContent>
                 </Popover>
-                {/* 4. Specs Popover (720p/10s/英语/9:16) */}
+                {/* 4. Settings popover (720p, 10 seconds, English, 9:16). */}
                 <Popover open={specOpen} onOpenChange={setSpecOpen}>
                   <PopoverTrigger asChild>
                     <button type="button" className="viral-pill" data-active={specOpen}>

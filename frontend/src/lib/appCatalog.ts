@@ -6,9 +6,8 @@ import { costLabel, estimateTool } from '@/lib/cost'
 import { templateShape } from '@/lib/templateApp'
 
 /**
- * 应用目录（CLAUDE.md §34）：对用户只有一个概念「应用」——提前封装好的设计流程。
- * 背后有两种：画布流程模板（`kind: 'recipe'`，能填表在服务端跑、也能在画布里逐步改）和专门写的应用（`kind: 'custom'`：组图换模特、模特多视图）。
- * 每个应用都有封面（真实成品）和介绍页（`/apps/:id`），「开始使用」再进表单。
+ * The catalog presents reusable workflow recipes and custom tools as apps. Recipes can run on the server
+ * or open for step-by-step editing. Each app links to /apps/:id before its form.
  */
 export interface AppEntry {
   id: string
@@ -18,25 +17,25 @@ export interface AppEntry {
   desc: string
   category: TemplateCategory
   cost: string
-  /** 需要准备的素材 */
+  /** Required assets. */
   needs: string[]
   outputs: OutputSpec[]
   outputsText: string
   example?: RecipeExample
   steps: Array<{ name: string; free: boolean }>
   intro: string
-  /** 开始使用（表单）；不能在服务端跑的模板没有 */
+  /** Form entry point, omitted for templates that require the canvas. */
   run?: string
-  /** 能在画布里打开逐步改 */
+  /** Whether the workflow can open for step-by-step canvas editing. */
   canvas: boolean
   minutes: number
-  /** 只能在画布里跑的原因 */
+  /** Why this template requires the canvas. */
   canvasOnly?: string
 }
 
 export const APP_CATEGORIES: TemplateCategory[] = ['创意生图', '主图', '详情页', '模特与服装', '海报推广', '改图与批量', '视频', '演示与文档', '流程工具', '我的应用']
 
-/** 介绍页「适合」一行：按分组 */
+/** Use the group to describe the intended audience on the overview page. */
 export const CATEGORY_FIT: Record<string, string> = {
   创意生图: '从文字或参考图探索构图、风格和概念方案',
   主图: '新品上架、平台主图规范（白底 / 1:1 套图）',
@@ -114,7 +113,7 @@ export function recipeEntry(r: Recipe): AppEntry {
   }
 }
 
-/** 专门写的应用（不是画布模板） */
+/** Custom apps with dedicated implementations. */
 export const CUSTOM_APPS: AppEntry[] = [
   {
     id: 'set-model-swap',
@@ -179,5 +178,5 @@ export function findApp(recipes: Recipe[], id: string): AppEntry | undefined {
   return CUSTOM_APPS.find((a) => a.id === id) ?? (recipes.find((r) => r.id === id) ? recipeEntry(recipes.find((r) => r.id === id)!) : undefined)
 }
 
-/** 首页「常用」六个 */
+/** Six frequently used apps on the home page. */
 export const HOME_APPS = ['text_to_image', 'single', 'garment_visual', 'product_main', 'product_detail', 'sku']

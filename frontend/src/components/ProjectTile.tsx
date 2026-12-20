@@ -24,7 +24,7 @@ export function relTime(s?: string) {
 
 const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
-/** 设计稿的更新时间写法：刚刚更新 / 3 小时前更新 / 昨天更新 / 周二更新 / 上周更新 / 日期 */
+/** Format updates as just now, hours ago, yesterday, weekday, last week or a date. */
 export function updatedLabel(s?: string) {
   if (!s) return ''
   const d = recordDate(s)
@@ -43,7 +43,10 @@ export function updatedLabel(s?: string) {
   return `${recordTime(s).slice(0, 10)} 更新`
 }
 
-/** 项目卡（设计稿 07 .itemcard）：封面 174px + 名字和箭头 + 「说明 · 刚刚更新」；悬停出现「⋯」（复制 / 删除）。`tall` = 竖版大缩略 */
+/**
+ * Project card with a 174 px cover, title, description, update time and hover menu for duplication or
+ * deletion. tall uses a portrait preview.
+ */
 export function ProjectTile({ p, tall, onOpen, onDuplicate, onRemove }: { p: Project; tall?: boolean; onOpen: () => void; onDuplicate: () => void; onRemove: () => void }) {
   const kind = p.description?.trim() || '画布项目'
   return (

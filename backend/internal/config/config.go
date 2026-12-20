@@ -38,7 +38,7 @@ type Config struct {
 	AppKey          string
 
 	CollabWSPort int
-	// BindHost：HTTP 和协作 WS 默认仅监听回环地址，容器显式指定监听地址
+	// BindHost defaults HTTP and collaboration sockets to loopback. Containers set the address explicitly.
 	BindHost string
 
 	AdminStudio   bool
@@ -67,7 +67,7 @@ type Config struct {
 	// User-facing name of the AI compute engine (never expose the upstream vendor).
 	EngineDisplayName string
 
-	// Suanxi AI Compute Hub (defaults to production https://api.suanxi.app)
+	// SuanXi endpoint (default https://api.suanxi.app)
 	AIMediaConcurrency int
 	RustAIBaseURL      string
 	// GatewayMode is GatewayInproc or GatewayRemote (see Load). GatewayModeSet
@@ -89,7 +89,7 @@ type Config struct {
 	RustAIVideoModel     string
 
 	WorkerCallbackToken string
-	// RegisterInviteCode: 设了就只有填对邀请码才能注册（公网部署时防止陌生人注册）
+	// RegisterInviteCode restricts registration to users who provide the configured code.
 	RegisterInviteCode string
 	AccountMailURL     string
 	AccountMailKey     string
@@ -110,7 +110,7 @@ type Config struct {
 	StripeSecretKey     string
 	StripeWebhookSecret string
 
-	// 平台积分账本强制先预留再调用；1 美元引擎费用 = CreditsPerUSD 积分
+	// Reserve credits before hosted calls. CreditsPerUSD converts the engine's dollar costs to credits.
 	CreditsMode   string
 	CreditsPerUSD float64
 }

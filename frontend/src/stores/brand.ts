@@ -4,9 +4,9 @@ import { toast } from '@/lib/toast'
 import { useAuthStore } from './auth'
 
 /**
- * 品牌预设（CLAUDE.md §35 N4）：常用的平台、语言、字体风格、清晰度、模特和文案语气存一次，
- * 应用表单打开时自动填上（标「来自品牌预设」，可以改），详情页 / 图文策划 / 分镜的文案按语气写。
- * 存在后端品牌包（ai_brand_kits.metadata_json）；默认的那个自动生效，表单里可以换别的或不用。
+ * Store brand preferences in ai_brand_kits.metadata_json. Prefill destination, language, typography,
+ * resolution and talent in forms and use the selected tone for planning. Users can override or disable
+ * the default preset.
  */
 interface BrandState {
   presets: BrandKit[]
@@ -44,7 +44,7 @@ export const useBrandStore = create<BrandState>((set, get) => ({
 
   async save(id, name, values) {
     try {
-      // 只能有一个默认
+      // Only one default is allowed.
       if (values.is_default) {
         for (const p of get().presets) {
           if (p.id !== id && p.metadata_json?.is_default) await updateBrandKit(p.id, p.name, { ...p.metadata_json, is_default: false })
@@ -77,6 +77,6 @@ useAuthStore.subscribe(({ token }, previous) => {
   }
 })
 
-/** 默认生效的预设：标了默认的；只有一个时就是它 */
+/** Use the marked default or the only available preset. */
 export const defaultPreset = (presets: BrandKit[]) =>
   presets.find((p) => p.metadata_json?.is_default) ?? (presets.length === 1 ? presets[0] : undefined)

@@ -14,7 +14,7 @@ export function itemRow(run: Pick<FlowRun, 'meta'>, item: Pick<FlowItem, 'index'
   return Number.isSafeInteger(row) && row > 0 ? row : undefined
 }
 
-// 保留占位符和原始参数。step.args 已经展开了素材、上游文本和技能指令。
+// Keep placeholders and original parameters. step.args already includes resolved assets, upstream text and skill instructions.
 export function itemArgs(node: Node, item: Pick<FlowItem, 'overrides'>) {
   const args = { ...node.args, ...item.overrides?.[node.ref] }
   if (node.tool === 'concat_video') {
@@ -37,7 +37,7 @@ export function editablePrompt(node: Node, item: Pick<FlowItem, 'overrides'>) {
   return { key, text: typeof args[key] === 'string' ? args[key] as string : '' }
 }
 
-// 输入对象的键顺序不代表端口顺序。套版的原图来自 image，母版来自 reference_images。
+// Object key order does not define port order. Template transfer takes its source from image and its master from reference_images.
 export function itemSource(run: Pick<FlowRun, 'graph'>, item: Pick<FlowItem, 'inputs'>) {
   const graph = run.graph
   const inputs = item.inputs ?? {}

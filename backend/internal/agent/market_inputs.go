@@ -83,7 +83,7 @@ func singleBinding(roles []string, count int, framing, scene string) (string, er
 }
 
 // The layout source controls automatic framing and fit. Keep the original
-// connection order so every 图N still identifies the same physical input.
+// connection order so each numbered image refers to the same input.
 func marketLayoutSource(app, role string, roles []string, count int) (int, error) {
 	if app == "clone_detail" {
 		role = "aux"
@@ -109,7 +109,7 @@ func marketBindingWithLayout(app string, roles []string, count, layout int) (str
 
 // Material numbers belong to a single execution. A plan may see every SKU,
 // whereas one shot sees just its own product, layout and selected references.
-// people marks the references that are views of one 模特库 talent.
+// people identifies the references depicting the same person in the talent library.
 func marketBindingFor(app string, roles []string, count, layout int, people []refPerson) (string, error) {
 	if len(roles) != count {
 		return "", fmt.Errorf("需要 %d 张素材，收到 %d 张。请检查图片连线、重复素材和模型上限", len(roles), count)

@@ -2,7 +2,7 @@
 // Run from frontend: node scripts/find-missing-i18n.mjs [out.json]
 // Strings sent to models, search keywords and brand names are excluded (SKIP_FILES / SKIP_TEXT):
 // they must keep their original wording. Template strings are probed with numbers in place of ${…},
-// so a name inserted without 「」 shows up here even though no dictionary key can match it.
+// so an unquoted name can appear here even if no dictionary key matches it.
 import ts from 'typescript'
 import { createServer } from 'vite'
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
@@ -77,7 +77,7 @@ for (const [text, where] of found) {
   const probe = kind === 'tpl' ? text.replace(/\{\d+\}/g, '7') : text
   const bad = Object.keys(dicts).filter(code => {
     const out = translateText(probe, code, dicts[code])
-    // 图N layer names and the 算汐 brand stay as they are in every language.
+    // Numbered image layer names and the SuanXi brand have special localization rules.
     return code === 'ja' ? (!dicts[code][text] && out === probe) : CJK.test(out.replace(/@?(图|视频|文本)(\d+|\{\d+\})/g, '').replace(/算汐/g, ''))
   })
   if (bad.length) missing.push({ text, kind, bad, where })

@@ -1,4 +1,4 @@
-// Import the library snapshot from scripts/sync-promptseed.py on stdin.
+// Import a prompt library snapshot as JSON on standard input.
 // No users, credentials, favorites or personal prompt rows are transferred.
 package main
 

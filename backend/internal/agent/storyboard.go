@@ -9,7 +9,7 @@ import (
 	"creator-backend/internal/rustai"
 )
 
-// toolStoryboard（分镜短片）: a text model splits the idea into 2-6 shots, then
+// toolStoryboard uses a text model to split an idea into 2–6 shots, then
 // one keyframe per shot is generated with the same character / product
 // references so the cast stays consistent. Each keyframe carries its camera &
 // motion line, which the video node uses when it turns the batch into clips.

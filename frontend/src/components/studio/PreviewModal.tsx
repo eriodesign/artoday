@@ -18,7 +18,7 @@ import type { ImageElement, VideoElement } from '@/types/board'
 
 type Media = ImageElement | VideoElement
 
-/** 先按行（纵向相差 40px 以内算同一行）、再从左到右：和画布上看到的顺序一致 */
+/** Sort in visual order by row within 40 px and then left to right. */
 function readingOrder<T extends { x: number; y: number }>(list: T[]): T[] {
   const rows: T[][] = []
   for (const el of [...list].sort((a, b) => a.y - b.y)) {
@@ -30,8 +30,8 @@ function readingOrder<T extends { x: number; y: number }>(list: T[]): T[] {
 }
 
 /**
- * 大图预览和地址里的 `?preview=` 同步：打开时新增一条历史，浏览器返回键关闭预览、画布不动；
- * 前后切换只替换这一条；带 `?preview=` 打开项目直接显示这张图。
+ * Sync preview with ?preview=. Push one history entry on open and replace it while browsing. Back closes
+ * the preview without leaving the canvas. Direct links open the requested image.
  */
 function usePreviewHistory(previewId: string | null) {
   const navigate = useNavigate()

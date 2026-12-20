@@ -34,7 +34,7 @@ export default function AppsView() {
   const [sharedCount, setSharedCount] = useState(0)
   const navigate = useNavigate()
   const fileRef = useRef<HTMLInputElement>(null)
-  // 导入应用（CLAUDE.md §35 T4）：别处「导出 JSON」的应用，导入后成为我的应用
+  // Import exported app JSON into My Apps.
   const importApp = async (f: File) => {
     const r = parseRecipeJson(await f.text())
     if (!r) {

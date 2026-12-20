@@ -19,8 +19,8 @@ export function matchViralModelKey(model: ModelOption, key?: string): boolean {
 }
 
 /**
- * 原片直编默认开放以下模型：
- * Wan 3.0 / Magi-2 / HappyWan / Seedance / Muse Video 2 Reference（且必须支持参考视频输入）。
+ * Default direct editing candidates include Wan 3.0, Magi-2, HappyWan, Seedance and Muse Video 2
+ * Reference when they support video input.
  */
 export function isDefaultDirectEditModel(model: ModelOption): boolean {
   if (!isGenerationVideoModel(model) || model.maxReferenceVideos <= 0) return false
@@ -28,7 +28,7 @@ export function isDefaultDirectEditModel(model: ModelOption): boolean {
   return DIRECT_EDIT_DEFAULT_FAMILY_RE.test(model.id) || DIRECT_EDIT_DEFAULT_FAMILY_RE.test(model.code)
 }
 
-/** 某一模式在 BM 中可供管理员勾选的全部候选模型集合。 */
+/** All models an administrator can enable for a mode. */
 export function viralModeEligibleModels(mode: ViralWorkMode, allModels: ModelOption[]): ModelOption[] {
   // An operation that requires a specific source cannot replace a general remake model.
   const video = allModels.filter(m => isGenerationVideoModel(m) &&
@@ -36,13 +36,13 @@ export function viralModeEligibleModels(mode: ViralWorkMode, allModels: ModelOpt
   return mode === 'direct_edit' ? video.filter((m) => m.maxReferenceVideos > 0) : video
 }
 
-/** 某一模式默认勾选（未配置 BM 自定义列表时）的模型集合。 */
+/** Default models for a mode when the administrator has no custom selection. */
 export function viralModeDefaultPool(mode: ViralWorkMode, allModels: ModelOption[]): ModelOption[] {
   const eligible = viralModeEligibleModels(mode, allModels)
   return mode === 'direct_edit' ? eligible.filter(isDefaultDirectEditModel) : eligible
 }
 
-/** 根据 BM 平台配置与内置策略，返回当前模式对前台用户开放的可选模型列表。 */
+/** Combine admin configuration and built-in rules to determine the user-facing choices. */
 export function viralModeAllowedModels(
   mode: ViralWorkMode,
   allModels: ModelOption[],
@@ -74,14 +74,17 @@ export function directEditModelRank(model: ModelOption): number {
   return 20
 }
 
-/** 按实测效果与性价比为原片直编挑出默认模型：Wan 3.0 → Magi-2 → HappyWan → Seedance 2.5 Flash。 */
+/**
+ * Prefer tested direct editing models in cost and quality order, starting with Wan 3.0, Magi-2, HappyWan
+ * and Seedance 2.5 Flash.
+ */
 export function pickDefaultDirectEditModel(candidates: ModelOption[]): ModelOption | undefined {
   const pool = candidates.filter((m) => isGenerationVideoModel(m) && m.maxReferenceVideos > 0)
   if (!pool.length) return undefined
   return [...pool].sort((a, b) => directEditModelRank(a) - directEditModelRank(b) || a.price - b.price)[0]
 }
 
-/** 结合 BM 配置的默认模型与模式内置推荐顺序，选出最终默认模型。 */
+/** Resolve the configured default with the mode's built-in fallback order. */
 export function pickDefaultViralModeModel(
   mode: ViralWorkMode,
   candidates: ModelOption[],
@@ -96,7 +99,7 @@ export function pickDefaultViralModeModel(
   return mode === 'direct_edit' ? pickDefaultDirectEditModel(candidates) : pickDefaultViralModel(candidates)
 }
 
-/** 为「原片直编」模式构造清晰分组的模型选择器列表。 */
+/** Group model options for direct video editing. */
 export function groupDirectEditModels(models: ModelOption[]): ViralModelGroup[] {
   const r2v = models.filter((m) => isGenerationVideoModel(m) && m.maxReferenceVideos > 0)
   const sort = (list: ModelOption[]) =>

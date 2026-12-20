@@ -20,7 +20,7 @@ import (
 	"testing"
 )
 
-// 所有测试只连 httptest 本地服务；域名解析用假的 Resolve，不会产生任何外网请求。
+// Tests use local httptest servers and a fake resolver with no external network traffic.
 
 func TestPublicIP(t *testing.T) {
 	blocked := []string{"127.0.0.1", "127.8.8.8", "10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.1.1", "169.254.169.254",
@@ -61,26 +61,26 @@ func importErr(t *testing.T, err error) *Error {
 	return ie
 }
 
-// 生产策略：回环 / 内网 / 非 80/443 端口 / 非 http(s) 一律拒绝，而且在连接之前就拒绝
+// Production rejects loopback, private addresses, nonstandard ports and non-HTTP(S) schemes before dialing.
 func TestDefaultPolicyRejectsWithoutConnecting(t *testing.T) {
 	var hits atomic.Int32
 	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { hits.Add(1) }))
 	defer ts.Close()
 	im := New(Policy{Resolve: fakeResolver(map[string][]string{
 		"internal.test": {"10.0.0.7"},
-		"rebind.test":   {"93.184.216.34", "127.0.0.1"}, // 混了一个内网地址 → 整个拒绝
+		"rebind.test":   {"93.184.216.34", "127.0.0.1"}, // Any private address invalidates the entire DNS result.
 		"meta.test":     {"169.254.169.254"},
 		"v6.test":       {"fd00::5"},
 	})})
 	cases := map[string]string{
-		ts.URL + "/page":                "url_not_allowed", // 127.0.0.1:随机端口
+		ts.URL + "/page":                "url_not_allowed", // Loopback with a random port.
 		"http://127.0.0.1/":             "url_not_allowed",
 		"http://10.1.2.3/item":          "url_not_allowed",
 		"https://[::1]/":                "url_not_allowed",
 		"http://[fe80::1]/":             "url_not_allowed",
 		"http://100.64.3.4/":            "url_not_allowed",
-		"http://example.com:8080/":      "url_not_allowed", // 端口
-		"http://internal.test/":         "url_not_allowed", // 域名解析到内网
+		"http://example.com:8080/":      "url_not_allowed", // Port validation.
+		"http://internal.test/":         "url_not_allowed", // A hostname resolving to a private address.
 		"http://rebind.test/":           "url_not_allowed",
 		"http://meta.test/latest":       "url_not_allowed",
 		"https://v6.test/":              "url_not_allowed",
@@ -178,7 +178,7 @@ func TestRedirectsAreRevalidated(t *testing.T) {
 		"/to-private-name": "url_not_allowed",
 		"/to-other-port":   "url_not_allowed",
 		"/to-file":         "url_not_allowed",
-		"/loop":            "link_blocked", // > 3 次跳转
+		"/loop":            "link_blocked", // More than three redirects.
 	} {
 		_, err := im.Import(context.Background(), ts.URL+path)
 		if err == nil {
@@ -199,13 +199,13 @@ func TestRedirectsAreRevalidated(t *testing.T) {
 
 func TestImportEndToEnd(t *testing.T) {
 	big := pngBytes(t, pattern(800, 600, 1, color.NRGBA{200, 120, 40, 255}))
-	half := pngBytes(t, pattern(400, 300, 1, color.NRGBA{200, 120, 40, 255}))    // 同一张图的小尺寸 → 去重，保留大的
-	variant := pngBytes(t, pattern(800, 600, 1, color.NRGBA{20, 120, 220, 255})) // 同构图不同颜色（SKU 颜色）→ 保留
+	half := pngBytes(t, pattern(400, 300, 1, color.NRGBA{200, 120, 40, 255}))    // Keep only the larger variant of the same image.
+	variant := pngBytes(t, pattern(800, 600, 1, color.NRGBA{20, 120, 220, 255})) // Preserve color variants of an otherwise identical SKU.
 	other := pngBytes(t, pattern(600, 900, 2, color.NRGBA{40, 160, 120, 255}))
-	small := pngBytes(t, pattern(280, 200, 3, color.NRGBA{90, 90, 90, 255})) // 长边 < 300 → 跳过
+	small := pngBytes(t, pattern(280, 200, 3, color.NRGBA{90, 90, 90, 255})) // Skip images with a long edge under 300 px.
 	var jpg bytes.Buffer
 	_ = jpeg.Encode(&jpg, pattern(500, 500, 4, color.NRGBA{230, 200, 60, 255}), nil)
-	broken := append([]byte{}, big[:len(big)/3]...) // 头部完整、数据截断 → 解码失败，跳过
+	broken := append([]byte{}, big[:len(big)/3]...) // Skip truncated images that have a valid header but fail to decode.
 
 	var sawHost, sawReferer string
 	mux := http.NewServeMux()
@@ -244,7 +244,7 @@ func TestImportEndToEnd(t *testing.T) {
 
 	im := New(testPolicy(ts))
 	port := ts.URL[strings.LastIndex(ts.URL, ":")+1:]
-	// 用假域名访问：连接走的是校验过的 IP（Resolve 的结果），Host 头保持原域名
+	// Using a fake hostname, dial the validated IP from Resolve and preserve the original Host header.
 	res, err := im.Import(context.Background(), "http://shop.test:"+port+"/start")
 	if err != nil {
 		t.Fatal(err)
@@ -326,25 +326,25 @@ func TestImportLimitsAndFailures(t *testing.T) {
 		}
 	}
 
-	// 直接粘图片链接
+	// Direct image link.
 	res, err = im.Import(context.Background(), ts.URL+"/direct.png")
 	if err != nil || len(res.Images) != 1 || res.Images[0].Width != 640 {
 		t.Fatalf("direct image: %v %+v", err, res)
 	}
 
-	// 单张图超过上限 → 跳过（整页没有可用的图 → link_blocked）
+	// Skip oversized images. Return link_blocked if no usable image remains.
 	small := New(testPolicy(ts))
 	small.ImageLimit = int64(len(huge) - 1)
 	if _, err := small.Import(context.Background(), ts.URL+"/huge"); err == nil || importErr(t, err).Code != "link_blocked" {
 		t.Fatalf("oversized image must be skipped: %v", err)
 	}
-	// 一次导入保留的图片总字节有上限
+	// Limit total retained image bytes per import.
 	budget := New(testPolicy(ts))
 	budget.MaxTotalBytes = 1
 	if _, err := budget.Import(context.Background(), ts.URL+"/many"); err == nil || importErr(t, err).Code != "link_blocked" {
 		t.Fatalf("byte budget must stop keeping images: %v", err)
 	}
-	// 页面超过上限时截断解析，不报错
+	// Parse an oversized page up to the limit without rejecting it.
 	trunc := New(testPolicy(ts))
 	trunc.PageLimit = 60
 	mux.HandleFunc("/long", func(w http.ResponseWriter, r *http.Request) {
@@ -379,7 +379,7 @@ func TestShopifyProductJSON(t *testing.T) {
 	}
 }
 
-// 收藏夹按钮：页面本身不抓（淘宝 / 京东会拦），只下载客户端给的图片链接；同样防 SSRF、去重、过滤小图
+// Bookmarklet imports download only client-supplied images with SSRF protection, deduplication and size filtering. Taobao and JD may block direct page access.
 func TestImportImagesList(t *testing.T) {
 	big := pngBytes(t, pattern(800, 600, 1, color.NRGBA{200, 120, 40, 255}))
 	other := pngBytes(t, pattern(600, 900, 2, color.NRGBA{40, 160, 120, 255}))

@@ -2,8 +2,8 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 
 /**
- * 小标签（设计稿 .chip）：细线、4px 圆角、11px / 620。
- * live = 青柠底（执行中），fail = 赭色字（需处理），ready = 绿字（完成），panel = 面板底（引用、工具记录）
+ * Outlined chip with a 4 px radius and 11 px type at weight 620. Use lime for live work, ochre for
+ * failures, green for completion and a panel background for references.
  */
 export function Chip({
   tone = 'default', className, children, ...rest
