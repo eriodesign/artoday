@@ -40,8 +40,6 @@ type VideoInfo struct {
 	FPS      float64 `json:"fps"`
 	Duration float64 `json:"duration"`
 	HasAudio bool    `json:"has_audio"`
-	// End of the first mapped audio track on the playback clock. Zero if unknown.
-	AudioEnd float64 `json:"-"`
 	Codec    string  `json:"codec,omitempty"`
 }
 
@@ -132,14 +130,8 @@ func Probe(ctx context.Context, path string) (VideoInfo, error) {
 			if info.Duration > 0 && vErr == nil && fErr == nil {
 				info.Duration += max(0, videoStart-origin)
 			}
-		} else if st.CodecType == "audio" && !info.HasAudio {
+		} else if st.CodecType == "audio" {
 			info.HasAudio = true
-			start, startErr := strconv.ParseFloat(st.Start, 64)
-			dur, durErr := strconv.ParseFloat(st.Duration, 64)
-			origin, originErr := strconv.ParseFloat(raw.Format.Start, 64)
-			if startErr == nil && durErr == nil && originErr == nil && dur > 0 {
-				info.AudioEnd = max(0, start-origin+dur)
-			}
 		}
 	}
 	if info.Duration <= 0 {
