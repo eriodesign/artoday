@@ -1,1 +1,1 @@
-{"name":"artoday-canvas-mcp","private":true,"type":"module","scripts":{"start":"node server.mjs","test":"node --test *.test.mjs"},"dependencies":{"@modelcontextprotocol/sdk":"^1.32.2","ws":"^8.23.2","zod":"^4.6.7"}}
+{"name":"artoday-canvas-mcp","private":true,"type":"module","scripts":{"start":"node server.mjs","test":"node --test *.test.mjs"},"dependencies":{"@modelcontextprotocol/sdk":"^1.32.2","ws":"^8.23.3","zod":"^4.6.7"}}
