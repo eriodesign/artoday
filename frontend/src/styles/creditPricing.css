@@ -1,0 +1,31 @@
+.cape .bm .cp { min-width: 0; padding: 0 0 40px; border: 0; margin: 0; font-variant-numeric: tabular-nums }
+.cape .cp-grid { display: grid; grid-template-columns: 1fr 1.2fr 1.7fr 1fr; gap: 16px; align-items: end }
+.cape .cp .cp-roles { grid-template-columns: repeat(4, minmax(0,1fr)); border-top: 1px solid var(--line); padding-top: 16px }
+.cape .cp .field { min-width: 0 }
+.cape .cp [role=combobox] { background: #f9f9f6; border: 1px solid var(--line); font-size: 13px; height: 44px; border-radius: 9px; width: 100%; box-shadow: none }
+.cape .cp p, .cape .cp small { color: var(--sub); font-size: 12px }
+.cape .cp .cp-loss { color: #aa3e1b }
+.cape .cp-margin { color: var(--olive); font-weight: 600 }
+.cape .cp-preview { border-radius: 11px; background: #f3f6dd; padding: 8px 14px }
+.cape .cp-preview strong { display: block; font-size: 22px; color: var(--olive) }
+.cape .cp-factor, .cape .cp-search { display: flex; gap: 6px; align-items: center; color: var(--sub) }
+.cape .cp .cp-factor input { flex: 1; width: 76px; min-width: 65px; border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; height: 35px; background: #f9f9f6; color: var(--ink); outline-color: var(--olive) }
+.cape .cp-factor input::-webkit-inner-spin-button { appearance: none }
+.cape .cp .cp-factor input[aria-invalid=true] { border-color: #bf5a42 }
+.cape .cp-factor button { padding: 5px; border-radius: 6px }
+.cape .cp-factor button:hover { background: var(--bg) }
+.cape .cp-factor button:disabled { opacity: .23 }
+.cape .cp .cp-toolbar { flex-wrap: wrap; gap: 10px; margin-top: 8px }
+.cape .cp-toolbar [role=combobox] { width: 124px; height: 36px; background: white }
+.cape .cp-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 11px; border: 1px solid var(--line); background: white }
+.cape .cp-tabs button { padding: 6px 13px; font-size: 13px; border-radius: 8px }
+.cape .cp-tabs [aria-pressed=true] { color: white; background: var(--ink) }
+.cape .cp-search { padding: 0 12px; background: white; height: 36px; border-radius: 9px; border: 1px solid var(--line); font-size: 13px }
+.cape .cp-search input { width: 136px; outline: 0; color: var(--ink) }
+.cape .cp-search:focus-within { border-color: var(--olive) }
+.cape .cp-filter { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; accent-color: var(--olive) }
+.cape .cp td small { display: block; max-width: 230px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.cape .cp td:first-child b { display: block; max-width: 240px; white-space: normal; overflow-wrap: anywhere }
+.cape .cp-empty { padding: 24px; text-align: center }
+@media(max-width: 1100px) { .cape .cp .cp-grid { grid-template-columns: repeat(2,minmax(0,1fr)) } }
+@media(max-width: 580px) { .cape .cp .cp-grid { grid-template-columns: 1fr } }

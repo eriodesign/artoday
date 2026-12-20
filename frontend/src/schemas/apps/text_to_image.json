@@ -1,0 +1,136 @@
+{
+  "id": "text_to_image",
+  "renderer": "prompt",
+  "group": "基础创作",
+  "title": "文字生图",
+  "assets": [],
+  "fields": [
+    {
+      "n": "singlePromptMode",
+      "validateOption": true,
+      "t": "enum",
+      "d": "unified",
+      "o": [
+        "unified",
+        "grouped"
+      ],
+      "widget": "choice",
+      "label": "提示词模式",
+      "labels": {
+        "unified": "统一提示词",
+        "grouped": "逐张填写"
+      },
+      "columns": 2
+    },
+    {
+      "n": "prompt",
+      "t": "string",
+      "d": "",
+      "widget": "textarea",
+      "rows": 5,
+      "label": "画面描述 *",
+      "placeholder": "描述主体、构图、光线与风格"
+    },
+    {
+      "n": "singleGroupedPrompts",
+      "t": "array",
+      "d": [
+        ""
+      ],
+      "widget": "repeat"
+    },
+    {
+      "n": "singleBatchCount",
+      "t": "int",
+      "d": 1,
+      "min": 1,
+      "max": 5,
+      "widget": "number"
+    },
+    {
+      "n": "visualStyle",
+      "t": "enum",
+      "d": "",
+      "o": [
+        "",
+        "商业摄影",
+        "电影质感",
+        "时尚杂志",
+        "复古胶片",
+        "水彩插画",
+        "黏土定格",
+        "3D 渲染"
+      ],
+      "widget": "select"
+    }
+  ],
+  "counts": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "ratios": [
+    "3:4",
+    "1:1",
+    "4:5",
+    "16:9",
+    "9:16",
+    "4:3",
+    "5:4",
+    "2:3",
+    "3:2",
+    "2:1",
+    "1:2",
+    "21:9"
+  ],
+  "controls": [
+    {
+      "key": "aspectRatio",
+      "label": "画幅比例",
+      "type": "ratio",
+      "primary": [
+        "3:4",
+        "1:1",
+        "4:5",
+        "16:9",
+        "9:16",
+        "4:3",
+        "5:4",
+        "2:3"
+      ],
+      "display": {
+        "widget": "ratio-grid",
+        "columns": 4,
+        "density": "compact"
+      }
+    },
+    {
+      "key": "resolution",
+      "label": "分辨率",
+      "type": "tiles",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    },
+    {
+      "key": "imageCount",
+      "label": "生成张数",
+      "type": "count",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    },
+    {
+      "key": "visualStyle",
+      "label": "风格选择",
+      "type": "select",
+      "labels": {
+        "": "不限定风格"
+      }
+    }
+  ]
+}

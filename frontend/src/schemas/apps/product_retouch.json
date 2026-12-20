@@ -1,0 +1,145 @@
+{
+  "id": "product_retouch",
+  "presetArt": {
+    "smooth": { "title": "服装去皱", "values": { "cleaning": "smooth", "surface": "soft" } }
+  },
+  "title": "商品精修",
+  "group": "商品视觉",
+  "imageEdit": {
+    "mode": "edit",
+    "resolution": "2K",
+    "instruction": "以输入照片为底稿，对画面中的同一件商品做专业商业摄影后期，完成下列指定的精修操作。固定商品型号、几何比例、视角、构图和背景。忠实保留配件、孔位、接缝、真实磨损、文字、商标和印刷图案。模糊小字及看不清的零件不自行补画。保留自然接触阴影，交付单张照片，不添加对照、标签或说明。",
+    "guide": [
+      "1–14 张商品实拍",
+      "每张原图输出 1 张精修图",
+      "综合精修会校正偏色、灰雾和杂光，改善明暗层次和清晰度。只需清洁表面或减弱反光时，可单独选择。",
+      "低清原图可改善观感，但细小结构、商标和文字可能被重绘。请对照原图核实。"
+    ]
+  },
+  "fields": [
+    {
+      "n": "surface",
+      "label": "商品材质",
+      "t": "enum",
+      "widget": "select",
+      "d": "auto",
+      "o": [
+        "auto",
+        "glass",
+        "metal",
+        "soft"
+      ],
+      "labels": {
+        "auto": "自动识别",
+        "glass": "玻璃 / 镜片",
+        "metal": "金属 / 漆面",
+        "soft": "皮革 / 织物"
+      },
+      "guidance": {
+        "auto": "区分不同材质，分别处理漫反射与镜面反射，保留细纹、颗粒和接缝。",
+        "glass": "保持玻璃透光与折射、瓶内液面和镜片镀膜，保留轮廓高光。",
+        "metal": "金属和烤漆表面要有连续柔和的明暗渐变和克制的轮廓亮线，分清凹槽、棱边和接合处。保留拉丝和铸造纹理，避免塑料感。",
+        "soft": "保留皮纹、毛孔、针织走向与缝线起伏，保留设计褶裥和自然垂坠。"
+      }
+    },
+    {
+      "n": "cleaning",
+      "label": "精修重点",
+      "t": "enum",
+      "widget": "choice",
+      "d": "balanced",
+      "o": [
+        "balanced",
+        "dust",
+        "glare",
+        "smooth"
+      ],
+      "labels": {
+        "balanced": "综合精修",
+        "dust": "清洁表面",
+        "smooth": "服装去皱",
+        "glare": "减弱反光"
+      },
+      "guidance": {
+        "balanced": "对整件商品做完整精修。先中和不自然的色偏，去除灰雾、可见浮尘和指印，保持商品固有色。调整局部光影，压低刺眼的杂光并提亮堵塞的暗部，用柔和的高光过渡表现立体轮廓，让主体从背景中清晰分离。低清、模糊或压缩素材要抑制噪点和块状伪影，提升已有边缘及表面纹理的清晰度，避免锐化白边。成片要看得出清晰度、材质和光影层次的改善，不能只套滤镜或整体调色。",
+        "dust": "仅处理浮尘、毛絮、油膜和指纹，光影和曝光保持不变。",
+        "smooth": "仅抚平衣物运输挤压的杂乱折痕，保留设计压褶、运动褶皱、针织纹理、印花与自然垂坠。人物面部、姿势、背景和衣物轮廓保持不变。",
+        "glare": "仅收敛杂乱反射和刺眼的高光，保留必要反射，不猜测被遮挡的文字。"
+      },
+      "columns": 2
+    },
+    {
+      "n": "notes",
+      "t": "string",
+      "widget": "textarea",
+      "label": "补充要求（选填）",
+      "placeholder": "例如，压低蓝色漆面的反光，提亮散热片暗部",
+      "rows": 2,
+      "d": ""
+    }
+  ],
+  "assets": [
+    {
+      "zone": "primary",
+      "max": 14,
+      "required": true
+    }
+  ],
+  "counts": "=原图数",
+  "ratios": [
+    "auto",
+    "3:4",
+    "1:1",
+    "4:5",
+    "16:9",
+    "9:16",
+    "4:3",
+    "5:4",
+    "2:3",
+    "3:2"
+  ],
+  "controls": [
+    {
+      "key": "aspectRatio",
+      "label": "画幅比例",
+      "type": "ratio",
+      "primary": [
+        "auto",
+        "1:1",
+        "3:4",
+        "4:3",
+        "16:9",
+        "9:16",
+        "4:5",
+        "5:4"
+      ],
+      "display": {
+        "widget": "ratio-grid",
+        "columns": 4,
+        "automatic": "auto",
+        "density": "compact"
+      },
+      "labels": {
+        "auto": "跟随原图"
+      }
+    },
+    {
+      "key": "resolution",
+      "label": "分辨率",
+      "type": "tiles",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    },
+    {
+      "key": "imageCount",
+      "label": "处理张数",
+      "type": "count",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    }
+  ]
+}

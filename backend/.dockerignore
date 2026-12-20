@@ -1,0 +1,6 @@
+.env
+.env.*
+public/storage
+.voicetest
+**/__pycache__
+*.log

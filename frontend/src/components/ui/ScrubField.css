@@ -1,0 +1,63 @@
+/* Number field changed by dragging sideways; see ScrubField.tsx.
+   Tunables: --num-scrub-height, --num-scrub-radius, --num-scrub-fill,
+   --num-scrub-thumb, --num-scrub-thumb-opacity. */
+.num-scrub {
+  --ink: rgb(var(--c-editor-text, 28 29 32));
+  position: relative;
+  min-width: 0;
+  height: var(--num-scrub-height, 39px);
+  border-radius: var(--num-scrub-radius, 6px);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  isolation: isolate;
+}
+.num-scrub::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--fill);
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--num-scrub-fill, color-mix(in srgb, var(--ink) 11%, transparent));
+  pointer-events: none;
+}
+.num-scrub.is-compact { height: var(--num-scrub-height, 30px); border-radius: var(--num-scrub-radius, 7px); font-size: 12px }
+.num-scrub::after {
+  content: '';
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: clamp(2px, calc(var(--fill) - 2px), calc(100% - 5px));
+  width: 3px;
+  border-radius: 3px;
+  background: var(--num-scrub-thumb, currentColor);
+  opacity: var(--num-scrub-thumb-opacity, .22);
+  pointer-events: none;
+}
+.num-scrub:hover::after, .num-scrub:focus-within::after { opacity: var(--num-scrub-thumb-opacity, .45) }
+.num-scrub[data-editing=true]::after { display: none }
+.num-scrub-hit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 10px;
+  border-radius: inherit;
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: pan-y;
+  outline: none;
+}
+.num-scrub.is-compact .num-scrub-hit { padding: 0 8px; gap: 5px }
+.num-scrub-hit:focus-visible, .num-scrub[data-editing=true] { outline: 2px solid rgb(var(--c-mark, 83 92 17)); outline-offset: 2px }
+.num-scrub-label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: .76 }
+.num-scrub-value { flex: none }
+.num-scrub-input {
+  width: 0; flex: 1 1 4em; min-width: 3em; height: 100%;
+  border: 0; padding: 0; margin: 0; background: transparent; color: inherit; font: inherit; text-align: right; outline: none;
+}
+.num-scrub.is-disabled { opacity: .5 }
+.num-scrub.is-disabled .num-scrub-hit { cursor: not-allowed }

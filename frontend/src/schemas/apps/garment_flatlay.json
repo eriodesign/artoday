@@ -1,0 +1,161 @@
+{
+  "id": "garment_flatlay",
+  "title": "服装平铺",
+  "group": "商品视觉",
+  "imageEdit": {
+    "mode": "edit",
+    "resolution": "2K",
+    "recompose": true,
+    "instruction": "将原图内指定服装整理成一张垂直俯拍的电商平铺照片。只展示原图可见的同一面，消除透视倾斜，保持原有长宽比例、肩线、版型、颜色、花型位置、门襟、扣子数量、口袋和缝线。去掉模特、人体、衣架和无关配饰。领口、袖口或裤脚要完整入镜，四周留有均衡余量。小面积遮挡只按邻近面料自然衔接，不杜撰图案、文字或结构。只输出一张成品，不添加标题、尺寸线或对比图。",
+    "guide": [
+      "1–14 张上身照或挂拍图",
+      "每张原图输出 1 张平铺图",
+      "尽量使用正面、衣摆与袖口完整的照片。多件穿搭请明确选择要提取的衣物。",
+      "选择整理方式和底色。遮挡严重的细节无法准确复原，出图后请核对领口、图案和纽扣。"
+    ]
+  },
+  "fields": [
+    {
+      "n": "piece",
+      "label": "提取衣物",
+      "t": "enum",
+      "widget": "choice",
+      "d": "main",
+      "o": [
+        "main",
+        "top",
+        "bottom",
+        "dress"
+      ],
+      "labels": {
+        "main": "主体单件",
+        "top": "上装",
+        "bottom": "裤 / 裙",
+        "dress": "连衣裙"
+      },
+      "guidance": {
+        "main": "只提取画面中最主要的一件外层服装，排除内搭和其他服装。",
+        "top": "仅提取最外层上装，衣领朝上，双袖自然向两侧下方展开。",
+        "bottom": "仅提取下装，腰头水平，裤腿或裙摆自然铺开，排除上衣。",
+        "dress": "仅提取连衣裙整体，上身和裙摆相连，保持原有腰线和裙长。"
+      },
+      "columns": 2
+    },
+    {
+      "n": "arrangement",
+      "label": "整理方式",
+      "t": "enum",
+      "widget": "choice",
+      "d": "tidy",
+      "o": [
+        "tidy",
+        "natural"
+      ],
+      "labels": {
+        "tidy": "整齐平铺",
+        "natural": "自然铺放"
+      },
+      "guidance": {
+        "tidy": "摆正中心线，抚平挤压形成的杂褶，保留设计褶裥、压线与不对称剪裁。",
+        "natural": "沿重力方向保留少量自然起伏和柔软垂感，避免僵硬直边。"
+      },
+      "columns": 2
+    },
+    {
+      "n": "backdrop",
+      "label": "背景",
+      "t": "enum",
+      "widget": "choice",
+      "d": "white",
+      "o": [
+        "white",
+        "gray",
+        "linen"
+      ],
+      "labels": {
+        "white": "纯白",
+        "gray": "浅灰",
+        "linen": "亚麻布"
+      },
+      "guidance": {
+        "white": "置于纯白无缝平面，仅保留极淡的贴地阴影。",
+        "gray": "置于浅中性灰色哑光无缝平面，柔和接触阴影突出浅色边缘。",
+        "linen": "置于暖白细纹亚麻布上，柔和窗光与浅阴影，背景不得抢夺主体。"
+      },
+      "columns": 3
+    },
+    {
+      "n": "notes",
+      "t": "string",
+      "widget": "textarea",
+      "label": "补充要求（选填）",
+      "placeholder": "例如，只提取最外层的绿色夹克，保持拉链敞开",
+      "rows": 2,
+      "d": ""
+    }
+  ],
+  "assets": [
+    {
+      "zone": "primary",
+      "max": 14,
+      "required": true
+    }
+  ],
+  "counts": "=原图数",
+  "ratios": [
+    "auto",
+    "3:4",
+    "1:1",
+    "4:5",
+    "16:9",
+    "9:16",
+    "4:3",
+    "5:4",
+    "2:3",
+    "3:2"
+  ],
+  "controls": [
+    {
+      "key": "aspectRatio",
+      "label": "画幅比例",
+      "type": "ratio",
+      "primary": [
+        "auto",
+        "1:1",
+        "3:4",
+        "4:3",
+        "16:9",
+        "9:16",
+        "4:5",
+        "5:4"
+      ],
+      "display": {
+        "widget": "ratio-grid",
+        "columns": 4,
+        "automatic": "auto",
+        "density": "compact"
+      },
+      "labels": {
+        "auto": "跟随原图"
+      }
+    },
+    {
+      "key": "resolution",
+      "label": "分辨率",
+      "type": "tiles",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    },
+    {
+      "key": "imageCount",
+      "label": "处理张数",
+      "type": "count",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    }
+  ]
+}

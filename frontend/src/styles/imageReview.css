@@ -1,0 +1,87 @@
+.ir-task:has(.ir-strip):hover { background: rgb(var(--c-editor-text) / .018) }
+.ir-task .desk-row:hover { background: transparent }
+.ir-strip { display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-inline: contain }
+.ir-task .ir-strip { padding: 2px 20px 18px; gap: 12px }
+.ir-strip button { position: relative; flex: none; width: 60px; aspect-ratio: 1; border-radius: 8px; background: var(--soft) }
+.ir-task .ir-strip button { width: clamp(82px, 10cqw, 128px) }
+.ir-strip img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; border: 1px solid rgb(var(--c-editor-text) / .08) }
+.ir-strip button:hover, .ir-strip button[aria-current] { outline: 2px solid var(--accent); outline-offset: 2px }
+.ir-badge { position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center; width: 20px; height: 20px; background: var(--text); color: var(--paper); border-radius: 50%; border: 1px solid var(--paper) }
+.ir-badge[data-state=approved] { background: #237047; color: white }
+.ir-badge[data-state=changes] { background: #ad441d; color: white }
+.tw.tw-modal:has(.ir-layout) { padding: 0; overflow: hidden; width: min(1210px, 95vw); height: min(840px, 91dvh); display: flex; flex-direction: column }
+.tw-modal:has(.ir-layout) > .tw-section-heading { padding: 13px 18px 13px 24px; margin: 0; border-bottom: 1px solid var(--line) }
+.tw-modal:has(.ir-layout) > .tw-section-heading h2 { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.ir-layout { display: grid; grid-template-columns: minmax(0,1fr) clamp(330px,30vw,394px); flex: 1; min-height: 0 }
+.ir-gallery, .ir-side { display: flex; flex-direction: column; min-height: 0; overflow: hidden }
+.ir-gallery { padding: 0 20px; background: var(--soft) }
+.ir-side { border-left: 1px solid var(--line) }
+.ir-bar, .ir-send, .ir-who, .ir-foot, .ir-bar h3 { display: flex; align-items: center; gap: 9px }
+.ir-bar, .ir-foot, .ir-send { justify-content: space-between }
+.ir-bar { flex: none; min-height: 56px }
+.ir-bar b, .ir-who b, .ir-send b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ir-bar small, .ir-who small, .ir-bar a { flex: none }
+.ir-side .ir-bar { padding: 0 20px; border-bottom: 1px solid var(--line) }
+.ir-bar h3 { font-size: 15px; font-weight: 600 }
+.ir-stage { position: relative; flex: 1; min-height: 0; container-type: size; display: grid; place-items: center }
+.ir-photo { position: relative }
+.ir-photo > img { display: block; position: absolute; width: 100%; height: 100%; object-fit: contain; border-radius: 4px }
+.ir-mark { position: absolute; inset: 0; width: 100%; height: 100% }
+.tw button.ir-mark { cursor: crosshair }
+.ir-stage .ir-pin { position: absolute; transform: translate(-50%, -50%) }
+.ir-pin { border: 2px solid white; display: inline-grid; place-items: center; width: 23px; height: 23px; border-radius: 50% 50% 50% 5px; font-weight: 650; color: white; background: #32352b; font-size: 11px; box-shadow: 0 1px 5px #0003 }
+.ir-pin[data-active=true], .ir-pin:hover, .ir-pending { background: rgb(var(--c-lime)); color: rgb(var(--c-lime-ink)); z-index: 1; box-shadow: 0 0 0 5px #d4f44340, 0 1px 6px #0003 }
+.ir-prev, .ir-next { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 2px 7px #0001; border-radius: 50%; display: grid; place-items: center }
+.ir-prev { left: -10px }
+.ir-next { right: -10px }
+.ir-stage button:is(.ir-prev,.ir-next):disabled { visibility: hidden }
+.ir-stage button:is(.ir-prev,.ir-next):hover { color: var(--accent); border-color: currentColor }
+.ir-gallery .ir-strip { flex: none; padding: 5px; margin-top: 12px; gap: 12px }
+.ir-gallery .ir-strip button:first-child { margin-left: auto }
+.ir-gallery .ir-strip button:last-child { margin-right: auto }
+.ir-foot { flex-wrap: wrap; flex: none; padding-block: 11px 15px }
+.ir-foot > .tw-line { margin-left: auto; flex-wrap: wrap; gap: 12px }
+.ir-foot .tw-link, .ir-gallery .ir-bar a { color: var(--muted); font-size: 12px }
+.ir-thread { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; overscroll-behavior: contain }
+.ir-thread article { padding: 10px; border-radius: 8px }
+.ir-thread article[data-active=true] { background: var(--highlight) }
+.ir-who small { margin-left: auto; font-size: 11px }
+.ir-note { margin-left: 33px; padding-top: 3px; white-space: pre-wrap }
+.ir-note .ir-pin { vertical-align: top; margin: 0 6px 3px 0; border: 0; width: 20px; height: 20px; box-shadow: none }
+.ir-note p { display: inline; line-height: 1.7; overflow-wrap: anywhere }
+.ir-note b { margin-right: 7px }
+.ir-decision { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; font-weight: 600 }
+.ir-note [data-state=approved], .ir-decision[data-state=approved] { color: var(--positive) }
+.ir-note [data-state=changes], .ir-decision[data-state=changes], .tw small.ir-warning { color: var(--negative) }
+.ir-empty { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 7px; height: 100%; min-height: 80px; color: var(--muted) }
+.ir-empty b { color: var(--text); font-weight: 500 }
+.ir-compose { display: grid; gap: 10px; border-top: 1px solid var(--line); padding: 16px 20px 20px }
+.ir-compose textarea { height: 88px; resize: none; width: 100% }
+.ir-send .tw-btn { flex: none }
+.ir-verdict { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; padding-top: 4px }
+.ir-verdict .tw-btn { min-height: 40px }
+.ir-verdict button:first-child:hover { border-color: var(--negative); color: var(--negative) }
+@media (max-width: 760px) {
+  .tw.tw-modal:has(.ir-layout) { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; border: 0 }
+  .tw-modal:has(.ir-layout) > .tw-section-heading { padding: 8px 12px 8px 16px }
+  .ir-layout { display: flex; flex-direction: column; overflow: auto; overscroll-behavior: contain }
+  .ir-gallery { flex: 1.2 0 295px; padding: 0 14px }
+  .ir-side { flex: 1 0 auto; border: 0 }
+  .ir-bar { min-height: 40px }
+  .ir-gallery .ir-strip { margin-top: 5px; gap: 9px }
+  .ir-strip button { width: 43px }
+  .ir-task .ir-strip { padding: 4px 14px 14px; gap: 9px }
+  .ir-foot { padding: 4px 0 8px }
+  .ir-side .ir-bar { padding: 0 14px }
+  .ir-thread { padding: 4px; flex: 1 0 auto; max-height: 32dvh; min-height: 72px }
+  .ir-empty { min-height: 52px; gap: 2px }
+  .ir-empty svg { display: none }
+  .ir-compose { gap: 6px; padding: 9px 14px max(12px, env(safe-area-inset-bottom)) }
+  .ir-compose textarea { height: 62px; font-size: 16px }
+  .ir-verdict { padding-top: 0 }
+}
+@media (min-width: 761px) and (max-height: 600px) {
+  .ir-gallery, .ir-side { overflow-y: auto }
+  .ir-stage { min-height: 150px }
+  .ir-thread { min-height: 110px }
+}

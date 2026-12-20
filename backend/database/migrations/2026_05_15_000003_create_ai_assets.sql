@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS `ai_assets` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  `project_id` BIGINT UNSIGNED NULL,
+  `type` ENUM('image','video','audio','font','other') NOT NULL DEFAULT 'image',
+  `source` ENUM('upload','ai_generated','external') NOT NULL DEFAULT 'upload',
+  `filename` VARCHAR(255) NOT NULL,
+  `original_filename` VARCHAR(255) NULL,
+  `mime_type` VARCHAR(100) NULL,
+  `file_size` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `width` INT NULL,
+  `height` INT NULL,
+  `duration` INT NULL,
+  `url` VARCHAR(500) NOT NULL,
+  `metadata_json` JSON NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `idx_project_id` (`project_id`),
+  KEY `idx_source` (`source`),
+  KEY `idx_type` (`type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

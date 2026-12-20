@@ -1,0 +1,175 @@
+.home-composer {
+  min-inline-size: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid rgb(var(--c-editor-border));
+  border-radius: 22px;
+  text-align: left;
+  box-shadow: 0 6px 24px #4648250a, 0 2px 3px #383a2705;
+  transition: border-color .16s, box-shadow .16s;
+}
+.home-composer:focus-within, .home-composer.is-dragging {
+  border-color: rgb(var(--c-mark) / .7);
+  box-shadow: 0 0 0 3px rgb(var(--c-lime) / .18);
+}
+.home-composer.is-dragging { border-style: dashed }
+.compose-modes {
+  width: fit-content;
+  max-width: 100%;
+  display: flex;
+  background: rgb(var(--c-editor-surface-2));
+  padding: 3px;
+  border-radius: 12px;
+  gap: 2px;
+}
+.compose-modes button, .home-composer .home-reference-actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 11px;
+  height: 33px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgb(var(--c-editor-muted));
+  border-radius: 9px;
+}
+.compose-modes button:hover, .home-composer .home-reference-actions > button:hover {
+  background: rgb(var(--c-editor-text) / .05);
+  color: rgb(var(--c-editor-text));
+}
+.compose-modes button[aria-pressed=true] {
+  background: rgb(var(--c-editor-surface));
+  color: rgb(var(--c-editor-text));
+  box-shadow: 0 1px 4px #161a0912, inset 0 0 0 1px rgb(var(--c-editor-border) / .8);
+}
+.compose-modes button[aria-pressed=true] svg { color: rgb(var(--c-mark)) }
+.home-composer > textarea {
+  padding: 15px 4px 10px;
+  min-height: 87px;
+  max-height: 260px;
+  font-size: 15px;
+  line-height: 1.55;
+  field-sizing: content;
+}
+.home-composer [data-refs] {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  margin: 16px 3px 0;
+}
+.compose-ref {
+  display: flex; align-items: center; min-width: 0; max-width: min(100%, 270px);
+  padding: 5px; gap: 9px; border: 1px solid rgb(var(--c-editor-border));
+  background: rgb(var(--c-editor-surface)); border-radius: 14px;
+}
+.compose-ref[data-state=error] { color: rgb(var(--c-hot)); border-color: currentColor }
+.compose-ref[data-skill] {
+  background: rgb(var(--c-lime) / .09);
+  border-color: rgb(var(--c-mark) / .23);
+}
+.compose-ref :is(.ref-icon, .ref-thumb, .ref-avatar) {
+  position: relative; width: 42px; height: 42px; border-radius: 9px;
+  display: grid; place-items: center; flex: none; overflow: hidden;
+}
+.compose-ref .ref-icon { color: rgb(var(--c-mark)); background: rgb(var(--c-lime) / .28) }
+.compose-ref .ref-icon svg { width: 20px; height: 20px }
+.ref-thumb img, .ref-avatar { width: 100%; height: 100%; object-fit: cover; object-position: center 28% }
+.ref-thumb svg {
+  position: absolute; width: 100%; height: 100%; padding: 12px; color: white;
+  background: #0006; opacity: 0;
+}
+.ref-thumb:is(:hover,:focus-visible) svg, .ref-thumb svg.animate-spin { opacity: 1 }
+.ref-caption { display: grid; min-width: 0; gap: 2px; text-align: left; font-size: 13px; font-weight: 500 }
+.ref-caption small { font-size: 11px; color: rgb(var(--c-editor-muted)) }
+.ref-caption span, .compose-recent button span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.compose-ref > button:last-child {
+  flex: none; width: 30px; height: 34px; border-radius: 9px;
+  display: grid; place-items: center; color: rgb(var(--c-editor-muted));
+}
+.compose-ref > button:last-child svg { width: 15px; height: 15px }
+.compose-ref > button:last-child:hover { color: inherit; background: rgb(var(--c-editor-text) / .07) }
+.compose-recent {
+  display: flex; align-items: center; gap: 12px; color: rgb(var(--c-editor-muted));
+  font-size: 12px; padding: 0 6px; margin-top: 12px;
+}
+.compose-recent > span, .compose-recent button {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 34px;
+}
+.compose-recent > div { display: flex; min-width: 0; gap: 6px; overflow-x: auto; scrollbar-width: thin }
+.compose-recent > div button {
+  max-width: min(250px,100%); color: rgb(var(--c-editor-text)); font-size: 12px;
+  padding: 0 10px; border-radius: 10px; border: 1px solid rgb(var(--c-editor-border));
+  background: rgb(var(--c-editor-surface));
+}
+.compose-recent svg { flex: none; color: rgb(var(--c-editor-muted)) }
+.compose-recent button:hover { color: rgb(var(--c-mark)); border-color: currentColor }
+.home-composer [data-mode-fields] { margin: 0 0 12px }
+.home-composer [data-testid="skill-picker-trigger"] > span { display: none }
+.home-composer [data-testid="skill-picker-trigger"].text-mark { color: rgb(var(--c-mark)); background: rgb(var(--c-lime) / .15) }
+.compose-tools {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  border-top: 1px solid rgb(var(--c-editor-border) / .75);
+  padding-top: 12px;
+}
+.home-composer .home-reference-actions > button { color: inherit; padding: 0 9px }
+.home-composer [data-submit] {
+  background: rgb(var(--c-lime));
+  color: rgb(var(--c-lime-ink));
+  border-radius: 11px;
+  height: 40px;
+  padding: 0 18px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.home-composer [data-submit]:hover { filter: brightness(.96) }
+.compose-hint {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 11px 6px 0;
+  color: rgb(var(--c-editor-muted));
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: left;
+}
+.compose-hint span:last-child { flex: none }
+@media (max-width:700px) {
+  .home-composer { padding: 11px; border-radius: 17px }
+  .compose-modes { width: 100% }
+  .compose-modes button { flex: 1; padding: 0 3px; height: 36px; font-size: 12px }
+  .home-composer > textarea { font-size: 16px; min-height: 96px }
+  .home-composer [data-mode-fields] { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)) }
+  .home-composer [data-mode-fields] > button { width: 100%; min-width: 0; gap: 4px; padding-inline: 8px }
+  .home-composer [data-mode-fields] > button > svg { flex: none }
+  .home-composer [data-mode-fields] > button > span { white-space: nowrap; min-width: 0 }
+  .home-composer [data-mode-fields] > button > span:nth-child(2) { margin-left: auto }
+  .home-composer [data-mode-fields=image] { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .compose-tools { display: grid; gap: 7px; padding-top: 6px }
+  .compose-tools > div:last-child, .home-composer [data-submit] { width: 100% }
+  .home-composer .home-reference-actions { display:grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 2px }
+  .home-composer .home-reference-actions > button {
+    padding: 5px 0; height: auto; min-height: 50px; gap: 4px; font-size: 12px;
+    flex-direction: column; white-space: normal; overflow-wrap: anywhere; line-height: 1.2;
+  }
+  .home-composer [data-refs] { gap: 6px; margin-inline: 0 }
+  .compose-ref { gap: 5px; padding: 4px }
+  .compose-recent { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 3px; margin-top: 6px; padding: 0 2px }
+  .compose-recent > div { grid-column: 1 / -1; grid-row: 2 }
+  .compose-recent > div button { min-height: 40px }
+  .home-composer .home-reference-actions > button > svg { width: 17px; height: 17px }
+  .compose-hint span:last-child { display: none }
+}
+@media (max-width: 374px) {
+  .home-composer [data-mode-fields=image] > button { padding-inline: 4px; font-size: 11px; gap: 2px }
+  .home-composer [data-mode-fields=image] > button > svg { width: 11px }
+}
+@media (max-width: 540px) {
+  :root:not([lang^="zh"]) .home-composer [data-mode-fields] > button {
+    display: grid; grid-template-columns: 1fr auto; gap: 2px; height: auto; padding: 7px; text-align: left;
+  }
+  :root:not([lang^="zh"]) .home-composer [data-mode-fields] > button > span:first-child {
+    grid-column: 1 / -1; font-size: 11px; overflow: hidden; text-overflow: ellipsis;
+  }
+  :root:not([lang^="zh"]) .home-composer [data-mode-fields] > button > span:nth-child(2) { margin-left: 0 }
+}

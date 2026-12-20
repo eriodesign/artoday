@@ -1,0 +1,43 @@
+Artoday
+Copyright (C) 2026 eriodesign
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version. See LICENSE.
+
+-------------------------------------------------------------------------------
+Third-party work included in or adapted by this repository
+-------------------------------------------------------------------------------
+
+HyperFrames
+  Copyright 2026 HeyGen, Inc. Licensed under the Apache License, Version 2.0.
+  Adapted in backend/internal/videoanalysis/curve.go and
+  backend/internal/motiontemplates/. Licence and notice: third_party/hyperframes/
+
+rea-video
+  Copyright 2026 JuneYaooo. Licensed under the Apache License, Version 2.0.
+  Adapted in backend/internal/videoanalysis/. Licence and notice:
+  third_party/rea-video/
+
+shuohao-skills
+  Copyright 2026 烁皓. Licensed under the Apache License, Version 2.0.
+  Used by the film skills (backend/database/migrations/*_film_skills.sql) and
+  frontend/public/third-party/shuohao-skills/. Licence and notice:
+  third_party/shuohao-skills/
+
+motion-design-skill
+  Copyright (c) 2025 LottieFiles. Licensed under the MIT License.
+  Adapted in backend/internal/motiontemplates/. Licence and notice:
+  third_party/motion-design-skill/
+
+pigo
+  Copyright (c) 2018 Endre Simo. Licensed under the MIT License.
+  Vendored in backend/internal/storage/pigo/ (see its LICENSE).
+
+Dependencies installed by npm and Go modules keep their own licences; see
+frontend/package-lock.json, mcp/package-lock.json and backend/go.mod.
+Fonts are distributed under the SIL Open Font License 1.1 by their packages.
+
+Model and product names mentioned in the code and documentation are
+trademarks of their respective owners.

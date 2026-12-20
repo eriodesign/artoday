@@ -1,0 +1,74 @@
+.prop-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 12px }
+.prop-fields > * { grid-column:1/-1; min-width:0 }
+.prop-fields > [data-span="half"] { grid-column:auto }
+.prop-field { display:grid; align-content:start; min-width:0; gap:8px; font-size:13px; font-weight:550 }
+.prop-choice { container-type:inline-size; min-width:0; font-size:12px; line-height:1.35; font-weight:550 }
+.prop-choice .prop-options { display:grid; gap:7px }
+.prop-choice .prop-options label { position:relative; display:grid; min-width:0; margin:0; cursor:pointer }
+.prop-choice .prop-options input[type=radio] { position:absolute; width:1px; height:1px; padding:0; opacity:0; pointer-events:none }
+.prop-options .prop-card {
+  display:flex; flex-direction:column; justify-content:center; align-items:center; gap:5px;
+  text-align:center; overflow-wrap:anywhere; border-radius:11px; border:1px solid transparent;
+  background:#f6f7f9; color:#626779; min-height:clamp(72px, 30cqi, 104px); padding:6px 2px;
+  transition:background-color .15s,border-color .15s,color .15s
+}
+.prop-options svg { color:#abb0be }
+.prop-choice[data-density=compact] .prop-options { gap:5px }
+.prop-choice[data-density=compact] .prop-options .prop-card {
+  min-height:52px; padding:4px 0; gap:3px; border-radius:8px; font-size:11px; line-height:14px
+}
+.prop-choice[data-density=compact] .prop-options svg { width:21px; height:21px }
+.prop-choice[data-density=compact] button.prop-more { margin-top:3px }
+.prop-options label:hover :where(input:enabled:not(:checked)) + span, .prop-options [data-highlighted] .prop-card { background:#eff0f6 }
+.prop-options input:disabled + span { opacity:.45; cursor:not-allowed }
+.prop-options input:checked + span { background:rgb(var(--c-lime) / .24); border-color:rgb(var(--c-mark) / .7); color:rgb(var(--c-mark)) }
+.prop-options input:checked + span svg { color:inherit }
+.prop-options input:focus-visible + span { box-shadow:inset 0 0 0 100vmax rgb(var(--c-editor-text) / .14) }
+.prop-choice button.prop-more { display:flex; align-items:center; gap:3px; margin:6px auto 0; padding:2px 10px; color:#676c7b; font-size:12px; cursor:pointer }
+.prop-more[aria-expanded=true] svg { transform:rotate(180deg) }
+.prop-choice[data-widget=segmented] .prop-options { background:#edeef1; padding:3px; border-radius:10px; gap:2px }
+.prop-choice[data-widget=segmented] label > span { min-height:30px; padding:4px 1px; color:#252731; font-weight:650; background:transparent; border:0; border-radius:8px }
+.prop-choice[data-widget=segmented] label:hover span { background:#ffffff80 }
+.prop-choice[data-widget=segmented] input:checked + span { background:white; box-shadow:0 1px 4px #17213c14 }
+button.prop-switch { display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; text-align:left; font-size:13px; font-weight:550; min-height:28px; cursor:pointer }
+.prop-switch > span { flex:none; width:38px; padding:3px; border-radius:20px; background:#dfe1e7 }
+.prop-switch > span::before { content:''; display:block; width:16px; height:16px; background:white; border-radius:50%; box-shadow:0 1px 4px #14192b24; transition:transform .16s }
+.prop-switch[aria-checked=true] > span { background:rgb(var(--c-mark)) }
+.prop-switch[aria-checked=true] > span::before { transform:translateX(16px) }
+
+/* 在白色表单和浮层中用描边标示选项。 */
+:is(.studio-assistant, .image-sheet-form, .ratio-popover) .prop-choice .prop-options { background: transparent; padding: 0 }
+:is(.studio-assistant, .image-sheet-form, .ratio-popover) .prop-choice[data-widget=segmented] .prop-options { gap: 4px }
+:is(.studio-assistant, .image-sheet-form, .ratio-popover) .prop-choice label > span {
+  background: rgb(var(--c-editor-surface)); color: rgb(var(--c-editor-text));
+  border: 1px solid rgb(var(--c-editor-border)); box-shadow: none;
+}
+:is(.studio-assistant, .image-sheet-form, .ratio-popover) .prop-options svg { color: rgb(var(--c-editor-muted)) }
+:is(.studio-assistant, .image-sheet-form, .ratio-popover) .prop-options label:hover input:enabled + span { border-color: rgb(var(--c-mark) / .55) }
+:is(.studio-assistant, .image-sheet-form, .ratio-popover) .prop-options input:checked + span {
+  border-color: rgb(var(--c-mark) / .7); background: rgb(var(--c-lime) / .24); color: rgb(var(--c-mark));
+}
+
+[data-theme=dark] .prop-choice {
+  .prop-options .prop-card {
+    color: rgb(var(--c-editor-text));
+    background: rgb(var(--c-field));
+    border-color: rgb(var(--c-field-line));
+  }
+  .prop-options svg, button.prop-more { color: rgb(var(--c-editor-muted)) }
+  .prop-options label:hover input:enabled:not(:checked) + span { background: #313742 }
+  .prop-options input:checked + span {
+    background: rgb(var(--c-lime) / .12);
+    border-color: rgb(var(--c-lime) / .58);
+    color: rgb(var(--c-mark));
+  }
+  .prop-options input:checked + span svg { color: inherit }
+  &[data-widget=segmented] .prop-options { background: rgb(var(--c-recess)) }
+  &[data-widget=segmented] .prop-options label > span { color: rgb(var(--c-editor-muted)) }
+  &[data-widget=segmented] .prop-options input:checked + span { color: rgb(var(--c-mark)); background: #333e29 }
+}
+[data-theme=dark] .prop-switch:not([aria-checked=true]) > span { background: #535a67 }
+@media (max-width: 700px) {
+  .prop-choice[data-widget=segmented] label > span { min-height: 36px }
+  .prop-choice button.prop-more { min-height: 34px }
+}

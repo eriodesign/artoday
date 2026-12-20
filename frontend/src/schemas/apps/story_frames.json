@@ -1,0 +1,181 @@
+{
+  "id": "story_frames",
+  "renderer": "story",
+  "title": "分镜工作台",
+  "group": "基础创作",
+  "fields": [
+    {
+      "n": "story",
+      "label": "故事与画面风格",
+      "t": "string",
+      "widget": "textarea",
+      "d": "",
+      "placeholder": "例如，清晨的咖啡店，咖啡师冲泡一杯手冲咖啡，暖调胶片摄影"
+    },
+    {
+      "n": "frames",
+      "label": "逐镜安排",
+      "t": "array",
+      "widget": "storyboard",
+      "optics": [
+        {
+          "key": "focal_mm",
+          "label": "等效焦距",
+          "options": [
+            { "value": "auto", "label": "自动" },
+            { "value": "18", "label": "18 mm · 超广角" },
+            { "value": "24", "label": "24 mm · 广角" },
+            { "value": "35", "label": "35 mm · 环境" },
+            { "value": "50", "label": "50 mm · 标准" },
+            { "value": "85", "label": "85 mm · 人像" },
+            { "value": "135", "label": "135 mm · 长焦" }
+          ]
+        },
+        {
+          "key": "aperture",
+          "label": "光圈",
+          "options": [
+            { "value": "auto", "label": "自动" },
+            { "value": "1.8", "label": "f/1.8 · 浅景深" },
+            { "value": "2.8", "label": "f/2.8 · 柔焦背景" },
+            { "value": "4", "label": "f/4 · 层次" },
+            { "value": "5.6", "label": "f/5.6 · 均衡" },
+            { "value": "8", "label": "f/8 · 深景深" },
+            { "value": "11", "label": "f/11 · 风光" }
+          ]
+        }
+      ],
+      "angles": [
+        "远景",
+        "平视中景",
+        "近景",
+        "特写",
+        "俯拍",
+        "仰拍",
+        "背影跟拍",
+        "过肩镜头"
+      ],
+      "d": [
+        {
+          "angle": "远景",
+          "action": "交代环境和主体所在位置",
+          "model": "shared",
+          "aux": "shared",
+          "primary": "shared"
+        },
+        {
+          "angle": "平视中景",
+          "action": "展现主体的关键动作",
+          "model": "shared",
+          "aux": "shared",
+          "primary": "shared"
+        },
+        {
+          "angle": "特写",
+          "action": "聚焦动作完成后的细节",
+          "model": "shared",
+          "aux": "shared",
+          "primary": "shared"
+        },
+        {
+          "angle": "俯拍",
+          "action": "从上方展示空间关系",
+          "model": "shared",
+          "aux": "shared",
+          "primary": "shared"
+        },
+        {
+          "angle": "近景",
+          "action": "展示主体的变化",
+          "model": "shared",
+          "aux": "shared",
+          "primary": "shared"
+        },
+        {
+          "angle": "背影跟拍",
+          "action": "主体离开，留下环境",
+          "model": "shared",
+          "aux": "shared",
+          "primary": "shared"
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "zone": "model",
+      "max": 1,
+      "required": false
+    },
+    {
+      "zone": "aux",
+      "max": 1,
+      "required": false
+    },
+    {
+      "zone": "primary",
+      "max": 1,
+      "required": false
+    }
+  ],
+  "defaultCount": 3,
+  "counts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "ratios": [
+    "16:9",
+    "9:16",
+    "3:4",
+    "4:3",
+    "1:1",
+    "4:5",
+    "3:2",
+    "2:3",
+    "5:4"
+  ],
+  "controls": [
+    {
+      "key": "aspectRatio",
+      "label": "画幅比例",
+      "type": "ratio",
+      "primary": [
+        "16:9",
+        "9:16",
+        "3:4",
+        "4:3",
+        "1:1",
+        "4:5",
+        "3:2",
+        "2:3"
+      ],
+      "display": {
+        "widget": "ratio-grid",
+        "columns": 4,
+        "density": "compact"
+      }
+    },
+    {
+      "key": "resolution",
+      "label": "分辨率",
+      "type": "tiles",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "full"
+    },
+    {
+      "key": "imageCount",
+      "label": "镜头数",
+      "type": "count",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "full"
+    }
+  ]
+}

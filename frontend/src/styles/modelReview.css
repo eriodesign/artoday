@@ -1,0 +1,207 @@
+.model-review {
+  --review-well: rgb(var(--c-editor-muted) / .09);
+  --review-hover: rgb(var(--c-editor-muted) / .16);
+  --review-selected: rgb(var(--c-lime) / .18);
+  margin-top:16px;
+  color:var(--color-editor-text);
+  font-size:14px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.model-review :is(button,a,select,input,summary) { cursor:pointer; touch-action:manipulation }
+.model-review :is(button,a) {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  padding:0; border:0; border-radius:9px; background:none; color:inherit; text-decoration:none;
+  font-weight:600; line-height:1.5; white-space:normal; transition:background-color .15s;
+}
+.model-review button:where(:not(:disabled,[aria-pressed=true],[aria-current=true])):hover { background-color:var(--review-hover) }
+.model-review button:disabled { opacity:.5; cursor:wait }
+.model-review svg { flex:none; display:block; width:17px; height:17px }
+.model-review :is(h2,p,figure,article) { margin:0 }
+.model-review h2 { font-size:15px; font-weight:620; letter-spacing:-.2px; line-height:1.4 }
+.model-review :is(small,.muted) { color:var(--color-mute); font-size:12px }
+.model-review :is(.tab,.clock,aside) { font-variant-numeric:tabular-nums }
+.model-review :is(.row,.pick,.panes,.panel-top,.steps,.disc,.links) { display:flex; align-items:center; gap:8px }
+.model-review .panel-top { flex-wrap:wrap; justify-content:space-between }
+.model-review .layout { display:grid; grid-template-columns:minmax(0,1fr) 345px; gap:18px; align-items:start }
+.model-review :is(.deck,aside) {
+  min-width:0; width:auto; background:var(--color-sheet); border:1px solid var(--color-line); border-radius:19px;
+}
+.model-review .deck { padding:12px 12px 14px }
+
+/* Keep both sources on the same scale and leave room for playback below the videos. */
+.model-review figure { flex:1; min-width:0 }
+.model-review .pick { padding:0 2px 9px; position:relative; gap:6px }
+.model-review .pick label,.model-review .diag strong {
+  display:block; flex:0 0 25px; font-size:12px; font-weight:700; line-height:25px; text-align:center;
+  border-radius:7px; background:var(--review-well);
+}
+.model-review .pick select {
+  --select-chevron:none;
+  --select-inset:0px;
+  appearance:none; padding:5px 22px 5px 4px; border:0; border-radius:6px; background:transparent;
+  min-width:0; flex:1; font-size:13px; font-weight:650; text-overflow:ellipsis;
+}
+.model-review .pick select:hover { background-color:var(--review-well) }
+.model-review .pick option { background:var(--color-sheet); color:var(--color-editor-text) }
+.model-review .pick svg { position:absolute; right:4px; pointer-events:none }
+.model-review .cover { border-radius:11px; overflow:hidden; background:var(--color-onyx); position:relative }
+.model-review .cover video {
+  display:block; width:100%; height:clamp(220px,min(57svh,100svh - 430px,53cqw),595px);
+  object-fit:contain; cursor:pointer;
+}
+.model-review .cover .listen {
+  position:absolute; bottom:10px; left:10px; min-height:35px; min-width:35px; padding:6px 9px;
+  font-size:12px; background:rgb(var(--c-onyx) / .78); color:rgb(var(--c-inverse));
+  backdrop-filter:blur(8px); border-radius:20px;
+}
+.model-review .cover .listen:hover { background:var(--color-onyx) }
+.model-review .cover .listen[aria-pressed=true],.model-review .play {
+  color:var(--color-lime-ink); background:var(--color-lime);
+}
+.model-review .range { margin: 10px 0 6px; --num-scrub-height: 20px }
+.model-review .row { justify-content:space-between; gap:6px; flex-wrap:wrap }
+.model-review .play { min-height:39px; min-width:93px; padding:6px 10px; font-size:13px }
+.model-review .play:not(:disabled):hover { background-color:color-mix(in srgb,var(--color-lime),var(--color-lime-ink) 8%) }
+.model-review .play svg { fill:currentColor; stroke:none }
+.model-review .clock { font-size:13px; font-weight:600; white-space:nowrap; margin-right:auto }
+.model-review .when { color:var(--color-mute); font-weight:450 }
+.model-review .steps { gap:1px }
+.model-review .steps button { width:35px; height:35px }
+.model-review .disc { padding:3px; background:var(--review-well); border-radius:50px; gap:0 }
+.model-review .disc button {
+  font-size:12px; min-width:44px; padding:6px 10px; color:var(--color-mute); border-radius:50px; white-space:nowrap;
+}
+.model-review .disc button[aria-pressed=true] {
+  background:var(--color-sheet); box-shadow:0 1px 6px rgb(var(--c-onyx) / .12); color:var(--color-editor-text);
+}
+.model-review .problem { font-size:13px; text-align:center; color:var(--color-mute) }
+.model-review .problem:not(:empty) { display:flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap; padding-top:12px }
+.model-review .problem[data-failed=true] { color:var(--color-hot) }
+.model-review .problem button { padding:4px 10px; background:var(--review-well) }
+
+/* Dialogue and measured events for the current shot. */
+.model-review .copy { margin-top:13px; background:var(--review-well); border-radius:12px; padding:11px 14px }
+.model-review .copy p { white-space:pre-line; margin-top:6px; font-size:14px; line-height:1.5 }
+.model-review details { margin:13px 3px 0; font-size:12px }
+.model-review summary {
+  list-style:none; display:flex; align-items:center; gap:4px; font-weight:600;
+  line-height:1.8; width:fit-content; border-radius:5px;
+}
+.model-review summary::-webkit-details-marker { display:none }
+.model-review details[open] summary svg { transform:rotate(-180deg) }
+.model-review .diag { padding:5px 0 7px }
+.model-review .diag article { display:flex; align-items:flex-start; gap:10px; padding:8px 0 }
+.model-review .diag article+article,.model-review aside section+section { border-top:1px solid var(--color-line) }
+.model-review .diag article div { display:grid; min-width:0; gap:6px }
+.model-review .diag p { display:flex; flex-wrap:wrap; gap:3px; align-items:center }
+.model-review .diag small { display:inline-block; min-width:69px }
+.model-review .diag button { background:var(--review-well); font-weight:500; font-size:12px; padding:4px 7px; min-width:43px }
+.model-review .diag button:hover { background:var(--review-selected); color:var(--color-mark) }
+
+/* Take selection, shot navigation and audio tracks. */
+.model-review aside section { padding:16px 17px }
+.model-review .takes { margin:11px 0 9px; display:grid; gap:6px }
+.model-review :is(.takes,.editBox) button {
+  width:100%; border:1px solid var(--color-line); text-align:left; padding:9px 10px; font-size:13px;
+}
+.model-review .takes button {
+  display:grid; grid-template-columns:auto 1fr auto; gap:7px; justify-items:start;
+}
+.model-review :is(.takes,.editBox) button[aria-pressed=true] {
+  background:var(--review-selected); color:var(--color-mark); border-color:rgb(var(--c-mark) / .42);
+}
+.model-review :is(.takes,.editBox) strong { font-weight:600 }
+.model-review .takes button[data-key="wearPace"] strong { font-size:12px }
+.model-review :is(.takes,.editBox) b { font-size:12px; font-weight:550; text-align:right }
+.model-review .takes b { justify-self:end; white-space:nowrap }
+.model-review .takes strong+span { font-size:11.5px; font-weight:500; color:var(--color-mute) }
+.model-review .editBox:not([hidden]) { padding-bottom:12px; border-bottom:1px solid var(--color-line); margin-top:10px }
+.model-review .editBox button { display:flex; justify-content:space-between; gap:6px; padding:10px }
+.model-review .editBox p+button { margin-top:8px }
+.model-review .editBox p { margin-top:7px }
+.model-review :is(.editBox p,.hint,.method,.detail) { font-size:12px; color:var(--color-mute); line-height:1.65 }
+.model-review .direct,.model-review .marks { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:10px }
+.model-review .direct { margin-bottom:10px }
+.model-review .direct button { font-size:12px; color:var(--color-mark); background:var(--review-well); padding:5px 7px }
+.model-review .timing { margin-right:auto }
+.model-review .loop { font-size:12px; padding:5px 9px; border:1px solid var(--color-line); gap:5px }
+.model-review .loop svg { width:15px; height:15px }
+.model-review .marks button { font-size:12px; padding:6px 9px; min-height:34px; background:var(--review-well) }
+.model-review :is(.marks,.direct) button:hover { background:var(--review-hover) }
+.model-review .marks small { color:inherit; font-weight:400; font-size:11.5px; opacity:.85 }
+.model-review .marks button[aria-current=true],.model-review .direct button[aria-pressed=true],
+.model-review .loop[aria-pressed=true],.model-review .links a {
+  background:var(--color-editor-text); color:var(--color-sheet); border-color:transparent;
+}
+.model-review .bars { display:grid; gap:6px; margin:11px 0 }
+.model-review .bars button {
+  display:grid; grid-template-columns:15px 1fr 49px; gap:5px; min-height:22px; font-size:12px; line-height:1.45;
+}
+.model-review .bars .track {
+  width:100%; height:14px; display:block; position:relative; background:var(--review-well); border-radius:3px; overflow:hidden;
+}
+.model-review .bars :is(i,em) { position:absolute; inset-block:0; width:2px; background:var(--color-mark) }
+.model-review .bars button:first-child i { background:var(--color-faint) }
+.model-review .bars em { background:var(--color-editor-text); box-shadow:0 0 0 1px var(--color-sheet) }
+.model-review .bars b { text-align:right; white-space:nowrap; font-weight:550 }
+.model-review .meta,.model-review .mixNote { margin-top:6px }
+.model-review .links { padding:0 16px 15px }
+.model-review .links a { min-height:38px; flex:1; padding:6px 10px; font-size:13px }
+.model-review .links a:hover { background:var(--color-mark) }
+.model-review footer {
+  display:flex; justify-content:space-between; align-items:center; gap:5px; margin:13px 3px 0;
+  color:var(--color-mute); font-size:12px; flex-wrap:wrap;
+}
+.model-review footer button { font-size:12px; padding:4px 6px }
+
+@container help (min-width:781px) {
+  .model-review .deck:not(:has(details[open])) { position:sticky; top:76px }
+}
+@container help (max-width:950px) {
+  .model-review .layout { grid-template-columns:minmax(0,1fr) 305px; gap:12px }
+  .model-review .clock,.model-review .pick select { font-size:12px }
+  .model-review .row { gap:5px }
+  .model-review .disc button { min-width:36px; padding:6px }
+  .model-review .play { min-width:75px }
+  .model-review .steps button { width:30px }
+  .model-review .deck { padding:10px }
+  .model-review aside section { padding:14px }
+}
+@container help (max-width:780px) {
+  .model-review .layout { grid-template-columns:minmax(0,1fr) }
+  .model-review .cover video { height:clamp(168px,min(54svh,100svh - 440px,78cqw),460px) }
+  .model-review .steps button { width:35px }
+  .model-review .disc button { min-width:45px; padding:6px 8px }
+  .model-review .takes { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .model-review aside { display:flex; flex-direction:column }
+  .model-review aside .cuebox { order:-1; border-top:0; border-bottom:1px solid var(--color-line) }
+}
+@container help (max-width:590px) {
+  .model-review :is(.deck,aside) { border-radius:13px }
+  .model-review .deck { padding:7px 7px 10px }
+  .model-review .pick { padding:0 0 5px; gap:2px }
+  .model-review .pick label { flex:0 0 21px; line-height:22px; font-size:11px }
+  .model-review .pick select { --select-inset:-6px; font-size:12px; padding:7px 16px 7px 2px }
+  .model-review .pick svg { width:13px; right:1px }
+  .model-review .panes { gap:5px }
+  .model-review .cover { border-radius:8px }
+  .model-review .cover .listen { left:6px; bottom:6px; font-size:11px; gap:4px; padding:6px 8px }
+  .model-review .listen svg { width:16px; height:16px }
+  .model-review .takes { grid-template-columns:1fr; margin:8px 0 }
+  .model-review .steps button { width:30px; height:34px }
+  .model-review .play { font-size:12px; min-height:35px; min-width:64px; padding:6px; gap:4px }
+  .model-review .play svg { width:14px; height:14px }
+  .model-review .clock { font-size:11.5px }
+  .model-review .disc button { font-size:11.5px; min-width:30px; padding:6px }
+  .model-review .marks { gap:5px }
+  .model-review .marks button { padding:5px 8px }
+  .model-review .copy { margin-top:10px; padding:9px 11px }
+  .model-review .copy p { font-size:13px }
+  .model-review footer { font-size:11px }
+  .model-review footer span+span { display:none }
+}
+@container help (max-width:345px) {
+  .model-review .disc { margin-left:auto; width:100% }
+  .model-review .disc button { flex:1 }
+}

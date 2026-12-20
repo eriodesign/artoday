@@ -1,0 +1,231 @@
+/* Cape 40–41. Break on workspace width, including the collapsible nav. */
+.viral-page .viral-shell[data-live=true] { max-width: 1680px; padding: 8px clamp(12px, 2cqw, 34px) 22px }
+.viral-resume, .vl-pending, .vl-row, .vl-top > button, .vl-actions, .vl-tabs > button, .vl-outline,
+.vl-settings, .vl-rail-title button, .vl-task button, .vl-head small, .vl-filters, .vl-freeze, .vl-link, .vl-note > button {
+  display: flex; align-items: center; gap: 6px
+}
+.viral-resume { margin: 0 0 18px; padding: 10px 14px; border-radius: 14px; background: var(--vv-wash); font-size: 13px }
+.viral-resume span { margin-right: auto }
+.vl-alert {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 14px 20px; margin: 0 0 18px; padding: 14px 18px;
+  border-radius: 18px;
+  border: 1px solid rgb(var(--c-hot) / .22);
+  background: color-mix(in srgb, rgb(var(--c-hot)) 5%, rgb(var(--c-editor-surface)));
+  box-shadow: 0 3px 16px rgb(var(--c-hot) / .05);
+  color: rgb(var(--c-editor-text));
+}
+[data-theme=dark] .vl-alert {
+  border-color: rgb(var(--c-hot) / .32);
+  background: color-mix(in srgb, rgb(var(--c-hot)) 12%, rgb(var(--c-editor-surface)));
+  box-shadow: none;
+}
+.vl-alert-main { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 300px }
+.vl-alert-icon {
+  display: grid; place-items: center; flex: none;
+  width: 34px; height: 34px; border-radius: 50%;
+  color: rgb(var(--c-hot)); background: rgb(var(--c-hot) / .11);
+}
+.vl-alert-body { display: flex; flex-direction: column; gap: 4px; min-width: 0 }
+.vl-alert-tag {
+  display: inline-flex; align-items: center; width: fit-content; max-width: 100%;
+  padding: 2px 9px; border-radius: 999px;
+  background: rgb(var(--c-hot) / .11); color: rgb(var(--c-hot));
+  font-size: 11px; font-weight: 650; line-height: 1.45;
+}
+.vl-alert-msg {
+  font-size: 13px; line-height: 1.55; font-weight: 500; overflow-wrap: anywhere;
+  color: color-mix(in srgb, rgb(var(--c-hot)) 45%, rgb(var(--c-editor-text)));
+}
+[data-theme=dark] .vl-alert-msg {
+  color: color-mix(in srgb, rgb(var(--c-hot)) 65%, rgb(var(--c-editor-text)));
+}
+.vl-alert-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none }
+.vl-alert-actions:empty { display: none }
+.vl-alert-actions button {
+  height: 34px; padding-inline: 14px; border-radius: 10px;
+  font-size: 12px; font-weight: 620;
+}
+.vl-pending { min-height: 55dvh; justify-content: center; font-size: 14px; flex-wrap: wrap }
+.vl-workspace, .vl-dialog {
+  --vl-ink: rgb(var(--c-editor-text));
+  --vl-sheet: rgb(var(--c-editor-surface));
+  --vl-line: rgb(var(--c-editor-border));
+  --vl-panel: rgb(var(--c-editor-surface-2));
+  --vl-mark: rgb(var(--c-mark));
+  --vl-muted: rgb(var(--c-editor-muted));
+  --vl-soft: rgb(var(--c-lime) / .13);
+  --vl-success: #248361;
+  color: var(--vl-ink);
+  font-size: 13px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme=dark] :is(.vl-workspace, .vl-dialog) { --vl-success: #79d6ac }
+.vl-row { justify-content: space-between }
+.vl-top { min-height: 35px; gap: 13px; font-size: 12px }
+.vl-top > button { color: var(--vl-muted); flex: none }
+.vl-top > b { margin-right: auto; max-width: 34% }
+.vl-actions { flex-wrap: wrap; justify-content: flex-end; column-gap: 10px }
+.vl-head { display: flex; align-items: center; gap: clamp(14px, 2.2cqw, 34px); padding: 14px 3px 18px }
+.vl-total { padding-right: clamp(14px, 2cqw, 28px); border-right: 1px solid var(--vl-line); text-align: center }
+.vl-total span { font-size: clamp(31px, 3.3cqw, 47px); letter-spacing: -.055em; line-height: 1; font-weight: 730 }
+.vl-total em { font-size: .56em; font-style: normal; margin-left: 2px }
+.vl-head small { color: var(--vl-muted); font-size: 12px; line-height: 1.35 }
+.vl-total small { margin-top: 5px; justify-content: center }
+.vl-title { flex: 1; min-width: 0 }
+.vl-status { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; margin-bottom: 12px }
+.vl-status h1 { font-size: clamp(17px, 1.75cqw, 24px); line-height: 1.3; font-weight: 700; letter-spacing: -.025em }
+.vl-status > span:last-child { font-size: 12px; color: var(--vl-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.vl-eta b, .vl-elapsed b { font-size: clamp(17px, 1.7cqw, 23px); font-weight: 650; letter-spacing: -.03em; display: block; margin-top: 2px }
+.vl-outline { border: 1px solid var(--vl-line); background: var(--vl-sheet); font-weight: 620; padding: 9px 14px; border-radius: 24px; font-size: 12px }
+.vl-wave { display: inline-flex; gap: 2px; align-items: center; height: 15px }
+.vl-wave i { width: 3px; height: 6px; background: #a1bc2e; border-radius: 4px; animation: vl-wave 1.15s infinite alternate ease-in-out }
+.vl-wave i:nth-child(even) { height: 10px; animation-delay: -.5s }
+.vl-wave i:nth-child(3) { height: 14px; animation-delay: -.25s }
+@keyframes vl-wave { to { transform: scaleY(.38) } }
+.vl-meter { display: block; overflow: hidden; background: color-mix(in srgb, var(--vl-ink) 9%, var(--vl-sheet)); border-radius: 9px; height: 5px }
+.vl-meter i { height: 100%; background: #a9c728; display: block; border-radius: inherit; transition: width .4s }
+.vl-title .vl-meter { height: 9px }
+.vl-title .vl-meter i { background: linear-gradient(90deg, #a7c826, #cced3a) }
+.vl-meter:not([aria-valuenow]) i { width: 32%; animation: vl-wait 1.4s ease-in-out infinite alternate }
+@keyframes vl-wait { to { transform: translateX(215%) } }
+.vl-ticker { display: none }
+.vl-panel {
+  display: grid;
+  grid-template-columns: clamp(201px, 19.5%, 269px) minmax(0, 1fr) clamp(313px, 28%, 420px);
+  grid-template-rows: clamp(396px, calc(100dvh - 416px), 720px) auto;
+  background: var(--vl-sheet); border: 1px solid var(--vl-line); border-radius: 18px;
+  box-shadow: 0 3px 16px #272b1204; overflow: clip;
+}
+.vl-panel > * { min-width: 0; min-height: 0 }
+.vl-panel[data-frames=true] { grid-template-columns: minmax(0, 1fr) clamp(315px, 30%, 410px); grid-template-rows: minmax(520px, calc(100dvh - 245px)) }
+.vl-panel[data-frames=true] .vl-rail { display: none }
+.vl-story { overflow: auto; padding: 0 18px 16px }
+.vl-story [data-viral-frame]:focus { outline: 2px solid var(--vl-mark); outline-offset: 2px }
+.vl-rail, .vl-inspector, .vl-feed, .vl-review { display: flex; flex-direction: column }
+.vl-rail { border-right: 1px solid var(--vl-line); padding: 16px 12px 12px }
+.vl-rail-title { padding: 0 5px 10px; font-size: 15px; flex-wrap: wrap }
+.vl-rail-title button, .vl-task button, .vl-link { font-size: 12px; color: var(--vl-mark); font-weight: 600 }
+.vl-stages { flex: 1; overflow-y: auto; margin-bottom: 8px }
+.vl-stage, .vl-events article { position: relative; display: grid; grid-template-columns: 24px minmax(0,1fr); gap: 9px; text-align: left; padding: 10px 7px; width: 100%; border-radius: 10px }
+.vl-orb { z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; background: var(--vl-panel); color: var(--vl-muted); border-radius: 50% }
+:is(.vl-stage,.vl-events article):not(:last-child)::before { content: ''; position: absolute; top: 32px; left: 18px; bottom: -10px; width: 1px; background: var(--vl-line) }
+.vl-stage[data-state=running], .vl-events [data-latest=true] { background: var(--vl-soft) }
+[data-state=running] > .vl-orb { color: #384208; background: rgb(var(--c-lime)) }
+[data-state=done] > .vl-orb { color: var(--vl-success); background: color-mix(in srgb, var(--vl-success) 12%, var(--vl-sheet)) }
+[data-state=failed] > .vl-orb { color: rgb(var(--c-hot)); background: rgb(var(--c-hot) / .12) }
+.vl-stage .vl-row strong { font-size: 12px; white-space: nowrap }
+.vl-stage[data-state=done] strong { color: var(--vl-success) }
+.vl-stage[data-state=running] strong, .vl-events strong { color: var(--vl-mark) }
+.vl-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--vl-muted); margin-top: 5px }
+.vl-meta span + span { flex: none }
+.vl-stage .vl-meter, .vl-task .vl-meter { margin-top: 8px }
+.vl-settings { flex-wrap: wrap; padding: 8px 7px; line-height: 1.3; font-size: 12px; font-weight: 590; border-top: 1px solid var(--vl-line) }
+.vl-settings svg:last-child { margin-left: auto }
+.vl-credit { background: var(--vl-panel); border: 0; border-radius: 9px }
+.vl-outline:hover, .vl-settings:hover, .vl-stage:hover, .vl-task-list summary:hover, .vl-tabs > button:hover { background: var(--vl-soft) }
+.vl-inspector { border-left: 1px solid var(--vl-line) }
+.vl-inspector [hidden] { display: none }
+.vl-tabs { padding: 12px 15px; border-bottom: 1px solid var(--vl-line) }
+.vl-tabs > button { padding: 6px; border-radius: 6px; color: var(--vl-muted) }
+.vl-dot, .vl-ticker i { flex: none; width: 7px; height: 7px; background: var(--vl-muted); border-radius: 50% }
+.vl-dot[data-active=true], .vl-ticker i { background: #3eac72; box-shadow: 0 0 0 3px #4cad7918 }
+.vl-feed-slot, .vl-feed { min-height: 0; flex: 1; position: relative; height: 100% }
+.vl-filters { padding: 8px 12px; gap: 3px; flex-wrap: wrap; font-size: 12px; color: var(--vl-muted) }
+.vl-filters > button { padding: 5px 8px; border-radius: 7px; font-weight: 540 }
+.vl-filters [aria-pressed=true] { color: var(--vl-mark); background: rgb(var(--c-lime) / .23); font-weight: 650 }
+.vl-filters .vl-freeze { margin-left: auto; font-size: 11px; padding-inline: 2px }
+.vl-events { min-height: 0; padding: 0 10px 10px; overflow: auto; overflow-anchor: none }
+.vl-events article { padding-right: 10px; line-height: 1.6; font-size: 12px; overflow-wrap: anywhere }
+.vl-events article b { font-size: 13px }
+.vl-events time { font-size: 11px; color: var(--vl-muted) }
+.vl-events p { margin-top: 3px; white-space: pre-wrap; color: color-mix(in srgb, var(--vl-muted) 58%, var(--vl-ink)) }
+.vl-link { margin-top: 6px }
+.vl-link img { width: 36px; height: 45px; border-radius: 6px; object-fit: cover }
+.vl-events .vl-script { color: var(--vl-ink); line-height: 1.65 }
+.vl-script[data-writing=true]::after { content: ''; display: inline-block; height: 14px; width: 2px; margin-left: 3px; background: var(--vl-mark); animation: vl-wave .65s ease infinite alternate }
+.vl-new { position: absolute; bottom: 8px; align-self: center; padding: 6px 12px; border-radius: 22px; background: var(--vl-ink); color: var(--vl-sheet); font-size: 12px; z-index: 2 }
+.vl-empty { text-align: center; color: var(--vl-muted); font-size: 13px; padding: 28px 0 }
+.vl-footer { display: flex; justify-content: space-between; gap: 8px; padding: 12px; border-top: 1px solid var(--vl-line); flex-wrap: wrap }
+.vl-footer > button { flex-grow: 1 }
+.vl-review { min-height: 0; padding: 14px; overflow: auto; gap: 12px; font-size: 12px; overflow-wrap: anywhere }
+.vl-review > * { flex-shrink: 0; min-width: 0; max-width: 100% }
+.vl-review button { max-width: 100%; white-space: normal; height: auto; min-height: 30px }
+.vl-delivery { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px }
+.vl-review .vl-delivery button { min-width: 0; min-height: 36px; padding: 6px 8px; line-height: 1.25 }
+.vl-note { display: grid; gap: 8px; padding-block: 10px; border-block: 1px solid var(--vl-line) }
+.vl-note > button { text-align: left; color: var(--vl-mark) }
+.vl-note .vl-row { flex-wrap: wrap }
+.vl-note textarea { padding: 10px; font: inherit; background: var(--vl-panel); border: 1px solid var(--vl-line); border-radius: 8px }
+.vl-dialog.native { max-width: 660px; max-height: 86dvh; grid-template-rows: auto minmax(0,1fr); padding: 20px }
+.vl-dialog .vl-feed { height: min(65dvh, 650px) }
+.vl-task-list { overflow: auto; font-size: 12px }
+.vl-task-list details { border-bottom: 1px solid var(--vl-line) }
+.vl-task-list summary { display: flex; align-items: center; gap: 10px; padding: 12px 8px; cursor: pointer; border-radius: 8px }
+.vl-task-list summary b { font-size: 14px }
+.vl-task-list summary small { margin-right: auto; color: var(--vl-muted); font-size: 12px }
+.vl-task-list details[open] summary svg:last-child:not(.vl-orb svg) { transform: rotate(90deg) }
+.vl-task { margin: 0 8px 12px 18px; padding-left: 18px; border-left: 2px solid var(--vl-line); overflow-wrap: anywhere; color: var(--vl-muted) }
+.vl-task .vl-row { color: var(--vl-ink); margin-bottom: 3px }
+.vl-task .vl-meta { flex-wrap: wrap }
+.vl-task .vl-meta button { margin-left: auto }
+.vl-task[data-state=running] { border-color: #b2cf2f }
+.vl-task[data-state=failed] { border-color: rgb(var(--c-hot)) }
+.vl-task[data-state=done] { border-color: var(--vl-success) }
+
+@container viral (max-width: 1060px) {
+  .vl-panel { grid-template-columns: minmax(0, 1fr) clamp(300px, 34%, 350px) }
+  .vl-rail { display: none }
+  .vl-top > b { max-width: 23% }
+  .vl-actions { gap: 5px }
+  .vl-tabs { padding: 10px }
+}
+@container viral (max-width: 814px) {
+  .vl-panel, .vl-panel[data-frames=true] { display: flex; flex-direction: column; border-radius: 14px }
+  .vl-alert { border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; gap: 12px }
+  .vl-alert-main { align-items: flex-start }
+  .vl-story { max-height: 70dvh }
+  .vl-inspector { order: 3; border-top: 1px solid var(--vl-line); border-left: 0; height: clamp(355px, 56dvh, 540px) }
+  .vl-ticker { display: flex; gap: 8px; align-items: center; padding: 8px 4px; font-size: 12px; width: 100% }
+  .vl-ticker b { flex: none }
+  .vl-ticker svg { flex: none; margin-left: auto }
+  .vl-head { display: grid; grid-template-columns: auto 1fr auto auto; gap: 9px 14px; padding: 10px 0 6px }
+  .vl-title { grid-row: 2; grid-column: 1 / -1 }
+  .vl-status { margin-bottom: 6px }
+  .vl-total { grid-row: 1 }
+  .vl-eta { grid-column: 2 }
+  .vl-elapsed { grid-column: 3 }
+  .vl-outline { grid-column: 4; font-size: 12px; padding: 7px 10px }
+  .vl-outline svg:last-child { display: none }
+  .vl-head small, .vl-status > span:last-child { font-size: 11px }
+  .vl-top { flex-wrap: wrap; gap: 6px }
+  .vl-top > b { max-width: 64% }
+  .vl-actions { justify-content: flex-start }
+  .vl-head small, .vl-eta b, .vl-elapsed b { margin: 0 }
+  .vl-title .vl-meter { height: 6px }
+}
+@container viral (max-width: 470px) {
+  .vl-actions { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; white-space: nowrap }
+  .vl-actions > * { flex: none }
+  .vl-head { gap: 9px }
+  .vl-outline svg { display: none }
+  .vl-eta small svg { display: none }
+  .vl-eta b, .vl-elapsed b { font-size: 15px }
+  .vl-total { padding-right: 9px }
+  .vl-total span { font-size: 26px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vl-wave i, .vl-meter i, .vl-script[data-writing=true]::after { animation: none; transition: none }
+}
+
+
+.vl-director { display: grid; gap: 20px; line-height: 1.65 }
+.vl-director > div > button { min-height: 40px; width: 100% }
+.vl-director > div > div > span { color: var(--vl-muted) }
+.vl-director > details { min-width: 0; border-top: 1px solid var(--vl-line) }
+.vl-director > details > summary { cursor: pointer; padding: 14px 0; list-style: none }
+.vl-director > details > summary::-webkit-details-marker { display: none }
+.vl-director > details[open] > summary svg { transform: rotate(90deg) }
+.vl-director-details { display: flex; flex-direction: column; gap: 12px }
+.vl-director-details > * { min-width: 0; max-width: 100% }

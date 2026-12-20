@@ -1,0 +1,127 @@
+{
+  "id": "product_recolor",
+  "title": "商品改色",
+  "group": "商品视觉",
+  "imageEdit": {
+    "mode": "edit",
+    "resolution": "2K",
+    "instruction": "用指定目标色替换商品选定范围的固有色，以目标色作为中间调参考，沿用原光照、明暗、反光与阴影。保持相机、构图、轮廓、材质、纹理、缝线走向、文字、商标、印花与零件结构。保护人物、皮肤、背景、道具以及未选区域，边界干净无溢色。只输出一张照片，不在画面上添加色值、色卡或说明。",
+    "guide": [
+      "1–14 张商品原图",
+      "每张原图输出 1 张改色图",
+      "选择色卡、使用取色器或填写六位 HEX 色值。整批使用同一目标色。",
+      "需要局部改色时写明部位，如「仅鞋面」。光照与材质会影响观感，实物颜色请另行打样核对。"
+    ]
+  },
+  "fields": [
+    {
+      "n": "targetColor",
+      "label": "目标颜色",
+      "t": "string",
+      "widget": "color",
+      "d": "#E9692C",
+      "placeholder": "#E9692C"
+    },
+    {
+      "n": "region",
+      "t": "string",
+      "widget": "text",
+      "label": "改色部位（选填）",
+      "placeholder": "默认改主体主色，例如仅鞋面、仅蓝色包身",
+      "d": ""
+    },
+    {
+      "n": "trim",
+      "label": "辅料处理",
+      "t": "enum",
+      "widget": "choice",
+      "d": "keep",
+      "o": [
+        "keep",
+        "match"
+      ],
+      "labels": {
+        "keep": "保留原色",
+        "match": "同色辅料跟随"
+      },
+      "guidance": {
+        "keep": "有指定改色部位时仅处理该部位，未指定时只替换主商品的主色面料或外壳；其余辅料、滚边、鞋带、五金均保留原色。",
+        "match": "处理指定部位，未指定时处理商品主色区域；原本与目标区域同材质且同色的配套提手、包边和织带一并改色，其余配件和五金保持原色。"
+      },
+      "columns": 2
+    },
+    {
+      "n": "notes",
+      "t": "string",
+      "widget": "textarea",
+      "label": "补充要求（选填）",
+      "placeholder": "例如，白色走线和金属扣保持原色",
+      "rows": 2,
+      "d": ""
+    }
+  ],
+  "assets": [
+    {
+      "zone": "primary",
+      "max": 14,
+      "required": true
+    }
+  ],
+  "counts": "=原图数",
+  "ratios": [
+    "auto",
+    "3:4",
+    "1:1",
+    "4:5",
+    "16:9",
+    "9:16",
+    "4:3",
+    "5:4",
+    "2:3",
+    "3:2"
+  ],
+  "controls": [
+    {
+      "key": "aspectRatio",
+      "label": "画幅比例",
+      "type": "ratio",
+      "primary": [
+        "auto",
+        "1:1",
+        "3:4",
+        "4:3",
+        "16:9",
+        "9:16",
+        "4:5",
+        "5:4"
+      ],
+      "display": {
+        "widget": "ratio-grid",
+        "columns": 4,
+        "automatic": "auto",
+        "density": "compact"
+      },
+      "labels": {
+        "auto": "跟随原图"
+      }
+    },
+    {
+      "key": "resolution",
+      "label": "分辨率",
+      "type": "tiles",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    },
+    {
+      "key": "imageCount",
+      "label": "处理张数",
+      "type": "count",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    }
+  ]
+}

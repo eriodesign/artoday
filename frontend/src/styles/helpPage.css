@@ -1,0 +1,12 @@
+.cape .page.help-page { max-width:1280px }
+.help-page .trail-title { flex-wrap:wrap; white-space:normal }
+.help-body { container:help / inline-size; color:var(--color-editor-text) }
+.help-body :is(button,a):focus-visible { outline:2px solid var(--color-mark); outline-offset:3px }
+.help-body :is(button,a) { cursor:pointer }
+.help-body svg { flex:none }
+.help-note { display:flex; gap:8px; align-items:center; color:var(--color-mute); padding:18px 0 6px; border-top:1px solid var(--color-line); font-size:13px; line-height:1.65 }
+.help-note svg { color:var(--color-mark) }
+@container help (max-width:460px) {
+  .help-note { align-items:flex-start }
+  .help-note svg { margin-top:2px }
+}

@@ -1,0 +1,287 @@
+# Built-in model registry of the Artoday gateway (docs/gateway-protocol.md).
+#
+# A model is served only when its provider is enabled (its key variable is
+# set). Override or extend this file with GATEWAY_MODELS_FILE=/path/models.yaml:
+# entries with the same `code` replace the built-in ones, `disabled: true`
+# removes one. Prices are in USD and only drive cost estimates and budgets.
+#
+# Roles pick the model for a job without hard-coding codes in the app:
+#   agent, text_default, vision_default, image_default, image_fallback, edit,
+#   transfer, qa, video_default, text_to_video, image_to_video,
+#   video_understanding, audio_default
+# Override a role at runtime with GATEWAY_ROLES=agent=<code>,edit=<code>.
+
+providers:
+  mock:
+    no_key: true
+  openai:
+    key_env: OPENAI_API_KEY
+    base_url_env: OPENAI_BASE_URL # OpenRouter, LiteLLM, Ollama (http://localhost:11434/v1)…
+    base_url: https://api.openai.com/v1
+  gemini:
+    key_env: GEMINI_API_KEY
+    base_url: https://generativelanguage.googleapis.com/v1beta
+  fal:
+    key_env: FAL_KEY
+    base_url: https://queue.fal.run
+  replicate:
+    key_env: REPLICATE_API_TOKEN
+    base_url: https://api.replicate.com/v1
+  # Another gateway speaking this protocol (the hosted Artoday engine, 算汐).
+  # Remote mode (GATEWAY_MODE=remote) talks to it directly instead.
+  passthrough:
+    key_env: SUANXI_API_KEY
+    base_url_env: SUANXI_BASE_URL
+    base_url: https://api.suanxi.app
+    display_name: 算汐
+    # Automatic image generation and editing routes (RUST_AI_IMAGE_PRIMARY / _FALLBACK override).
+    image_primary: argolink-image-gpt26-sunburst
+    image_fallback: argolink-image-nano-banana-3
+
+models:
+  # Upstream ids and prices below were current when written; providers change
+  # them often. Check them against the provider before relying on estimates.
+  # `${VAR:-default}` reads the environment; an upstream of `off` disables the model.
+
+  # ── Google Gemini (GEMINI_API_KEY): text, vision, images, Veo video ──
+  - code: gemini-flash
+    provider: gemini
+    upstream: ${GEMINI_TEXT_MODEL:-gemini-2.5-flash}
+    modality: text
+    family: gemini
+    vendor: google
+    display_name: Gemini Flash
+    capabilities: [tools, vision]
+    roles: [agent, text_default, vision_default, qa, transfer]
+    pricing: {input_per_1m_tokens: 0.3, output_per_1m_tokens: 2.5}
+
+  - code: gemini-flash-image
+    provider: gemini
+    upstream: ${GEMINI_IMAGE_MODEL:-gemini-2.5-flash-image}
+    modality: image
+    family: nano-banana
+    vendor: google
+    display_name: Nano Banana
+    capabilities: [generate, edit, reference]
+    aspect_ratios: ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"]
+    resolutions: [1k]
+    max_refs: 3
+    roles: [image_default, edit, image_fallback]
+    pricing: {per_request: 0.039}
+
+  - code: gemini-pro-image
+    provider: gemini
+    upstream: ${GEMINI_PRO_IMAGE_MODEL:-gemini-3-pro-image-preview}
+    modality: image
+    family: nano-banana-pro
+    vendor: google
+    display_name: Nano Banana Pro
+    capabilities: [generate, edit, reference]
+    aspect_ratios: ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"]
+    resolutions: [1k, 2k, 4k]
+    max_refs: 14
+    options: {image_size: true}
+    roles: [edit]
+    pricing: {per_image_tiers: {1k: 0.134, 2k: 0.134, 4k: 0.24}}
+
+  - code: gemini-veo
+    provider: gemini
+    upstream: ${GEMINI_VIDEO_MODEL:-veo-3.1-fast-generate-preview}
+    modality: video
+    family: veo
+    vendor: google
+    display_name: Veo 3.1 Fast
+    capabilities: [t2v, i2v, first_last_frame]
+    aspect_ratios: ["16:9", "9:16"]
+    resolutions: [720p, 1080p]
+    durations: [4, 6, 8]
+    max_refs: 1
+    max_seconds: 8
+    roles: [video_default, text_to_video, image_to_video]
+    pricing: {per_second: 0.15}
+
+  # ── OpenAI or any OpenAI-compatible server (OPENAI_API_KEY, OPENAI_BASE_URL) ──
+  - code: openai-chat
+    provider: openai
+    upstream: ${OPENAI_TEXT_MODEL:-gpt-5-mini}
+    modality: text
+    family: gpt
+    vendor: openai
+    display_name: GPT
+    capabilities: [tools, vision]
+    roles: [agent, text_default, vision_default, qa, transfer]
+    pricing: {input_per_1m_tokens: 0.25, output_per_1m_tokens: 2.0}
+
+  - code: openai-image
+    provider: openai
+    upstream: ${OPENAI_IMAGE_MODEL:-gpt-image-1}
+    modality: image
+    family: gpt-image
+    vendor: openai
+    display_name: GPT Image
+    capabilities: [generate, edit, reference]
+    aspect_ratios: ["1:1", "2:3", "3:2"]
+    resolutions: [1k, 2k]
+    max_refs: 10
+    options:
+      quality: {1k: medium, 2k: high, 4k: high, default: medium}
+      input_fidelity: high
+    roles: [image_default, edit, image_fallback]
+    pricing: {per_image_tiers: {1k: 0.063, 2k: 0.25}}
+
+  # ── fal.ai (FAL_KEY): one key for many image and video models ──
+  - code: fal-flux-dev
+    provider: fal
+    upstream: fal-ai/flux/dev
+    modality: image
+    family: flux
+    vendor: black-forest-labs
+    display_name: FLUX.1 dev
+    capabilities: [generate]
+    aspect_ratios: ["1:1", "3:4", "4:3", "9:16", "16:9"]
+    resolutions: [1k]
+    input: {prompt: $prompt, image_size: "$aspect_ratio|fal_size", num_images: 1, enable_safety_checker: true}
+    output: images[].url
+    roles: [image_default]
+    pricing: {per_request: 0.025}
+
+  - code: fal-nano-banana-edit
+    provider: fal
+    upstream: fal-ai/nano-banana/edit
+    modality: image
+    family: nano-banana
+    vendor: google
+    display_name: Nano Banana (fal)
+    capabilities: [edit, reference]
+    resolutions: [1k]
+    max_refs: 10
+    input: {prompt: $prompt, image_urls: $image_urls, num_images: 1}
+    output: images[].url
+    roles: [edit]
+    pricing: {per_request: 0.039}
+
+  - code: fal-kling-i2v
+    provider: fal
+    upstream: fal-ai/kling-video/v2.1/standard/image-to-video
+    modality: video
+    family: kling
+    vendor: kuaishou
+    display_name: Kling 2.1 Standard
+    capabilities: [i2v]
+    aspect_ratios: ["16:9", "9:16", "1:1"]
+    resolutions: [720p]
+    durations: [5, 10]
+    max_refs: 1
+    input: {prompt: $prompt, image_url: $image_url, duration: "$duration|string", negative_prompt: $negative_prompt}
+    output: video.url
+    roles: [image_to_video, video_default]
+    pricing: {per_second: 0.05}
+
+  - code: fal-kling-t2v
+    provider: fal
+    upstream: fal-ai/kling-video/v2.1/master/text-to-video
+    modality: video
+    family: kling
+    vendor: kuaishou
+    display_name: Kling 2.1 Master
+    capabilities: [t2v]
+    aspect_ratios: ["16:9", "9:16", "1:1"]
+    resolutions: [1080p]
+    durations: [5, 10]
+    input: {prompt: $prompt, aspect_ratio: $aspect_ratio, duration: "$duration|string", negative_prompt: $negative_prompt}
+    output: video.url
+    roles: [text_to_video]
+    pricing: {per_second: 0.28}
+
+  # ── Replicate (REPLICATE_API_TOKEN) ──
+  - code: replicate-flux-schnell
+    provider: replicate
+    upstream: black-forest-labs/flux-schnell
+    modality: image
+    family: flux
+    vendor: black-forest-labs
+    display_name: FLUX.1 schnell
+    capabilities: [generate]
+    aspect_ratios: ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"]
+    resolutions: [1k]
+    input: {prompt: $prompt, aspect_ratio: $aspect_ratio, num_outputs: 1, output_format: png}
+    roles: [image_default]
+    pricing: {per_request: 0.003}
+
+  - code: replicate-flux-kontext
+    provider: replicate
+    upstream: black-forest-labs/flux-kontext-pro
+    modality: image
+    family: flux-kontext
+    vendor: black-forest-labs
+    display_name: FLUX.1 Kontext Pro
+    capabilities: [edit, reference]
+    resolutions: [1k]
+    max_refs: 1
+    input: {prompt: $prompt, input_image: $image_url, output_format: png}
+    roles: [edit]
+    pricing: {per_request: 0.04}
+
+  - code: replicate-kling
+    provider: replicate
+    upstream: kwaivgi/kling-v2.1-master
+    modality: video
+    family: kling
+    vendor: kuaishou
+    display_name: Kling 2.1 Master (Replicate)
+    capabilities: [t2v, i2v]
+    aspect_ratios: ["16:9", "9:16", "1:1"]
+    resolutions: [1080p]
+    durations: [5, 10]
+    max_refs: 1
+    input: {prompt: $prompt, start_image: $image_url, aspect_ratio: $aspect_ratio, duration: $duration, negative_prompt: $negative_prompt}
+    roles: [video_default, text_to_video, image_to_video]
+    pricing: {per_second: 0.28}
+
+  # ── mock: offline demo provider, enabled when no other provider has a key ──
+  - code: mock-agent
+    provider: mock
+    modality: text
+    family: mock
+    vendor: artoday
+    display_name: Demo Assistant
+    capabilities: [tools, vision]
+    roles: [agent, text_default, vision_default, qa, transfer, video_understanding]
+    pricing: {per_request: 0.002}
+
+  - code: mock-image
+    provider: mock
+    modality: image
+    family: mock-image
+    vendor: artoday
+    display_name: Demo Image
+    capabilities: [generate, edit, reference]
+    aspect_ratios: ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"]
+    resolutions: [1k, 2k, 4k]
+    max_refs: 14
+    roles: [image_default, edit, image_fallback]
+    pricing: {per_image_tiers: {1k: 0.02, 2k: 0.03, 4k: 0.05}}
+
+  - code: mock-video
+    provider: mock
+    modality: video
+    family: mock-video
+    vendor: artoday
+    display_name: Demo Video
+    capabilities: [t2v, i2v, first_last_frame, reference]
+    aspect_ratios: ["16:9", "9:16", "1:1"]
+    resolutions: [480p, 720p, 1080p]
+    durations: [4, 5, 6, 8, 10]
+    max_refs: 4
+    max_seconds: 10
+    roles: [video_default, text_to_video, image_to_video]
+    pricing: {per_second_tiers: {480p: 0.05, 720p: 0.1, 1080p: 0.2}}
+
+  - code: mock-speech
+    provider: mock
+    modality: audio
+    family: mock-speech
+    vendor: artoday
+    display_name: Demo Speech
+    roles: [audio_default]
+    pricing: {per_request: 0.01}

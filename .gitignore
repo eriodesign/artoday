@@ -1,0 +1,39 @@
+# OS
+.DS_Store
+
+# IDE / editor / tooling
+.idea/
+.vscode/
+.claude/
+
+# Root env (contains APP_KEY)
+/.env
+
+# Logs anywhere
+*.log
+
+# Frontend (Vite + React)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/.eslintcache
+frontend/*.tsbuildinfo
+frontend/coverage/
+# Fixed reference dataset, materialized locally and when preparing releases.
+frontend/public/references/
+frontend/public/mcp/artoday-canvas.mjs
+frontend/public/mcp/artoday-canvas.mjs.sha256
+.dev-logs/
+
+# Local DB dumps (contain user data) and stray Vite cache at repo root
+.data-copy.*/
+/.vite/
+
+# Cloudflare Wrangler local state
+.wrangler/
+
+# Local Go executable
+/backend/server
+
+# Local renders, browser and MCP verification captures
+/output/

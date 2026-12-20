@@ -1,0 +1,189 @@
+/* Keep the generated Cape stylesheet intact. These rules bridge it to the workspace palette. */
+.workspace-root .shell > header :is(.nav-trigger,.theme-toggle) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.workspace-root .shell > header .theme-toggle { color: var(--sub) }
+.workspace-root .shell > header :is(.nav-trigger,.theme-toggle):hover { color: var(--ink); background: var(--shade) }
+.workspace-root .shell > header > b { min-width: 0 }
+.workspace-root .shell > header .workspace-picker { flex-shrink: 0 }
+.workspace-root .shell > header .workspace-picker span { max-width: 15vw }
+
+@scope ([data-theme=dark] .cape) to (.native) {
+  :scope {
+    --pale: #303b24;
+    --olive: rgb(var(--c-mark));
+    --lemon: rgb(var(--c-lime));
+    --shadow: 0 0 0 1px var(--line), 0 4px 14px #0002;
+    accent-color: var(--lemon);
+  }
+  .menu, .shell > header { background: #171a20 }
+  .menu > a:not(.logo,.current) { color: #c3c9d2 }
+  .menu > a:not(.current):hover, .mobile-links a:hover { background: var(--shade); color: var(--ink) }
+  .menu .current, .menu .current:hover { color: var(--olive); background: rgb(var(--c-lime) / .12) }
+  .menu .account-foot .credit-pin { border-color: var(--paper) }
+  .menu .profile .avatar, .bigface, .avatar { color: var(--lemon); background: #363f26 }
+  .menu .account-foot .credit-pin.debt, .tag.warn { background: #482c2b; color: #ffb6a2 }
+  .tag.ok { color: #86e6c3; background: #183c33 }
+  .tag.on, .page .on, .prefnav .active svg, .agent, .lemon, .empty .badge { color: #202712 }
+  .page .search, .field :is(input,select,textarea) { border-color: rgb(var(--c-field-line)); background-color: rgb(var(--c-field)) }
+  .page .search:focus-within, .field :is(input,select,textarea):focus { border-color: var(--olive) }
+  .page .search input { color: var(--ink) }
+  .page .pill.active, .page .pill[aria-pressed=true] {
+    color: var(--olive); border-color: rgb(var(--c-lime) / .4); background: rgb(var(--c-lime) / .12)
+  }
+  .page .pill:not(.active):hover, .action:not(.primary):hover, .page .table tbody tr:hover { background-color: #2a3039 }
+  .page .hero { background: linear-gradient(110deg,#2c3827,#1e2626 67%); border: 1px solid #394639; color: var(--ink) }
+  .page .hero p { color: #cbd3c3 }
+  .page .hero .action { color: #202712; background: var(--lemon) }
+  .start .tile, .page .tile { border-color: var(--line) }
+  .tile:is(:hover,:focus-visible) {
+    background: var(--shade);
+    color: var(--ink);
+    border-color: rgb(var(--c-lime) / .38);
+    box-shadow: 0 6px 20px #0003;
+  }
+}
+[data-theme=dark] [data-name="设计对话输入"] { box-shadow: 0 8px 32px #0002; border-color: rgb(var(--c-field-line)) }
+[data-theme=dark] [data-name="设计对话输入"]:focus-within { border-color: rgb(var(--c-lime) / .56) }
+[data-theme=dark] [data-name="设计对话输入"] button:not([data-submit]) { border-color: rgb(var(--c-field-line)) }
+[data-theme=dark] .ad-modal-shadow { box-shadow: 0 24px 80px #0008, 0 0 0 1px #ffffff10 }
+
+@media (max-width: 700px) {
+  .cape.workspace-root { --workspace-header: 56px }
+  .cape.workspace-root > .shell { margin-left: 0; min-width: 0 }
+  .cape.workspace-root > .shell > header {
+    height: 56px;
+    padding: 0 10px;
+    gap: 3px;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    border-bottom: 1px solid var(--line);
+  }
+  .workspace-root .shell > header > b {
+    display: block;
+    max-width: none;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+  }
+  .workspace-root .shell > header :is(.spacer,.line,.workspace-picker span,.workspace-picker svg:last-child) { display: none }
+  .workspace-root .shell > header .workspace-picker { order: 1; padding: 0; justify-content: center; width: 38px; height: 40px }
+  .workspace-root .shell > header > .action { display: none }
+  .workspace-root .shell > header > .action.primary {
+    order: 2; display: flex; align-items: center; justify-content: center;
+    gap: 0; width: 36px; height: 36px; padding: 0; border-radius: 11px; margin-left: 3px
+  }
+  .workspace-root .shell > header > .action.primary span { display: none }
+  .workspace-root .shell > header > .action.primary svg { width: 19px; height: 19px }
+  .workspace-root .shell > header :is(.run-history,.nav-trigger,.theme-toggle) { width: 38px; height: 42px; justify-content: center; padding: 0 }
+  .workspace-root .shell > header .nav-trigger { margin-left: -4px }
+  .workspace-root .trail-content { min-height: calc(100dvh - 56px) }
+  .workspace-root .page { padding-bottom: calc(24px + env(safe-area-inset-bottom)) }
+  .workspace-root .page > .between { gap: 12px }
+  .workspace-root .page .start { width: 100%; min-width: 0; max-width: 100% }
+  .workspace-root .page .start .particle-title { overflow-clip-margin: 0px }
+  .workspace-root [data-name="设计对话输入"] button { min-height: 36px }
+  .workspace-root [data-name="设计对话输入"] [data-submit] { height: 42px; padding-inline: 18px }
+  .workspace-root .app-directory > .col { min-width: 0 }
+  .workspace-root .app-directory .hero {
+    min-height: 146px; padding: 16px; gap: 0; border-radius: 15px
+  }
+  .workspace-root .app-directory .hero .col { max-width: 64%; gap: 8px }
+  .workspace-root .app-directory .hero h2 { font-size: 19px }
+  .workspace-root .app-directory .hero p { font-size: 12px; line-height: 1.5; white-space: normal }
+  .workspace-root .app-directory .hero .cover { display: block; width: 38%; position: absolute; inset: 0 0 0 auto; height: 100% }
+  .workspace-root .app-directory .hero .cover img { object-fit: contain; object-position: center; background: #e6e6d6 }
+  .workspace-root .app-directory .hero .action { min-height: 36px; font-size: 12px }
+  .workspace-root .app-directory .filterbar { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px }
+  .workspace-root .app-directory .filterbar .wrap { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block: 2px }
+  .workspace-root .app-directory .filterbar .search { order: -1; width: 100%; height: 42px }
+  .workspace-root .app-directory .filterbar .pill { flex: none; min-height: 38px }
+  .workspace-root .filterbar .tabs { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none }
+  .workspace-root .filterbar .tabs > * { flex-shrink: 0 }
+  .workspace-root :is(input[type=text],input[type=search],input[type=email],input[type=password],textarea,[contenteditable=true]):focus,
+  .layer-editor :is(input,textarea,select):focus { font-size: 16px }
+  .workspace-root .page .action { min-height: 40px }
+  .cape .portal form.login input { min-height: 44px; font-size: 16px }
+  .cape .portal form.login button { min-height: 42px }
+}
+
+.cape .menu > small { flex:none }
+@media (max-height:980px) {
+  .cape .menu[data-team=true] {
+    --menu-row:clamp(32px,calc(5dvh - 6px),40px);
+    gap:2px;
+    padding-bottom:12px;
+  }
+  .cape .menu[data-team=true] > a:not(.logo),
+  .cape .menu[data-team=true] > button.pin-expand { height:var(--menu-row) }
+  .cape .menu[data-team=true] > .logo { height:58px; margin-bottom:4px }
+  .cape .menu[data-team=true] > small { padding-block:8px 4px; line-height:16px }
+  .cape .menu[data-team=true] > .rule { margin-block:5px }
+}
+@media (max-height:750px) {
+  .cape .menu[data-team=true] { gap:1px }
+}
+@media (max-width:1120px) {
+  .workspace-root .menu > small + a { margin-top:9px }
+}
+
+/* Radix traps focus and returns it to the menu button on close. */
+.mobile-menu-dialog[role=dialog] {
+  inset: 0 auto 0 0; translate: none; transform: none; width: min(318px,88vw);
+  max-width: none; height: 100dvh; border: none; padding: 0; border-radius: 0 20px 20px 0;
+  overflow: hidden; display: block; background: rgb(var(--c-editor-surface))
+}
+.mobile-menu-dialog > button { width: 40px; height: 40px; top: 10px; right: 10px }
+.mobile-drawer.cape .menu {
+  display: flex; position: static; align-items: stretch; width: 100%; height: 100dvh;
+  padding: 0 14px calc(16px + env(safe-area-inset-bottom)); border: none; gap: 3px; overscroll-behavior: contain
+}
+.mobile-drawer .menu > .drawer-heading {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between;
+  gap: 6px; flex: none; height: 62px; padding: 0 34px 0 10px; margin-bottom: 6px; background: inherit
+}
+.mobile-drawer .drawer-heading .logo { height: 44px; margin: 0; font-size: 19px; gap: 8px; justify-content: start }
+.mobile-menu-dialog[role=dialog] > button { z-index: 2 }
+.mobile-drawer .menu > a:not(.logo), .mobile-drawer .mobile-links > a {
+  justify-content: flex-start; width: 100%; gap: 14px; height: 44px; border-radius: 10px; padding: 0 13px; font-size: 14px
+}
+.mobile-drawer .mobile-links { display: grid; gap: 3px }
+.mobile-drawer .menu .mobile-links a { font-weight: 400 }
+.mobile-drawer .menu a .navlabel, .mobile-drawer .menu small,
+.mobile-drawer .menu .profile span:last-child { display: block !important }
+.mobile-drawer .menu .rule { width: 100% }
+.mobile-drawer .menu > small { flex: none; padding: 10px 12px 4px }
+.mobile-drawer .menu .account-foot { flex-direction: row; justify-content: space-between; gap: 10px }
+.mobile-drawer .menu .account-foot .profile { margin: 0; justify-content: start; flex: 1; min-width: 0 }
+.mobile-drawer .menu .account-foot .profile > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mobile-drawer .menu .account-foot .profile small { padding: 0 }
+.mobile-drawer .menu .account-foot .credit-pin {
+  position: static; flex: none; gap: 4px; max-width: 45%; padding: 6px 9px; font-size: 12px
+}
+.mobile-drawer .menu .account-foot .credit-pin svg { display: block }
+
+
+
+@media (max-width: 767px) {
+  .studio-topbar { padding-inline: 6px; gap: 2px; z-index: 46 }
+  .studio-topbar > div:first-child button[aria-expanded=true] { background: rgb(var(--c-lime)); color: rgb(var(--c-lime-ink)) }
+  .studio-topbar > div { gap: 3px }
+  .studio-topbar > div:first-child > :is(button,a:first-child) { width: 38px; height: 40px }
+  .studio-topbar #studio-extras { max-width: calc(100vw - 16px); flex-wrap: wrap }
+}
+@media (max-width: 540px) {
+  .workspace-root .app-directory .app-directory-actions {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; gap: 8px
+  }
+  .workspace-root .app-directory .app-directory-actions > :only-child { grid-column: 1 / -1 }
+}

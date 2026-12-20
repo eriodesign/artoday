@@ -1,0 +1,33 @@
+{
+  "id": "tone_curve",
+  "renderer": "curves",
+  "title": "曲线调色",
+  "group": "基础创作",
+  "fields": [
+    {
+      "n": "curve",
+      "label": "明暗曲线",
+      "t": "array",
+      "widget": "curve",
+      "d": [
+        0,
+        48,
+        128,
+        208,
+        255
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "zone": "primary",
+      "max": 14,
+      "required": true
+    }
+  ],
+  "counts": "=原图数",
+  "ratios": [
+    "auto"
+  ],
+  "controls": []
+}

@@ -1,0 +1,120 @@
+{
+  "id": "wig_tryon",
+  "renderer": "wig",
+  "group": "商品视觉",
+  "title": "假发穿戴",
+  "assets": [
+    { "zone": "primary", "label": "假发实拍图", "max": 1, "required": true },
+    { "zone": "model", "label": "模特正面照", "max": 1, "required": true },
+    { "zone": "aux", "label": "服装参考图", "max": 1, "required": false }
+  ],
+  "fields": [
+    { "n": "seriesMode", "label": "批量套图", "t": "boolean", "widget": "toggle", "d": false },
+    { "n": "looks", "label": "拍摄计划", "t": "array", "widget": "lookbook",
+      "d": [{ "id": 1, "style": "studio", "own": [], "shots": [{ "id": 1, "view": "portrait" }, { "id": 2, "view": "angle" }, { "id": 3, "view": "roots" }] }] },
+    {
+      "n": "texture", "label": "发丝结构", "t": "enum", "widget": "select", "d": "auto", "validateOption": true,
+      "o": ["auto", "straight", "waves", "curls", "coils", "twists", "braids", "locs"],
+      "labels": { "auto": "跟随实拍", "straight": "直发", "waves": "波浪卷", "curls": "螺旋卷", "coils": "紧密小卷", "twists": "双股拧辫", "braids": "三股编辫", "locs": "锁状发束" },
+      "guidance": {
+        "auto": "Follow how the hair is actually formed from roots to ends. Keep twists distinct from loose curls, with the original variation in spacing and sheen. Preserve any fringe or mixed textures.",
+        "straight": "Straight individual fibers, subtle natural variation and the exact edge cut. Avoid uniform plastic sheets.",
+        "waves": "Preserve the original S-wave width, onset height and uneven phase across neighboring locks.",
+        "curls": "Retain curl diameter, spring, separation and curl direction through the ends. Avoid a repeated pattern.",
+        "coils": "Keep the small tight coil pattern, shrinkage and airy spaces at the outer silhouette.",
+        "twists": "Trace each two-ply rope twist from root through tip. Keep the real twist pitch, diameter and sparse matte ends. No three-strand plaits, locs or loose waves.",
+        "braids": "Keep the interlacing three-strand pattern, section size, braiding tension and exact finish of each plait.",
+        "locs": "Retain cylindrical matted locks, their varying widths, soft surface fibers and individual tip shapes."
+      }
+    },
+    { "n": "wigNotes", "label": "款式细节", "t": "string", "widget": "textarea", "d": "", "placeholder": "如左侧分、发尾到锁骨、低密度、哑光黑" },
+    {
+      "n": "wardrobe", "label": "整组穿搭", "t": "enum", "widget": "choice", "columns": 2, "d": "original", "validateOption": true,
+      "o": ["original", "ivory", "reference", "custom"],
+      "labels": { "original": "沿用模特服装", "ivory": "米白罗纹背心", "reference": "指定服装图", "custom": "描述穿搭" },
+      "guidance": {
+        "original": "Reproduce the visible clothing in image 2. If cropped out, use a plain neutral crew-neck cotton top.",
+        "ivory": "Dress the subject in an opaque ivory fine-rib cotton sleeveless top, high round neck with bound edges and visible seam stitching.",
+        "reference": "Use image 3 exclusively for the clothes. Keep every visible clothing layer and neck accessory, including any scarf, tie or bow actually shown. Match the cut, pattern, material and colors. Let the fabric fold with the body. Leave shoulders free of bag straps and chains. No handbag or handheld props."
+      }
+    },
+    {
+      "n": "studioGaze", "label": "棚拍神态", "t": "enum", "widget": "choice", "columns": 3, "d": "casual",
+      "o": ["casual", "candid", "direct"],
+      "labels": { "casual": "日常随拍", "candid": "交谈抓拍", "direct": "直视镜头" },
+      "hints": {
+        "casual": "阴天窗光下的手机随拍，侧看朋友，嘴角微扬。",
+        "candid": "看向镜头旁的摄影师，刚要笑着接话。",
+        "direct": "目光落在镜头上，神情放松，嘴唇自然微张。"
+      },
+      "guidance": {
+        "casual": "A quick rear phone camera photo a stylist took to show a client their new hair in a small daylight studio. Seated at a slight angle. Catch the beginning of a reply to a friend standing immediately beside the phone at eye level. Their eyes find the friend, a small crooked smile just starting. Relaxed shoulders, both eyes visible.",
+        "candid": "A frame from a conversation in a small daylight studio. Sitting sideways on a stool, leaning a little toward the photographer. Eyes shift to the photographer just beside the lens as the head follows. Catch the beginning of a reply, lips opening on the first word, a flicker of amusement lifting one cheek. Both eyes visible.",
+        "direct": "A relaxed portrait in a small daylight studio. The photographer has just called for one more frame. The sitter turns back, meeting the lens directly while the shoulders are still angled away. Chin slightly down, an unforced, attentive look, lips softly parted on an exhale."
+      }
+    },
+    {
+      "n": "scenes", "label": "追加场景", "t": "array", "widget": "scenes", "d": ["cafe", "street"],
+      "labels": {
+        "cafe": "咖啡馆倾听", "street": "街边回眸", "home": "居家窗边", "work": "办公室", "park": "公园散步", "evening": "晚宴暖光",
+        "profile": "侧面轮廓", "back": "背面发量", "roots": "发际线特写", "ends": "发尾细节", "custom": "自定义场景"
+      },
+      "hints": {
+        "cafe": "微微前倾听朋友说话，窗光落在鬓角。",
+        "street": "听到有人叫自己，边走边回头，发尾跟着轻摆。",
+        "home": "低头翻书，窗光从侧面照进来，浅墙衬出发尾。",
+        "work": "停笔转向同事，侧脸映着窗外的天光。",
+        "park": "在树荫下边走边笑，微风吹动几缕发丝。",
+        "evening": "从邻座拍下听朋友说笑的瞬间，桌灯照亮一侧脸颊。",
+        "profile": "正侧面柔光，拍清鬓角、耳侧和发尾轮廓。",
+        "back": "从正后方拍摄，展示发量、后颈和发尾层次。",
+        "roots": "轻轻低头，近拍分缝、发根和发际线。",
+        "ends": "斜侧近拍，保留身体部位作长度参照。"
+      },
+      "guidance": {
+        "cafe": "From a friend's seat across a small café table, just above a cup at the edge of the frame. The listener leans in to catch the last few words, eyes fixed on the speaker just past the camera. A half smile starts on one side, lifting that cheek. Hair slips forward. Cool light from the shopfront grazes the near temple and fades across the face.",
+        "street": "Street portrait caught mid-stride from a few paces behind, waist up. Someone calls out from the pavement. Eyes turn back first, head following over one shoulder, the other arm still swinging forward. The ends of the hair lag behind the turn. Bright street beyond, face in open shade with soft light bouncing from a shop wall.",
+        "home": "A quiet morning reading at home. From slightly above the arm of the chair, an off-center three-quarter view down to the open paperback. Chin lowered, eyes following a line on the page, lips at rest. One shoulder rolls forward as a thumb lifts a page, a few strands fall toward the cheek. A large window just out of frame on the left casts diffused side light across the reader. A pale plaster wall behind separates the hair silhouette, reflected daylight keeps detail in the shadows. Expose for the face.",
+        "work": "Seen across the corner of a desk, a notebook low in the foreground. Midway through writing, the sitter turns to a colleague standing off to the side, brows rising slightly in recognition while the pen pauses. One elbow remains on the desk, shoulders at different heights. Broad reflected daylight from a nearby office building falls across the turned face.",
+        "park": "Walking beside a friend on a tree-lined path, photographed at shoulder height from alongside, with space ahead in the frame. An unguarded grin toward the companion, eyes narrowing and cheeks lifting as the next foot lands. Just a few ends catch the breeze. Open sky lights the face under the trees, broken sunlight falls on the path behind.",
+        "evening": "An unposed dinner snapshot taken from the next seat at a small restaurant table. A friend across the table has just said something funny. Turn toward that friend, away from the lens, caught halfway through a laugh with lifted cheeks, creased lower lids and lips parting to reply. One elbow rests on the table. A shaded amber table lamp to the right lights one cheek and the nearby sleeve. The other side recedes into the dim room. Mild low-light grain.",
+        "profile": "Clean true side profile in a softly lit studio. Show the temple transition, ear, crown shape and entire length against a simple contrasting backdrop, head upright.",
+        "back": "Straight rear studio view of the same wearer. Show the complete back outline from crown to ends, actual density, nape and cut. Face naturally out of view. Avoid inventing extra length or layers.",
+        "roots": "Close photographic detail from just above the part to the eyes, gently tilted toward the camera. Keep the hairline, part direction, temples, root spacing, tiny flyaways and skin transition in sharp focus.",
+        "ends": "Tight three-quarter detail around the actual tips with a visible anatomical landmark for length. Resolve individual ends, density falloff and edge shape against softly contrasting fabric or background.",
+        "custom": "Follow the requested setting, framing, moment and lighting below while keeping the approved styling."
+      }
+    },
+    {
+      "n": "wigSetting", "referenceLabel": "场景参考图", "t": "object", "widget": "notes", "d": {}, "label": "场景与光线", "placeholder": "自由描述地点、时间和光线",
+      "hints": {
+        "sea": "日出时的海边栈道", "train": "傍晚列车靠窗座位", "gym": "阳光斜照的拳馆", "roof": "蓝调时刻的城市天台",
+        "wedding": "花园婚礼的树荫下", "market": "雨后花市的遮阳棚下", "stage": "演出后台的化妆镜前", "snow": "雪后松林的漫射光"
+      }
+    },
+    {
+      "n": "wigPose", "referenceLabel": "姿势参考图", "t": "object", "widget": "notes", "d": {}, "label": "姿势与神态", "placeholder": "自由描述动作、视线和表情",
+      "hints": {
+        "turn": "侧身回头，发尾轻扬", "laugh": "仰头笑出声，肩膀放松", "ear": "垂眼将一缕头发拨到耳后", "walk": "迎面走来，目光越过镜头",
+        "lean": "身体前倾，偏头倾听", "sleeve": "低头整理袖口", "dance": "随音乐转身，闭眼微笑", "pocket": "单手插兜，重心落在一侧"
+      }
+    },
+    {
+      "n": "wigOutfit", "referenceLabel": "服装参考图", "t": "object", "widget": "notes", "d": {}, "label": "穿搭与配饰", "placeholder": "自由描述单品、剪裁、材质和配饰",
+      "hints": {
+        "suit": "炭灰西装配白衬衫", "silk": "酒红真丝长裙配珍珠耳钉", "linen": "宽松亚麻衬衫配牛仔裤", "sport": "复古运动外套配束脚裤",
+        "denim": "短款牛仔夹克配白背心", "knit": "奶油色粗针毛衣配格纹裙", "leather": "黑色皮衣配银色耳圈", "floral": "碎花茶歇裙配细金链"
+      }
+    },
+    { "n": "wigWardrobeNotes", "label": "穿搭与配饰", "t": "string", "widget": "textarea", "d": "", "placeholder": "可补充想调整的细节" },
+    { "n": "sceneNotes", "t": "object", "widget": "notes", "d": {}, "label": "场景补充", "placeholder": "描述地点、动作、眼神或光线" },
+    { "n": "proofFirst", "label": "先确认棚拍定妆照", "t": "boolean", "widget": "toggle", "d": true }
+  ],
+  "ratios": ["3:4", "4:5", "1:1", "9:16", "2:3", "3:2", "5:4", "16:9"],
+  "counts": [1, 2, 3, 4, 5, 6],
+  "defaultCount": 3,
+  "controls": [
+    { "key": "aspectRatio", "label": "画幅比例", "type": "ratio", "primary": ["3:4", "4:5", "1:1", "9:16", "2:3", "3:2", "5:4", "16:9"], "display": { "widget": "ratio-grid", "columns": 4, "density": "compact" } },
+    { "key": "resolution", "label": "分辨率", "type": "tiles", "display": { "widget": "segmented" }, "span": "full" }
+  ]
+}

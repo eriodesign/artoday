@@ -1,0 +1,154 @@
+.ws-panel {
+  --ws-border: rgb(var(--c-editor-border));
+  --ws-secondary: rgb(var(--c-editor-muted));
+  --ws-soft: rgb(var(--c-editor-surface-2));
+  --ws-select: rgb(var(--c-lime) / .2);
+  width: min(342px, calc(100vw - 20px)); max-height: min(590px, var(--radix-popover-content-available-height));
+  display: flex; flex-direction: column; overflow: hidden; font-size: 13px; line-height: 1.5; border-radius: 12px;
+}
+.ws-panel.ws-multi { width: min(486px, calc(100vw - 20px)) }
+.ws-panel :is(button, a) { display: flex; align-items: center; gap: 9px; min-width: 0; text-align: left; cursor: pointer; color: inherit; border-radius: 6px; padding: 9px 10px }
+.ws-panel button:hover, .ws-panel a:hover { background: var(--ws-soft) }
+.ws-panel :is(button,a):focus-visible { outline: 2px solid rgb(var(--c-mark)); outline-offset: -2px }
+.ws-panel svg { flex: none }
+.ws-panel :is(span, .ws-caption) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0 }
+.ws-panel span { flex: 1 }
+.ws-search, .ws-panel footer { display: flex; align-items: center; gap: 9px; flex: none }
+.ws-search { padding: 0 16px; height: 48px; border-bottom: 1px solid var(--ws-border); color: var(--ws-secondary) }
+.ws-search input { flex: 1; min-width: 0; color: rgb(var(--c-editor-text)); background: transparent; border: 0; outline: none }
+.ws-search input::-webkit-search-cancel-button { display: none }
+.ws-columns { display: flex; min-height: 0; overflow: hidden }
+.ws-companies, .ws-tree { padding: 7px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin }
+.ws-companies { flex: 0 0 35%; border-right: 1px solid var(--ws-border); background: rgb(var(--c-editor-text) / .018) }
+.ws-companies button { width: 100%; margin-bottom: 3px; font-weight: 550 }
+.ws-companies button[aria-pressed=true] { background: var(--ws-soft); color: rgb(var(--c-mark)) }
+.ws-tree { flex: 1; min-height: 130px }
+.ws-tree p { color: var(--ws-secondary); padding: 32px 0; text-align: center }
+.ws-caption { font-size: 11px; font-weight: 600; padding: 8px 10px 6px; color: var(--ws-secondary) }
+.ws-line { display: flex; align-items: center; gap: 3px }
+.ws-option { width: 100%; flex: 1; letter-spacing: -.01em }
+.ws-option small { font-size: 11px; color: var(--ws-secondary) }
+.ws-panel .ws-option[aria-current=true] { background: var(--ws-select); font-weight: 600; color: rgb(var(--c-mark)) }
+.ws-panel .ws-expand { padding-inline: 7px; gap: 3px; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--ws-secondary) }
+.ws-expand[aria-expanded=true] svg { transform: rotate(90deg) }
+.ws-children { margin-left: 17px; padding-left: 7px; border-left: 1px solid var(--ws-border) }
+.ws-panel footer { border-top: 1px solid var(--ws-border); padding: 6px; justify-content: space-between }
+.desk { container-type: inline-size; padding-top: 4px }
+.desk-heading { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 16px; margin-bottom: 24px }
+.desk-heading h1 { font-size: clamp(28px, 3vw, 40px); letter-spacing: -.04em; line-height: 1.22 }
+.desk-trail { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-bottom: 8px }
+.desk-trail:hover, .desk-trail[aria-expanded=true] { color: var(--text) }
+.desk-trail span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 32cqw }
+.desk-tabs { display: flex; gap: clamp(16px, 2.2vw, 32px); border-bottom: 1px solid var(--line); margin-bottom: 20px; overflow-x: auto; scrollbar-width: none }
+.desk-tabs button { display: inline-flex; gap: 7px; align-items: center; color: var(--muted); white-space: nowrap; font-size: 14px; font-weight: 540; padding: 10px 0 13px; border-bottom: 2px solid transparent }
+.desk-tabs button:hover { color: var(--text) }
+.desk-tabs button[aria-current] { color: var(--text); border-color: var(--accent); font-weight: 650 }
+.desk-metrics { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 4px; margin: 6px 0 20px; padding: 5px; border: 1px solid var(--line); background: var(--paper); border-radius: 10px }
+.desk-metrics button { display: flex; gap: 7px; align-items: center; padding: 12px clamp(7px, 1.35cqw, 20px); border-radius: 6px; color: var(--muted); text-align: left }
+.desk-metrics button:hover { background: var(--soft) }
+.desk-metrics button[aria-pressed=true] { background: var(--highlight); color: var(--accent) }
+.desk-metrics button[aria-pressed=true] strong { color: inherit }
+.desk-metrics strong { margin-left: auto; font-size: 21px; font-weight: 620; color: var(--text); letter-spacing: -.03em }
+.desk-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin: 12px 0 }
+.desk-tools .tw-search { margin-left: auto; width: min(244px,100%) }
+.desk-tools select { max-width: min(200px,100%) }
+.desk .desk-reset { margin-bottom: 12px }
+.desk-published { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 18px 0; color: var(--muted) }
+.desk-published button span { max-width: 38cqw; white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+.desk .desk-list { border-radius: 11px; padding: 0; overflow: hidden }
+.desk-list .tw-section-heading { margin: 0; padding: 18px 20px; flex-wrap: wrap }
+.desk-list .tw-pages { margin: 0; padding: 12px 18px; border-top: 1px solid var(--line) }
+.desk-row { padding: 12px 20px; display: flex; align-items: center; gap: clamp(12px,2cqw,32px); border-top: 1px solid var(--line) }
+.desk-row:hover { background: rgb(var(--c-editor-text) / .018) }
+.desk-main, .desk-owner, .desk-actions { display: flex; gap: 10px; align-items: center; text-align: left }
+.desk-main { flex: 1; color: var(--text); min-height: 42px }
+.desk-main svg, .desk-main .tw-thumb, .desk-owner .tw-face { flex: none }
+.desk-main > svg { color: var(--muted) }
+.desk-main :is(small,b) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.desk-main b { font-size: 14px; line-height: 1.6; font-weight: 590 }
+.desk-main:hover b, .desk-app:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px }
+.desk-main small, .desk-owner, .desk-app, .desk-count { color: var(--muted); font-size: 12px }
+.desk-app { text-align: left; max-width: 13cqw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.desk-owner { width: 13%; min-width: 96px; overflow-wrap: anywhere; gap: 7px }
+.desk-status { font-size: 12px; width: 94px }
+.desk-status .tw-meter { display: flex; max-width: 90px }
+.desk-row .tw-status { min-width: 72px; justify-content: center }
+.desk-actions { gap: 14px; justify-content: end; flex: none }
+.desk-output { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px,100%),1fr)); gap: 14px; margin-top: 18px }
+.desk-output > div { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 8px }
+.desk-output :is(img,video) { width: 100%; height: 260px; object-fit: contain; background: var(--soft) }
+.desk-output p { max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere }
+.desk-output button { margin-top: auto }
+.desk-below { margin-top: 20px }
+.desk-below .desk-summary { padding-block: 8px; gap: 16px }
+.desk-summary .desk-main { min-height: 35px }
+@media (min-width: 1120px) {
+  .workspace-root .shell > header button.workspace-picker span { max-width: min(27vw,335px) }
+}
+@container (max-width: 940px) {
+  .desk-below.tw-dashboard, .desk-below.tw-dashboard > aside { grid-template-columns: minmax(0,1fr) }
+  .desk-metrics { grid-template-columns: repeat(3, minmax(0,1fr)) }
+  .desk-metrics button { padding: 8px 10px }
+  .desk-tools .tw-search { margin-left: 0 }
+  .desk-row { flex-wrap: wrap }
+  .desk-main { min-width: 38% }
+  .desk-tabs { gap: 20px }
+}
+@container (max-width: 680px) {
+  .desk-tools:has([aria-label="操作人"]) select[aria-label="业务项目"] { flex-basis: 100% }
+  .desk-trail { min-height: 36px; margin-bottom: 2px }
+  .desk-heading { gap: 12px; margin-bottom: 12px }
+  .desk-heading .tw-line { gap: 6px }
+  .desk-heading .tw-btn { padding-inline: 9px }
+  .desk-heading a.tw-btn { display: none }
+  .desk-tabs { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0 8px }
+  .desk-tabs button { justify-content: center; font-size: 13px; gap: 5px; padding: 10px 0 }
+  .desk-tools > :is(.tw-search,.tw-tabs) { flex: 1 1 100%; width: 100% }
+  .desk-tools .tw-tabs button { flex: 1 }
+  .desk-tools select { flex: 1; max-width: 100%; min-width: 86px }
+  .desk-list .tw-section-heading { padding: 14px }
+  .desk-row { padding: 14px; gap: 10px }
+  .desk-main { flex: 1 1 100% }
+  .desk-main > div { flex: 1 }
+  .desk-actions { flex: 1 1 auto; gap: 10px }
+  .desk-owner { width: auto; min-width: 0; max-width: 45% }
+  .desk-app { max-width: 45% }
+  .desk-status { width: auto }
+  .desk-metrics button { gap: 4px; font-size: 12px; padding: 7px }
+  .desk-metrics button svg { display: none }
+  .desk-metrics strong { font-size: 17px }
+}
+@media (max-width: 550px) {
+  .ws-columns { flex-direction: column }
+  .ws-companies { display: flex; flex: none; border-right: 0; border-bottom: 1px solid var(--ws-border); gap: 5px; overflow-x: auto }
+  .ws-companies button { width: auto; flex: none; max-width: 64vw; margin-bottom: 0 }
+  .ws-companies button svg:last-child { display: none }
+  .ws-search input { font-size: 16px }
+  .ws-option, .ws-panel .ws-expand { min-height: 42px }
+}
+.desk-members { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: -4px 0 18px; font-size: 13px; color: var(--muted) }
+.desk-members > span { margin-right: 6px }
+.desk-library-tabs button { display: inline-flex; align-items: center; gap: 6px }
+.desk-hint { color: var(--muted); margin: 6px 0 16px; font-size: 13px; line-height: 1.6 }
+.desk-gallery { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(172px,100%),1fr)); gap: 20px 16px; padding: 0 20px 20px }
+.desk-gallery.prompts { grid-template-columns: repeat(auto-fill,minmax(min(270px,100%),1fr)) }
+.desk-gallery button { display: grid; text-align: left; gap: 5px; min-width: 0 }
+.desk-gallery button:hover .desk-media { outline: 2px solid var(--accent); outline-offset: 2px }
+.desk-gallery :is(b,small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px }
+.desk-gallery small { color: var(--muted); font-size: 12px }
+.desk-media { position: relative; min-width: 0; display: grid; place-items: center; overflow: hidden; background: var(--soft); color: var(--muted); border-radius: 9px; margin-bottom: 6px }
+.desk-gallery .desk-media { aspect-ratio: 4/3; width: 100% }
+.desk-gallery .desk-media :is(img,video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.desk-media video + svg { z-index: 1; color: white; filter: drop-shadow(0 2px 4px #0008) }
+.desk-gallery .desk-media p { align-self: start; padding: 14px; font-size: 14px; line-height: 1.65; overflow-wrap: anywhere }
+.desk-preview { min-height: 190px; margin-bottom: 14px }
+.desk-preview :is(img,video) { max-width: 100%; max-height: 65dvh; object-fit: contain }
+.desk-views { display: grid; width: 100%; grid-template-columns: repeat(auto-fit,minmax(min(225px,100%),1fr)); gap: 10px }
+.desk-views img { width: 100%; max-height: 360px }
+.desk-preview p { justify-self: start; padding: 20px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); font-size: 15px; line-height: 1.7 }
+@container (max-width: 680px) {
+  .desk-gallery { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding: 0 14px 16px }
+  .desk-library-tabs { display: flex; flex: 1 1 100%; width: 100% }
+  .desk-library-tabs button { flex: 1; justify-content: center; gap: 4px; padding-inline: 5px }
+  .desk-members > span { display: none }
+}

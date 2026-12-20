@@ -1,0 +1,236 @@
+{
+  "shotEditor": true,
+  "id": "garment_detail",
+  "screenPrefix": "garmentDetail",
+  "screenTypes": [
+    {"label": "封面主KV", "max": 1, "limitMessage": "封面最多 1 张"},
+    {"label": "服装全貌"},
+    {"label": "模特全身"},
+    {"label": "模特半身"},
+    {"label": "多角度"},
+    {"label": "版型细节"},
+    {"label": "面料材质"},
+    {"label": "工艺细节"},
+    {"label": "尺码参考"},
+    {"label": "模特多姿态"},
+    {"label": "多颜色"},
+    {"label": "穿搭场景"},
+    {"label": "搭配推荐"},
+    {"label": "品质保障"}
+  ],
+  "group": "商品视觉",
+  "title": "服装详情",
+  "styleReferences": true,
+  "assets": [
+    {
+      "zone": "primary",
+      "label": "服装图",
+      "max": 8,
+      "required": true
+    },
+    {
+      "zone": "model",
+      "max": 2,
+      "required": false
+    }
+  ],
+  "fields": [
+    {
+      "n": "garmentStyle",
+      "t": "enum",
+      "d": "minimalist",
+      "o": [
+        "minimalist",
+        "fashion",
+        "nature",
+        "selfie",
+        "film",
+        "custom"
+      ],
+      "widget": "select",
+      "label": "服装风格",
+      "labels": {
+        "minimalist": "极简高级",
+        "fashion": "时尚潮流",
+        "nature": "自然外拍",
+        "selfie": "轻奢自拍",
+        "film": "复古颗粒",
+        "custom": "自定义"
+      }
+    },
+    {
+      "n": "mainTitle",
+      "t": "string",
+      "d": "",
+      "req": true,
+      "widget": "text"
+    },
+    {
+      "n": "subTitle",
+      "t": "string",
+      "d": "",
+      "widget": "textarea",
+      "label": "副标题 / 品牌理念",
+      "rows": 2
+    },
+    {
+      "n": "styleInput",
+      "t": "string",
+      "d": "",
+      "widget": "textarea"
+    },
+    {
+      "n": "garmentDetailScreenPlanMode",
+      "validateOption": true,
+      "t": "enum",
+      "d": "auto",
+      "o": [
+        "auto",
+        "manual"
+      ],
+      "widget": "choice",
+      "label": "屏型规划",
+      "labels": {
+        "auto": "自动分配",
+        "manual": "手动设置配额"
+      },
+      "columns": 2
+    },
+    {
+      "n": "garmentDetailScreenTypePlan",
+      "t": "array",
+      "d": [],
+      "widget": "repeat"
+    },
+    {
+      "n": "useSizeTable",
+      "t": "bool",
+      "d": false,
+      "widget": "toggle"
+    },
+    {
+      "n": "garmentSizeTableType",
+      "validateOption": true,
+      "t": "enum",
+      "d": "top",
+      "o": [
+        "top",
+        "pants"
+      ],
+      "widget": "choice",
+      "label": "尺码类型",
+      "labels": {
+        "top": "上装",
+        "pants": "下装"
+      },
+      "columns": 2
+    },
+    {
+      "n": "garmentDetailCopyReviewEnabled",
+      "t": "bool",
+      "d": false,
+      "widget": "toggle"
+    },
+    {
+      "n": "fontPresetEnabled",
+      "t": "bool",
+      "d": false,
+      "widget": "toggle"
+    },
+    {
+      "n": "fontPresetId",
+      "t": "string",
+      "d": "",
+      "widget": "text"
+    },
+    {
+      "n": "outputLanguage",
+      "t": "enum",
+      "d": "",
+      "widget": "choice",
+      "o": [
+        "",
+        "中文",
+        "英文",
+        "中英"
+      ],
+      "label": "画面文案语言",
+      "labels": {
+        "": "自动",
+        "中文": "中文",
+        "英文": "英文",
+        "中英": "中英双语"
+      },
+      "columns": 2
+    }
+  ],
+  "counts": [
+    3,
+    5,
+    9,
+    14
+  ],
+  "ratios": [
+    "auto",
+    "3:4",
+    "1:1",
+    "4:5",
+    "16:9",
+    "9:16",
+    "4:3",
+    "5:4",
+    "2:3",
+    "3:2",
+    "2:1",
+    "1:2",
+    "21:9"
+  ],
+  "controls": [
+    {
+      "key": "aspectRatio",
+      "label": "画幅比例",
+      "type": "ratio",
+      "primary": [
+        "auto",
+        "1:1",
+        "3:4",
+        "4:3",
+        "16:9",
+        "9:16",
+        "4:5",
+        "5:4"
+      ],
+      "display": {
+        "widget": "ratio-grid",
+        "columns": 4,
+        "automatic": "auto",
+        "density": "compact"
+      },
+      "labels": {
+        "auto": "跟随原图"
+      }
+    },
+    {
+      "key": "resolution",
+      "label": "分辨率",
+      "type": "tiles",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    },
+    {
+      "key": "imageCount",
+      "label": "生成张数",
+      "type": "count",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    }
+  ],
+  "stitchControl": {
+    "widget": "toggle",
+    "label": "自动拼接长图 · 保留分屏"
+  }
+}

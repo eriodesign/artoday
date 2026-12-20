@@ -1,0 +1,49 @@
+{
+  "id": "outfit_series",
+  "renderer": "lookbook",
+  "group": "商品视觉",
+  "title": "服装穿搭",
+  "assets": [
+    { "zone": "primary", "label": "服装实拍图", "max": 3, "required": true },
+    { "zone": "model", "label": "模特正面照", "max": 1, "required": true },
+    { "zone": "aux", "label": "搭配参考图", "max": 1, "required": false }
+  ],
+  "fields": [
+    { "n": "looks", "label": "拍摄计划", "t": "array", "widget": "lookbook",
+      "d": [{ "id": 1, "style": "studio", "own": [], "shots": [{ "id": 1, "view": "front" }, { "id": 2, "view": "angle" }, { "id": 3, "view": "detail" }] }] }
+  ],
+  "lookbook": {
+    "styles": {
+      "studio": ["柔光棚拍", "An off-white studio sweep, one large diffused side source and subtle floor contact shadows. Accurate neutral white balance."],
+      "white": ["白底电商", "A clean white seamless studio, soft even retail lighting, crisp true color and a faint contact shadow. Keep white garments distinct from the background."],
+      "street": ["城市街拍", "Urban pavement by a pale stone storefront in open shade, reflected sky light, offhand street photography."],
+      "home": ["居家窗边", "An inhabited apartment next to a tall window, cloudy daylight falling away across the room, unpolished documentary photography."],
+      "cafe": ["咖啡馆", "A neighborhood café, a plain oak bench and cool shop window daylight, a candid photograph by a friend."],
+      "editorial": ["杂志风", "Minimal textured plaster set, a single raking late-afternoon light, understated editorial photography, no printed layout."],
+      "outdoor": ["户外自然光", "A quiet garden path in late afternoon. Distant trees, open sky and a gentle reflected warmth on skin."],
+      "evening": ["晚宴暖光", "Inside a quiet restaurant lit by a warm table lamp. Low exposure, soft reflections and real shadows, no flash."],
+      "custom": ["自定义", ""]
+    },
+    "views": {
+      "front": ["正面全身", "Full-length frontal view. Include head and both shoes with margin, shoulders relaxed. Show the full outfit and its proportions."],
+      "portrait": ["正面肖像", "Frontal portrait with breathing room above the crown and below the hair ends. Both eyes visible."],
+      "angle": ["斜侧半身", "Three-quarter waist-up view. Keep the nearer eye in focus, with the shoulders turned."],
+      "side": ["侧面轮廓", "A clean side profile. Show the product silhouette clearly without foreshortening."],
+      "walk": ["自然走动", "A full-body candid frame caught mid-step, natural weight shift, fabric and hair moving with slight delay."],
+      "seated": ["坐姿抓拍", "A relaxed seated medium shot with natural weight on the seat and realistic contact folds."],
+      "back": ["背面展示", "Photograph the product from behind, unobstructed. Keep unseen surfaces simple. Never invent new lettering, fasteners or ornament."],
+      "detail": ["面料特写", "A tight crop on the garment as worn. Resolve the weave, seam construction and real folds in raking light, without adding hardware."],
+      "fit": ["版型展示", "Show fit from shoulder to hem, with arms away from the garment, natural ease, hems and weight-bearing creases."],
+      "roots": ["发际线特写", "Close photograph of the part and temple, irregular fine baby hairs, realistic root spacing and visible scalp."],
+      "ends": ["发尾特写", "Close shot of the hair ends alongside a shoulder or other visible body landmark, showing realistic length and separation."],
+      "free": ["自由构图", "Follow the requested framing, with a clear view of the product."]
+    }
+  },
+  "ratios": ["3:4", "4:5", "1:1", "9:16", "2:3", "3:2", "5:4", "16:9"],
+  "counts": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
+  "defaultCount": 3,
+  "controls": [
+    { "key": "aspectRatio", "label": "画幅比例", "type": "ratio", "primary": ["3:4", "4:5", "1:1", "9:16", "2:3", "3:2", "5:4", "16:9"], "display": { "widget": "ratio-grid", "columns": 4, "density": "compact" } },
+    { "key": "resolution", "label": "分辨率", "type": "tiles", "display": { "widget": "segmented" }, "span": "full" }
+  ]
+}

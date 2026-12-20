@@ -1,0 +1,785 @@
+/* React Flow base styles must be imported before any other CSS statements (PostCSS rule). */
+@import '@xyflow/react/dist/style.css' layer(base);
+
+@import 'tailwindcss';
+
+@custom-variant dark (&:is([data-theme="dark"] *));
+
+@utility container {
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+@theme {
+  --color-ink: rgb(var(--c-ink));
+  --color-muted: rgb(var(--c-muted));
+  --color-slate: rgb(var(--c-slate));
+  --color-hairline: rgb(var(--c-hairline));
+  --color-border-light: rgb(var(--c-border-light));
+  --color-card-border: rgb(var(--c-card-border));
+  --color-near-black: rgb(var(--c-near-black));
+  --color-cohere-black: rgb(var(--c-cohere-black));
+  --color-deep-green: rgb(var(--c-deep-green));
+  --color-dark-navy: rgb(var(--c-dark-navy));
+  --color-action-blue: rgb(var(--c-action-blue));
+  --color-focus-blue: rgb(var(--c-focus-blue));
+  --color-coral: rgb(var(--c-coral));
+  --color-soft-coral: rgb(var(--c-soft-coral));
+  --color-canvas: rgb(var(--c-canvas));
+  --color-stone: rgb(var(--c-stone));
+  --color-editor-bg: rgb(var(--c-editor-bg));
+  --color-editor-surface: rgb(var(--c-editor-surface));
+  --color-editor-surface-2: rgb(var(--c-editor-surface-2));
+  --color-editor-border: rgb(var(--c-editor-border));
+  --color-editor-text: rgb(var(--c-editor-text));
+  --color-editor-muted: rgb(var(--c-editor-muted));
+  --color-brand: rgb(var(--c-brand));
+  --color-brand-foreground: rgb(var(--c-brand-foreground));
+  --color-brand-soft: rgb(var(--c-brand-soft));
+  --color-board: rgb(var(--c-board));
+  --color-board-dot: rgb(var(--c-board-dot));
+  --color-error-red: rgb(var(--c-error-red));
+  --color-success-green: rgb(var(--c-success-green));
+  /* Artoday（Cape 设计稿 Artoday · Design Workspace）：base / sheet / panel / line / ink / mute / faint + 强调色 */
+  --color-sheet: rgb(var(--c-editor-surface));
+  --color-panel: rgb(var(--c-editor-surface-2));
+  --color-line: rgb(var(--c-editor-border));
+  --color-mute: rgb(var(--c-editor-muted));
+  --color-faint: rgb(var(--c-faint));
+  --color-lime: rgb(var(--c-lime));
+  --color-lime-ink: rgb(var(--c-lime-ink));
+  --color-mark: rgb(var(--c-mark));
+  --color-hot: rgb(var(--c-hot));
+  --color-ready: rgb(var(--c-ready));
+  --color-wire: rgb(var(--c-wire));
+  --color-onyx: rgb(var(--c-onyx));
+  /* 2026-12-11 设计稿更新：表单字段 / 凹槽底 / 字段细线 / 焦点（引用条左线） */
+  --color-field: rgb(var(--c-field));
+  --color-recess: rgb(var(--c-recess));
+  --color-field-line: rgb(var(--c-field-line));
+  --color-focus: rgb(var(--c-focus));
+  --color-inverse: rgb(var(--c-inverse));
+  --color-background: rgb(var(--c-canvas));
+  --color-foreground: rgb(var(--c-ink));
+  --color-primary: rgb(var(--c-near-black));
+  --color-primary-foreground: rgb(var(--c-canvas));
+  --color-secondary: rgb(var(--c-stone));
+  --color-secondary-foreground: rgb(var(--c-ink));
+  --color-destructive: rgb(var(--c-error-red));
+  --color-destructive-foreground: rgb(var(--c-canvas));
+  --color-accent: rgb(var(--c-editor-surface-2));
+  --color-accent-foreground: rgb(var(--c-editor-text));
+  --color-popover: rgb(var(--c-editor-surface));
+  --color-popover-foreground: rgb(var(--c-editor-text));
+  --color-card: rgb(var(--c-editor-surface));
+  --color-card-foreground: rgb(var(--c-editor-text));
+  --color-border: rgb(var(--c-editor-border));
+  --color-input: rgb(var(--c-editor-border));
+  --color-ring: rgb(var(--c-mark));
+
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 5px;
+  --radius-lg: 6px;
+  --radius-xl: 7px;
+  --radius-2xl: 10px;
+  --radius-3xl: 12px;
+  --radius-pill: 32px;
+
+  /* 英文默认字体 --font-sans (Google Sans / Product Sans)，代码与等宽数据 --font-mono (Roboto Mono) */
+  --font-sans: "Google Sans", "Product Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-warn: rgb(var(--c-warn));
+
+  --tracking-tight-display: -0.02em;
+  --tracking-mono-label: 0.02em;
+
+  --animate-accordion-down: accordion-down 200ms ease-out;
+  --animate-accordion-up: accordion-up 200ms ease-out;
+
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}
+
+@layer utilities {
+  /*
+ * Artoday Design Tokens（Cape：Artoday · Design Workspace，浅色 / 深色两套）。
+ * Triplet RGB format allows Tailwind alpha modifiers: rgb(var(--c-xxx) / <alpha>).
+ */
+  :root,
+  [data-theme='light'] {
+    /* Artoday 浅色：米白纸面 + 橄榄墨，强调色是荧光青柠（--c-lime），选中 / 焦点用深橄榄（--c-mark） */
+    --c-ink: 32 35 28;
+    --c-muted: 96 100 86;
+    --c-slate: 96 100 86;
+    --c-hairline: 215 216 205;
+    --c-border-light: 215 216 205;
+    --c-card-border: 215 216 205;
+
+    --c-near-black: 32 39 26;
+    --c-cohere-black: 32 35 28;
+
+    --c-deep-green: 82 103 53;
+    --c-dark-navy: 32 39 26;
+
+    --c-action-blue: 66 85 20;
+    --c-focus-blue: 66 85 20;
+    --c-coral: 170 79 46;
+    --c-soft-coral: 170 79 46;
+
+    --c-canvas: 246 245 239;
+    --c-stone: 238 238 231;
+
+    --c-editor-bg: 246 245 239;      /* --base */
+    --c-editor-surface: 255 254 249; /* --sheet */
+    --c-editor-surface-2: 238 238 231; /* --panel */
+    --c-editor-border: 215 216 205;  /* --line */
+    --c-editor-text: 32 35 28;       /* --ink */
+    --c-editor-muted: 96 100 86;     /* --mute */
+    --c-faint: 118 121 109;
+
+    --c-lime: 211 243 70;            /* --vio（设计稿变量名，颜色是青柠） */
+    --c-lime-ink: 32 39 18;
+    --c-mark: 66 85 20;
+    --c-hot: 170 79 46;
+    --c-ready: 82 103 53;
+    --c-wire: 153 99 65;
+    --c-onyx: 32 39 26;              /* --black：深色实心按钮 */
+    --c-inverse: 247 247 237;
+    --c-field: 252 252 248;          /* 输入框、上传区、字段值 */
+    --c-recess: 248 248 243;         /* 提交条、示例图底、智能体活动卡 */
+    --c-field-line: 221 223 213;
+    --c-focus: 77 99 33;
+
+    --c-error-red: 170 79 46;
+    --c-success-green: 82 103 53;
+    --c-warn: 170 79 46;
+    --c-canvas-dot: 173 179 163;
+
+    /* 主操作 = 青柠实心 + 墨色字；选中描边 / 焦点用 mark */
+    --c-brand: 211 243 70;
+    --c-brand-foreground: 32 39 18;
+    --c-brand-soft: 238 238 231;
+    --c-board: 234 236 227;
+    --c-board-dot: 173 179 163;
+
+    --radius: 6px;
+  }
+
+  [data-theme='dark'] {
+    --c-ink: 239 242 246;
+    --c-muted: 177 184 196;
+    --c-slate: 177 184 196;
+    --c-hairline: 55 60 70;
+    --c-border-light: 55 60 70;
+    --c-card-border: 55 60 70;
+
+    --c-near-black: 239 242 246;
+    --c-cohere-black: 239 242 246;
+
+    --c-deep-green: 123 225 184;
+    --c-dark-navy: 177 184 196;
+
+    --c-action-blue: 218 244 119;
+    --c-focus-blue: 218 244 119;
+    --c-coral: 255 152 130;
+    --c-soft-coral: 255 152 130;
+
+    --c-canvas: 17 19 23;
+    --c-stone: 37 41 49;
+
+    --c-editor-bg: 17 19 23;
+    --c-editor-surface: 26 29 35;
+    --c-editor-surface-2: 37 41 49;
+    --c-editor-border: 55 60 70;
+    --c-editor-text: 239 242 246;
+    --c-editor-muted: 177 184 196;
+    --c-faint: 151 159 173;
+
+    --c-lime: 211 243 70;
+    --c-lime-ink: 32 39 18;
+    --c-mark: 218 244 119;
+    --c-hot: 255 152 130;
+    --c-ready: 123 225 184;
+    --c-wire: 230 162 119;
+    --c-onyx: 12 14 18;
+    --c-inverse: 245 247 251;
+    --c-field: 32 36 44;
+    --c-recess: 20 23 29;
+    --c-field-line: 65 72 85;
+    --c-focus: 214 237 118;
+
+    --c-error-red: 255 152 130;
+    --c-success-green: 123 225 184;
+    --c-warn: 251 195 107;
+    --c-canvas-dot: 68 74 85;
+
+    --c-brand: 216 245 87;
+    --c-brand-foreground: 32 39 18;
+    --c-brand-soft: 37 41 49;
+    --c-board: 16 18 22;
+    --c-board-dot: 68 74 85;
+  }
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    margin: 0;
+    background-color: rgb(var(--c-canvas));
+    color: rgb(var(--c-ink));
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    font-size: 14px;
+    line-height: 1.5;
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
+  }
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+    outline: none;
+    box-shadow: none;
+  }
+  button {
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    border: 0;
+  }
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  textarea,
+  select:has(+ svg.pointer-events-none) {
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  input[type='search']::-webkit-search-decoration,
+  input[type='search']::-webkit-search-cancel-button,
+  input[type='search']::-webkit-search-results-button,
+  input[type='search']::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+  }
+  input:focus, input:focus-visible,
+  textarea:focus, textarea:focus-visible,
+  select:focus, select:focus-visible,
+  button:focus {
+    outline: none;
+    box-shadow: none;
+  }
+  /* Tab 使用控件内部的底色，不改变尺寸或向邻近控件绘制外圈。保留系统高对比模式。 */
+  @media (forced-colors: none) {
+    :focus-visible { outline: none !important; }
+    :where(button, a, summary, select, [tabindex]:not([tabindex="-1"])):focus-visible:not([contenteditable], input, textarea) {
+      box-shadow: inset 0 0 0 100vmax rgb(var(--c-editor-text) / .14) !important;
+    }
+  }
+  @media (forced-colors: active) {
+    :focus-visible, :is(.prop-options,.mk-tiles) input:focus-visible + span {
+      outline: 2px solid Highlight !important;
+      outline-offset: -2px;
+    }
+  }
+  /* 设计稿的线性图标是 1.65 线宽 */
+  svg.lucide { stroke-width: 1.65px; }
+  input[type='checkbox']:not(.switch) {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-grid;
+    place-content: center;
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+    border: 1px solid rgb(var(--c-editor-muted) / 0.5);
+    border-radius: 4px;
+    background: rgb(var(--c-editor-surface));
+    color: rgb(var(--c-editor-bg));
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+  input[type='checkbox']:not(.switch)::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    transform: scale(0);
+    transition: transform 90ms ease;
+    clip-path: polygon(14% 44%, 0 59%, 38% 100%, 100% 19%, 84% 6%, 36% 70%);
+    background: currentColor;
+  }
+  input[type='checkbox']:not(.switch):checked {
+    border-color: rgb(var(--c-brand));
+    background: rgb(var(--c-brand));
+    color: rgb(var(--c-brand-foreground));
+  }
+  input[type='checkbox']:not(.switch):checked::before { transform: scale(1); }
+  input[type='checkbox']:not(.switch):disabled { cursor: not-allowed; opacity: 0.45; }
+
+  /* Ultra-slim precision scrollbars */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--c-hairline) / 0.7);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: rgb(var(--c-slate) / 0.9); }
+
+  ::selection { background: rgb(var(--c-lime) / 0.55); }
+}
+
+/* Use one arrow gutter for native dropdowns, including dense team forms.
+   Preserve list boxes, hidden form mirrors, custom icons and Cape preference fields. */
+@media (forced-colors: none) {
+  :root {
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23686e60' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  [data-theme='dark'] {
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c2c8d4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  :root select:not([multiple], [size]:not([size="1"]), [aria-hidden="true"], .opacity-0, .prefs .field select):not(:has(+ .pointer-events-none)) {
+    -webkit-appearance: none;
+    appearance: none;
+    padding-inline-end: calc(var(--select-inset, 10px) + 22px);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background-image: var(--select-chevron);
+    background-size: 16px 16px;
+    background-repeat: no-repeat;
+    background-position: right var(--select-inset, 10px) center;
+
+    &:dir(rtl) { background-position: left var(--select-inset, 10px) center; }
+  }
+}
+
+/* Studio atmospheric surfaces & specular accents */
+.studio-mesh-bg { background-color: rgb(var(--c-canvas)); }
+
+.studio-glass {
+  background: rgb(var(--c-editor-surface) / 0.84);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+
+.studio-card-hover {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 180ms ease,
+              box-shadow 180ms ease;
+}
+.studio-card-hover:hover {
+  border-color: rgb(var(--c-mark));
+}
+
+/* React Flow GPU-accelerated precision theming */
+.react-flow { background: rgb(var(--c-editor-bg)) !important; }
+.react-flow__node {
+  will-change: transform;
+  contain: layout style;
+}
+.react-flow__node.dragging { z-index: 30 !important; }
+.workflow-node {
+  transform: translateZ(0);
+  box-shadow: 0 14px 34px -22px rgba(0, 0, 0, 0.85);
+}
+.workflow-node img,
+.workflow-node video {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.react-flow.cursor-grab .react-flow__pane { cursor: grab; }
+.react-flow.cursor-grab .react-flow__pane.dragging { cursor: grabbing; }
+.react-flow:not(.cursor-grab) .react-flow__pane { cursor: default; }
+
+.react-flow__handle {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+  border-style: solid;
+  border-color: rgb(var(--c-editor-surface));
+  transition: transform 120ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 120ms ease;
+}
+[data-theme='dark'] .react-flow__handle {
+  border-color: rgb(var(--c-editor-surface));
+}
+.react-flow__handle:hover {
+  transform: scale(1.28) translate(0, -50%);
+  transform-origin: center;
+  box-shadow: 0 0 0 4px rgba(211, 243, 70, 0.22);
+}
+
+.react-flow__edge-path {
+  stroke-width: 1.75px;
+  transition: stroke-width 120ms ease;
+}
+.react-flow__edge.animated .react-flow__edge-path {
+  stroke-width: 2.25px;
+  stroke-dasharray: 6 5;
+  animation: wf-edge-flow 0.65s linear infinite;
+}
+.react-flow__edge.selected .react-flow__edge-path,
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke-width: 2.6px;
+  filter: drop-shadow(0 0 6px rgba(211, 243, 70, 0.45));
+}
+
+@keyframes wf-edge-flow {
+  from { stroke-dashoffset: 22; }
+  to { stroke-dashoffset: 0; }
+}
+
+.react-flow__minimap {
+  background: rgb(var(--c-editor-surface) / 0.92) !important;
+  border: 1px solid rgb(var(--c-editor-border));
+  border-radius: 5px;
+  overflow: hidden;
+}
+.react-flow__controls {
+  background: rgb(var(--c-editor-surface)) !important;
+  border: 1px solid rgb(var(--c-editor-border));
+  border-radius: 6px;
+  box-shadow: none !important;
+}
+.react-flow__controls-button {
+  background: rgb(var(--c-editor-surface)) !important;
+  border-bottom: 1px solid rgb(var(--c-editor-border)) !important;
+  fill: rgb(var(--c-editor-text));
+}
+.react-flow__controls-button:hover { background: rgb(var(--c-editor-surface-2)) !important; }
+.react-flow__attribution { display: none !important; }
+
+/* Running-node luminous halo */
+@keyframes wf-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(211, 243, 70, 0.35), 0 16px 36px -18px rgba(0, 0, 0, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(211, 243, 70, 0), 0 16px 36px -14px rgba(0, 0, 0, 0.45); }
+}
+.wf-pulse { animation: wf-pulse 1.4s ease-in-out infinite; }
+
+.wf-checkerboard {
+  background-color: rgb(var(--c-editor-surface-2));
+  background-image:
+    repeating-conic-gradient(
+      from 0deg,
+      rgba(255, 255, 255, 0.045) 0% 25%,
+      rgba(0, 0, 0, 0.08) 25% 50%
+    );
+  background-size: 16px 16px;
+}
+
+/* ── 设计画布（Studio Board） ── */
+.studio-board {
+  background-color: rgb(var(--c-board));
+}
+.studio-board .react-flow__pane { cursor: default; }
+.studio-board.tool-hand .react-flow__pane,
+.studio-board.tool-hand .react-flow__node { cursor: grab; }
+.studio-board .react-flow__node { cursor: default; }
+.studio-board .react-flow__node.dragging { cursor: grabbing; }
+.studio-board .react-flow__selection {
+  background: rgb(var(--c-lime) / 0.12);
+  border: 1px solid rgb(var(--c-mark) / 0.7);
+}
+.studio-board .react-flow__nodesselection-rect {
+  background: transparent;
+  border: 1px dashed rgb(var(--c-mark) / 0.6);
+}
+.studio-board .react-flow__minimap {
+  background: rgb(var(--c-editor-surface));
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid rgb(var(--c-editor-border));
+}
+
+@keyframes studio-shimmer-move { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+.studio-panel {
+  background: rgb(var(--c-editor-surface));
+}
+/* 浮在画布上的条和面板（设计稿 .dock）：纸面 + 1px 细线，6px 圆角，不加投影 */
+.studio-float {
+  background: rgb(var(--c-editor-surface));
+  border: 1px solid rgb(var(--c-editor-border));
+  box-shadow: none;
+}
+
+/* 输入框内联引用 */
+.ref-editor { outline: none; cursor: text; }
+.ref-editor[data-empty='true']::before {
+  content: attr(data-placeholder);
+  color: rgb(var(--c-faint));
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
+.ref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  margin: 1px 2px;
+  padding: 0 6px 0 2px;
+  border-radius: 4px;
+  /* Image and text children supply different baselines to inline-flex. */
+  vertical-align: middle;
+  font-size: 11px;
+  font-weight: 620;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  cursor: pointer;
+  background: rgb(var(--c-editor-surface-2));
+  border: 1px solid rgb(var(--c-editor-border));
+  color: rgb(var(--c-editor-text));
+}
+.ref-chip:hover { border-color: rgb(var(--c-mark)); }
+.ref-chip > :first-child { flex: none; width: 18px; height: 18px; }
+.ref-chip img { border-radius: 2px; object-fit: cover; }
+.ref-chip .ref-chip-icon {
+  display: grid; place-items: center;
+  border-radius: 4px; font-size: 9px; background: rgb(var(--c-editor-border));
+}
+.ref-chip-missing { opacity: 0.5; text-decoration: line-through; }
+
+/* ── 「正在生成」的状态（Artoday）：不再用彩色流动渐变，统一成青柠 / 深橄榄 ──
+ * 旧类名保留（.g-flow / .g-text / .g-ring / .g-shimmer-text / .g-aurora），含义改成设计稿的样子，避免漏改的地方出现彩虹色。 */
+:root { --g-flow: linear-gradient(90deg, rgb(var(--c-lime)), rgb(var(--c-lime))); }
+@keyframes ad-bar-move { 0% { background-position: 0 0; } 100% { background-position: 24px 0; } }
+.g-flow {
+  background-color: rgb(var(--c-lime));
+  background-image: repeating-linear-gradient(130deg, transparent 0 6px, rgb(var(--c-lime-ink) / 0.10) 6px 12px);
+  background-size: 24px 100%;
+  animation: ad-bar-move 0.9s linear infinite;
+}
+.g-text { color: rgb(var(--c-mark)); }
+.g-ring { position: relative; }
+.g-ring.g-ring-on, .g-ring:focus-within { border-color: rgb(var(--c-mark)) !important; }
+.g-ring.g-ring-busy { outline: 2px solid rgb(var(--c-mark)); outline-offset: 2px; }
+@keyframes ad-pulse-text { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.g-shimmer-text { color: rgb(var(--c-editor-muted)); animation: ad-pulse-text 1.6s ease-in-out infinite; }
+.g-aurora { position: relative; }
+
+/* 生成中占位：设计稿的斜纹（.placeholder.busy） */
+.studio-shimmer, .ad-stripes {
+  background-color: rgb(var(--c-editor-surface));
+  background-image: repeating-linear-gradient(130deg, rgb(var(--c-editor-surface-2)) 0 6px, rgb(var(--c-editor-surface)) 6px 12px);
+  animation: none;
+}
+
+/* 等宽数据（设计稿 .mono）：11px、字距 .02em、等宽数字 */
+.mono {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 画布点阵（设计稿 .canvas）：17px 间距的小圆点 */
+.ad-dots {
+  background-color: rgb(var(--c-board));
+  background-image: radial-gradient(circle, rgb(var(--c-board-dot)) 0.8px, transparent 1.1px);
+  background-size: 17px 17px;
+}
+
+/* 输入框的「按键」投影（设计稿 .prompt / .btn.key） */
+.ad-key { box-shadow: 0 4px 0 color-mix(in srgb, rgb(var(--c-editor-border)) 74%, transparent); }
+.ad-key-sm { box-shadow: 0 2px 0 rgb(var(--c-editor-border)); }
+.ad-modal-shadow { box-shadow: 0 20px 80px rgb(10 15 9 / 0.5); }
+
+/* 智能体「思考中」的 3×3 像素点（设计稿 .pixels） */
+.ad-pixels { display: inline-grid; grid-template-columns: repeat(3, 4px); gap: 2px; color: rgb(var(--c-mark)); flex: none; }
+.ad-pixels i { width: 4px; height: 4px; background: currentColor; border-radius: 0.5px; opacity: calc(0.28 + var(--v) * 0.08); }
+.ad-pixels.is-live i { animation: ad-pixel 1.2s ease-in-out infinite; animation-delay: calc(var(--v) * 90ms); }
+@keyframes ad-pixel { 0%, 100% { opacity: 0.28; } 50% { opacity: 1; } }
+
+/* 运行进度条（设计稿 .run-bars） */
+.ad-run-bars { display: flex; gap: 4px; }
+.ad-run-bars i { height: 3px; flex: 1; background: rgb(var(--c-editor-border)); border-radius: 2px; }
+.ad-run-bars i.ok { background: rgb(var(--c-ready)); }
+.ad-run-bars i.doing { background: rgb(var(--c-lime)); }
+
+/* 端口与连线共用类型色，缩放后保持线宽。 */
+.studio-board .react-flow__edge-path {
+  stroke: var(--wire-color, rgb(var(--c-mark)));
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+.studio-board .react-flow__edge.edge-text .react-flow__edge-path { stroke-dasharray: 4 4; }
+.studio-board .react-flow__edge.edge-chain .react-flow__edge-path { stroke-width: 1.85; }
+.studio-board .react-flow__edge.edge-running .react-flow__edge-path {
+  stroke-dasharray: 4 5;
+  animation: edge-dash 0.8s linear infinite;
+}
+.studio-board .react-flow__edge:is(.selected, :hover) .react-flow__edge-path {
+  stroke: var(--port-color, rgb(var(--c-mark)));
+  stroke-width: 2.5;
+}
+.studio-board .react-flow__edge.edge-faint .react-flow__edge-path { stroke-opacity: 0.35; stroke-dasharray: 3 4; }
+/* 只有明确失败才用错误色：上次运行失败的节点，它的输入线 */
+.studio-board .react-flow__edge.edge-error .react-flow__edge-path { stroke: rgb(var(--c-hot)); }
+@keyframes edge-dash { to { stroke-dashoffset: -18; } }
+.studio-board .react-flow__connection-path { stroke: rgb(var(--c-mark)); stroke-width: 1.75; }
+.board-handle {
+  width: 9px !important;
+  height: 9px !important;
+  border: 1px solid rgb(var(--c-ready)) !important;
+  background: rgb(var(--c-editor-surface)) !important;
+  transition: background 120ms ease, opacity 120ms ease;
+}
+.board-handle.board-handle-text { border-color: rgb(var(--c-wire)) !important; }
+.board-handle:hover, .react-flow__handle.connectingto { background: rgb(var(--c-lime)) !important; border-color: rgb(var(--c-mark)) !important; }
+/* 连接点的可点范围：屏幕上至少约 28px，画布缩得越小越大（--board-zoom 由 BoardCanvas 随视口写入），最大 64px */
+.board-handle::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(28px, calc(28px / var(--board-zoom, 1)), 64px);
+  height: clamp(28px, calc(28px / var(--board-zoom, 1)), 64px);
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+}
+.studio-board .board-handle:hover { box-shadow: 0 0 0 4px rgb(var(--c-lime) / 0.35); }
+.board-handle-ghost { opacity: 0 !important; pointer-events: none !important; }
+.react-flow__node:not(:hover):not(.selected) .board-handle-reveal { opacity: 0; }
+
+/* 透明区域棋盘格（图层缩略图、抠图预览、无底色色块） */
+.studio-checker {
+  background-color: rgb(var(--c-editor-surface-2));
+  background-image:
+    linear-gradient(45deg, rgb(0 0 0 / 0.06) 25%, transparent 25%),
+    linear-gradient(-45deg, rgb(0 0 0 / 0.06) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgb(0 0 0 / 0.06) 75%),
+    linear-gradient(-45deg, transparent 75%, rgb(0 0 0 / 0.06) 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+}
+:root[data-theme='dark'] .studio-checker {
+  background-image:
+    linear-gradient(45deg, rgb(255 255 255 / 0.07) 25%, transparent 25%),
+    linear-gradient(-45deg, rgb(255 255 255 / 0.07) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgb(255 255 255 / 0.07) 75%),
+    linear-gradient(-45deg, transparent 75%, rgb(255 255 255 / 0.07) 75%);
+}
+
+/* ── 平台页面（Artoday）──
+ * 米白底 + 纸面卡片 + 1px 细线；彩色只给照片、青柠主操作和状态。
+ * 旧类名保留（.flow-page / .flow-card / .glass），含义是普通纸面，避免漏改的地方变透明。 */
+.flow-page { background-color: rgb(var(--c-editor-bg)); }
+.glass,
+.flow-card {
+  background-color: rgb(var(--c-editor-surface));
+  border: 1px solid rgb(var(--c-editor-border));
+  border-radius: 7px;
+}
+.flow-lift { transition: border-color 140ms ease; }
+.flow-lift:hover { border-color: rgb(var(--c-mark)); }
+.flow-eyebrow { font-size: 12px; color: rgb(var(--c-editor-muted)); }
+/* 照片的对位角标（印样的裁切线）：放在照片容器里，四个角各一个 */
+.reg-mark { position: absolute; width: 12px; height: 12px; border: 0 solid rgb(var(--c-editor-text) / 0.85); pointer-events: none; }
+.reg-mark.tl { left: -10px; top: -10px; border-left-width: 1px; border-top-width: 1px; }
+.reg-mark.tr { right: -10px; top: -10px; border-right-width: 1px; border-top-width: 1px; }
+.reg-mark.bl { left: -10px; bottom: -10px; border-left-width: 1px; border-bottom-width: 1px; }
+.reg-mark.br { right: -10px; bottom: -10px; border-right-width: 1px; border-bottom-width: 1px; }
+/* 照片缩略图：极淡的描边，让中灰背景的照片和中灰页面分开 */
+.photo-edge { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06); }
+
+/* 作品视图的来源关系（界面打磨 C1 / C3）：淡虚线；选中相关元素时加深 */
+.studio-board .react-flow__edge-path.edge-rel { stroke: rgb(var(--c-editor-muted) / 0.55); stroke-width: 1.25; stroke-dasharray: 4 5; }
+.studio-board .react-flow__edge-path.edge-rel-active { stroke: rgb(var(--c-mark)); stroke-opacity: 0.9; stroke-dasharray: none; stroke-width: 1.5; }
+.studio-board .react-flow__node.rel-dim { opacity: 0.32; transition: opacity 160ms ease; }
+.studio-board .react-flow__node.rel-source { outline: 1.5px dashed rgb(var(--c-mark)); outline-offset: 5px; }
+.studio-board .react-flow__node.rel-source::before {
+  content: '来源';
+  position: absolute; left: 0; top: -26px;
+  font-size: 11px; font-weight: 620; line-height: 18px; padding: 0 6px; border-radius: 4px;
+  color: rgb(var(--c-lime-ink)); background: rgb(var(--c-lime));
+  pointer-events: none;
+}
+.studio-board .react-flow__node.rel-result { outline: 1px solid rgb(var(--c-mark) / 0.55); outline-offset: 3px; }
+
+/* 拖线经过节点的端口行：整行高亮、圆点放大（松手就连到这一行，界面打磨 E） */
+.studio-board .port-row.port-row-hot { background: rgb(var(--c-lime) / 0.22); }
+.studio-board .port-row.port-row-hot .board-handle { background: rgb(var(--c-lime)) !important; border-color: rgb(var(--c-mark)) !important; transform: translate(-50%, -50%) scale(1.5); box-shadow: 0 0 0 6px rgb(var(--c-lime) / 0.3); }
+
+
+.cape .login button[type="submit"][aria-busy="true"] {
+  opacity: 1;
+  cursor: progress;
+}
+.success-transition-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+}
+.success-transition-layer[data-exiting] { opacity: 0; transition: opacity 180ms ease-out; }
+.success-transition-layer[data-success-transition="page"] { overflow: hidden; }
+.success-transition-layer[data-waiting]::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 35%;
+  height: 3px;
+  background: rgb(var(--c-lime));
+  transform: translateX(-100%);
+  animation: page-loading 1.25s ease-in-out 300ms infinite;
+}
+@keyframes page-loading { to { transform: translateX(290%); } }
+.success-transition-viewport, .success-transition-previous {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.success-transition-previous { background: rgb(var(--c-canvas)); }
+.success-transition-layer [data-dw-layer] { pointer-events: none !important; }
+
+/* The file itself stays transparent. Preview both a colored backdrop and the cutout edge. */
+img[src^="/market/batch_cutout-"] {
+  --cutout-bg: #b3d9f9;
+  background:
+    linear-gradient(90deg, var(--cutout-bg) 50%, transparent 50%),
+    conic-gradient(#e5e6e9 25%, #fafafa 0 50%, #e5e6e9 0 75%, #fafafa 0) 0 0 / 20px 20px;
+}
+img[src^="/market/batch_cutout-example"] { --cutout-bg: #d4ecf7 }

@@ -1,0 +1,517 @@
+/* Cape 37 · use the width inside the workspace (the navigation rail can collapse). */
+.viral-page {
+  container: viral / inline-size;
+  min-height: 100%;
+  color: rgb(var(--c-editor-text));
+  background: rgb(var(--c-canvas));
+}
+.viral-page, .viral-source-menu {
+  --vv-sheet: rgb(var(--c-editor-surface));
+  --vv-panel: rgb(var(--c-editor-surface-2));
+  --vv-line: rgb(var(--c-editor-border));
+  --vv-muted: rgb(var(--c-editor-muted));
+  --vv-ink: rgb(var(--c-editor-text));
+  --vv-mark: rgb(var(--c-mark));
+  --vv-wash: rgb(var(--c-lime) / .2);
+}
+.viral-shell { margin: auto; max-width: 1230px; padding: 24px clamp(16px, 3.4cqw, 42px) 54px }
+.viral-page .viral-title { font-size: clamp(23px, 2.45cqw, 30px); font-weight: 720; line-height: 1.25; letter-spacing: -.028em; margin: 0 0 7px }
+.viral-lead { font-size: 13px; line-height: 1.65; color: var(--vv-muted) }
+.viral-inline { display: inline-flex; gap: 6px; align-items: center; justify-content: center; font-size: 12px; color: var(--vv-muted); font-weight: 540 }
+.viral-inline:hover { color: var(--vv-mark) }
+.viral-composer {
+  background: var(--vv-sheet);
+  border: 1px solid var(--vv-line);
+  border-radius: 18px;
+  margin-top: 20px;
+  box-shadow: 0 4px 20px #282b1505;
+  scroll-margin-top: 16px;
+}
+.viral-composer.is-dragging { border-color: var(--vv-mark) }
+.viral-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px clamp(18px, 2cqw, 26px);
+  border-bottom: 1px solid var(--vv-line);
+}
+.viral-mode-bar p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--vv-muted);
+}
+.viral-workspace { display: grid; grid-template-columns: clamp(305px, 30%, 344px) minmax(0, 1fr) }
+.viral-reference, .viral-work { padding: 22px clamp(18px, 2cqw, 26px); min-width: 0 }
+.viral-work { display: flex; flex-direction: column; gap: 18px }
+.viral-work > * { min-width: 0 }
+.viral-heading, .viral-controls, .viral-settings, .viral-run, .viral-styles, .viral-imports {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.viral-heading, .viral-controls { justify-content: space-between }
+.viral-heading h2, .viral-heading h3, .viral-reference h3 { font-size: 16px; line-height: 1.5; font-weight: 670; letter-spacing: -.01em }
+.viral-reference h3, .viral-heading h3 { font-size: 14px }
+.viral-heading p, .viral-note { font-size: 12px; line-height: 1.5; color: var(--vv-muted) }
+.viral-reference { border-right: 1px solid var(--vv-line) }
+.viral-stage {
+  display: grid;
+  place-items: center;
+  position: relative;
+  margin-top: 14px;
+  height: 292px;
+  overflow: hidden;
+  background: radial-gradient(rgb(var(--c-editor-muted) / .15) .8px, transparent .95px) center / 14px 14px, var(--vv-panel);
+  border-radius: 12px;
+}
+.viral-stage[data-ready=true] { height: 322px; background: #191b18 }
+.viral-stage video { display: block; width: 100%; height: 100%; position: absolute; object-fit: contain }
+.viral-expand { position: absolute; top: 9px; right: 9px; background: #0008; color: white; border-radius: 50%; display: grid; place-items: center; width: 32px; height: 32px }
+.viral-drop { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px }
+.viral-film { position: relative; display: block; width: 100px; height: 89px; margin-bottom: 9px }
+.viral-film span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  width: 57px;
+  height: 77px;
+  border-radius: 11px;
+  border: 2px solid #30352a;
+  box-shadow: 1px 3px 0 #30352a;
+  color: #30352a;
+  transition: transform .2s;
+}
+.viral-film span:first-child { background: #fff; transform: translate(8px, 2px) rotate(-13deg) }
+.viral-film span:last-child { background: rgb(var(--c-lime)); transform: translate(38px, 6px) rotate(11deg) }
+.viral-drop:hover .viral-film span:last-child { transform: translate(41px, 1px) rotate(15deg) }
+.viral-drop strong { display: flex; align-items: center; gap: 5px; padding: 8px 13px; border-radius: 8px; font-size: 13px; color: var(--vv-ink); background: var(--vv-sheet); border: 1px solid var(--vv-line); font-weight: 600 }
+.viral-drop:hover strong { border-color: var(--vv-mark) }
+.viral-drop small { color: var(--vv-muted); font-size: 12px }
+.viral-video-info { display: flex; align-items: center; gap: 8px; margin: 10px 0; font-size: 12px; font-variant-numeric: tabular-nums }
+.viral-video-info span + span { color: var(--vv-muted) }
+.viral-video-info button { margin-left: auto; flex: none; color: var(--vv-mark) }
+.viral-imports { gap: 6px; margin: 10px 0 20px }
+.viral-imports button, .viral-styles button, .viral-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--vv-line);
+  font-size: 12px;
+  min-height: 35px;
+  border-radius: 8px;
+  gap: 5px;
+  font-weight: 530;
+  padding: 6px 8px;
+  transition: background .14s, border-color .14s;
+}
+.viral-imports button { flex: 1 0 auto; padding-inline: 5px }
+.viral-imports button:hover, .viral-pill:hover, .viral-pill[data-active=true] { border-color: var(--vv-mark) }
+.viral-styles { gap: 6px; margin-top: 10px }
+.viral-styles button { background: var(--vv-panel); min-height: 32px; border-color: transparent; color: var(--vv-muted); font-weight: 570 }
+.viral-styles button[aria-pressed=true] { color: var(--vv-mark); background: var(--vv-wash) }
+.viral-styles button:hover { border-color: rgb(var(--c-mark) / .45) }
+
+.viral-cards { margin-top: 14px; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px }
+.viral-cards[data-compact=true] { grid-template-columns: repeat(2, minmax(0,1fr)) }
+.viral-director {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 32px;
+  border-radius: 999px;
+  padding: 5px 11px;
+  background: var(--vv-panel);
+  font-size: 12px;
+  font-weight: 600;
+}
+.viral-director:hover, .viral-director[aria-expanded=true] { background: var(--vv-wash); color: var(--vv-mark) }
+.viral-source { position: relative; min-width: 0 }
+.viral-source-button { width: 100%; display: block; text-align: left }
+.viral-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 11px;
+  background: var(--vv-panel);
+  color: var(--vv-muted);
+  border: 1px solid transparent;
+  transition: border-color .15s;
+}
+.viral-thumb[data-filled=false] { background: linear-gradient(155deg, rgb(var(--c-editor-muted) / .045), rgb(var(--c-editor-muted) / .09)) }
+.viral-thumb[data-filled=false][data-configured=true] { color: var(--vv-mark); background: var(--vv-wash) }
+.viral-source[data-role=product] .viral-thumb[data-filled=false] { border: 1px dashed rgb(var(--c-mark) / .4); background: rgb(var(--c-lime) / .09); color: var(--vv-mark) }
+.viral-source .viral-source-button:is(:hover:not(:disabled), [data-state=open]) .viral-thumb { border-color: var(--vv-mark); color: var(--vv-mark) }
+.viral-thumb img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0 }
+.viral-source[data-role=product] img, .viral-source[data-role=outfit] img { object-fit: contain }
+.viral-source[data-role=portrait] img { object-position: center 25% }
+.viral-source[data-disabled=true] { opacity: .52 }
+.viral-corner { display: grid; place-items: center; position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; background: rgb(var(--c-editor-surface) / .92); box-shadow: 0 1px 4px #191b1810 }
+.viral-corner svg { width: 15px; height: 15px }
+button.viral-corner:hover { background: var(--vv-sheet); color: var(--vv-mark) }
+.viral-zoom { left: 8px; right: auto }
+.viral-source-label { display: flex; align-items: center; gap: 3px; font-size: 13px; font-weight: 630; line-height: 20px; margin: 9px 0 2px }
+.viral-caption { display: block; font-size: 12px; line-height: 18px; color: var(--vv-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.viral-source-menu { padding: 6px; width: min(265px, calc(100vw - 24px)); max-height: var(--radix-popover-content-available-height); overflow: auto }
+.viral-source-menu button { display: flex; align-items: center; width: 100%; gap: 9px; padding: 9px 10px; border-radius: 6px; font-size: 13px; font-weight: 520 }
+.viral-source-menu button[aria-pressed=true], .viral-source-menu .viral-done { color: var(--vv-mark); background: var(--vv-wash) }
+.viral-source-menu button:hover { background: var(--vv-panel) }
+.viral-source-menu button svg { width: 16px; height: 16px }
+.viral-source-menu hr { margin: 5px 0; border-color: var(--vv-line) }
+.viral-source-menu label { display: grid; gap: 6px; padding: 8px 6px; color: var(--vv-muted); font-size: 12px }
+.viral-source-menu .viral-done { justify-content: center }
+.viral-source-menu textarea, .viral-shot :is(input, textarea), .viral-brief { width: 100%; border: 1px solid var(--vv-line); border-radius: 8px; background: var(--vv-panel); padding: 9px 11px; font-size: 13px; font-weight: 450; color: var(--vv-ink) }
+.viral-source-menu textarea:focus, .viral-shot :is(input, textarea):focus, .viral-brief:focus-within { border-color: var(--vv-mark); outline: 0 }
+.viral-script, .viral-route { border-top: 1px solid var(--vv-line); padding-top: 16px }
+.viral-route { margin-top: 0 }
+.viral-route p { margin: 5px 0 0 }
+.viral-brief { margin: 12px 0 9px; padding: 10px 12px 7px; background: var(--vv-sheet) }
+.viral-brief textarea { display: block; width: 100%; resize: vertical; border: 0; outline: 0; background: transparent; line-height: 1.65; min-height: 44px; font-size: 14px }
+.viral-brief small { display: block; text-align: right; color: var(--vv-muted); font-size: 11px; font-variant-numeric: tabular-nums }
+.viral-timeline { display: flex; align-items: stretch; flex-wrap: wrap; gap: 5px; margin: 14px 0 }
+.viral-timeline button, .viral-shot > button { background: var(--vv-panel); color: var(--vv-muted); border-radius: 7px; padding: 8px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 36px; font-variant-numeric: tabular-nums; font-size: 12px }
+.viral-timeline button[aria-pressed] { flex-basis: 80px; white-space: nowrap; flex-direction: column; gap: 3px }
+.viral-timeline button small { opacity: .86; font-size: 11px; font-weight: 400 }
+.viral-timeline button[aria-pressed=true] { color: #daff58; background: #262c21 }
+[data-theme=dark] .viral-timeline button[aria-pressed=true] { background: #d4f547; color: #20251b }
+.viral-timeline button:disabled, .viral-shot > button:disabled { opacity: .45 }
+.viral-timeline button:hover:not(:disabled), .viral-shot > button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--vv-mark) }
+.viral-shot { display: grid; grid-template-columns: minmax(122px, 1.25fr) minmax(77px, .8fr) minmax(0, 4fr) 38px; gap: 10px; align-items: end; margin-bottom: 10px }
+.viral-shot label { display: grid; gap: 5px; font-size: 12px; font-weight: 580; min-width: 0 }
+.viral-shot input, .viral-shot [role=combobox] { height: 39px; border-color: var(--vv-line); border-radius: 8px; background: var(--vv-sheet) }
+.viral-shot > button { height: 39px }
+.viral-speech { grid-column: 1 / -1 }
+.viral-performance {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--vv-panel);
+}
+.viral-performance > :is(.viral-heading, .viral-note) { grid-column: 1 / -1 }
+.viral-performance input { min-width: 0; font-variant-numeric: tabular-nums }
+.viral-performance textarea { background: var(--vv-sheet); resize: vertical; min-height: 58px; line-height: 1.5 }
+.viral-action textarea { background: var(--vv-sheet); resize: vertical; min-height: 39px; line-height: 19px }
+.viral-shot textarea { field-sizing: content; max-height: 12rem }
+.viral-performance .viral-heading svg { color: var(--vv-mark) }
+@container viral (max-width: 450px) {
+  .viral-performance { grid-template-columns: minmax(0, 1fr) }
+}
+
+.viral-controls { background: var(--vv-sheet); border-radius: 0 0 18px 18px; border-top: 1px solid var(--vv-line); padding: 16px clamp(18px, 2cqw, 26px); gap: 14px }
+.viral-run { margin-left: auto; gap: 12px }
+.viral-settings, .viral-run { min-width: 0 }
+.viral-pill { background: var(--vv-panel); padding: 8px 10px }
+.viral-submit { border-radius: 10px; gap: 7px; font-weight: 650 }
+.viral-submit span { font-size: 12px; font-variant-numeric: tabular-nums }
+@container viral (min-width: 909px) {
+  .viral-controls { position: sticky; bottom: 0; z-index: 2 }
+  .viral-workspace :is(input, textarea, button, [role=radio]) { scroll-margin-bottom: 112px }
+}
+@container viral (max-width: 908px) {
+  .viral-workspace { grid-template-columns: minmax(0, 1fr) }
+  .viral-reference { border-right: 0; border-bottom: 1px solid var(--vv-line) }
+  .viral-stage { height: 205px }
+  .viral-reference h3 { margin-top: 14px }
+  .viral-imports { margin-bottom: 10px }
+  .viral-cards { gap: 10px }
+}
+@container viral (max-width: 570px) {
+  .viral-director-hint { display: none }
+  .viral-shell { padding-top: 15px }
+  .viral-lead { font-size: 12px }
+  .viral-composer { margin-top: 14px; border-radius: 14px }
+  .viral-reference, .viral-work, .viral-controls { padding: 15px }
+  .viral-stage { height: 164px; margin-top: 10px }
+  .viral-stage[data-ready=true] { height: 250px }
+  .viral-film { transform: scale(.7); height: 64px; margin-top: -12px }
+  .viral-imports button { min-height: 38px }
+  .viral-source-label { margin-top: 6px }
+  .viral-styles { gap: 5px }
+  .viral-styles button { padding-inline: 7px }
+  .viral-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin-top: 12px }
+  .viral-corner { width: 30px; height: 30px }
+  .viral-heading { gap: 5px }
+  .viral-heading p { flex-basis: 100% }
+  .viral-timeline { gap: 4px }
+  .viral-timeline button { font-size: 11px; gap: 4px; padding-inline: 5px }
+  .viral-timeline button[aria-pressed] { flex-basis: 70px }
+  .viral-shot { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 39px }
+  .viral-shot > button { grid-area: 1 / 3 }
+  .viral-action { grid-column: 1 / -1 }
+  .viral-pill, .viral-submit, .viral-settings, .viral-run { width: 100% }
+  .viral-submit { height: 46px }
+  .viral-run { justify-content: center }
+  .viral-run [role=radiogroup] { flex-grow: 1 }
+  .viral-run [role=radio] { justify-content: center; flex-grow: 1 }
+  .viral-composer [role=radiogroup] { border-radius: 16px }
+  .viral-composer [role=radio] { white-space: normal; min-width: 0; min-height: 32px; flex: 1 1 auto; justify-content: center }
+  .viral-composer [role=radio] svg { flex: none }
+}
+
+/* Cape 39 / 41. The source player stays alongside the director's settings.
+   The script places its actual shot selector in the shared track below. */
+.viral-shell[data-live=false] { max-width: 1560px; padding: 18px clamp(14px, 2.2cqw, 32px) 44px }
+.viral-draft-head, .viral-stepper, .viral-stepper li, .viral-draft .viral-lead, .viral-track-title {
+  display: flex; align-items: center; gap: 8px
+}
+.viral-draft-head { justify-content: space-between; flex-wrap: wrap; gap: 14px }
+.viral-draft-head .viral-title { font-size: clamp(19px, 2.1cqw, 27px); margin-bottom: 4px }
+.viral-stepper { gap: 0; flex-wrap: wrap; row-gap: 6px; color: var(--vv-muted); font-size: 12px; font-weight: 540 }
+.viral-stepper li span { display: grid; place-items: center; width: 24px; height: 24px; background: rgb(var(--c-editor-muted) / .1); border-radius: 50%; font-weight: 650 }
+.viral-stepper li + li::before { content: ''; width: clamp(12px, 2cqw, 32px); height: 1px; background: var(--vv-line); margin: 0 4px 0 12px }
+.viral-stepper li[aria-current] { color: var(--vv-ink); font-weight: 650 }
+.viral-stepper li[aria-current] span { background: rgb(var(--c-lime)); color: #242b16 }
+.viral-stepper li:has(svg) span { background: var(--vv-wash); color: var(--vv-mark) }
+.viral-draft .viral-composer { margin-top: 15px }
+.viral-assets { padding: 15px; min-width: 0 }
+.viral-work > h2 { margin-bottom: -3px; font-size: 16px; font-weight: 680 }
+.viral-work > label:has(input:checked) { background: var(--vv-wash) }
+.viral-work > label:has(input[type=checkbox]) { min-height: max-content }
+.viral-track-slot:not(:empty) { border-top: 1px solid var(--vv-line); padding: 12px 18px 10px }
+.viral-track-title { color: var(--vv-muted); font-size: 12px }
+.viral-track-title b { font-size: 14px; color: var(--vv-ink) }
+.viral-track-title span:last-child { margin-left: auto }
+.viral-track-slot .viral-timeline { flex-wrap: nowrap; overflow-x: auto; gap: 6px; margin: 7px 0 0; padding-bottom: 3px }
+.viral-track-slot .viral-timeline button[aria-pressed] {
+  overflow: hidden; flex: 1 0 max-content; min-width: 104px; padding: 6px 10px; border: 1px solid transparent;
+  align-items: flex-start; font-size: 11px; letter-spacing: -.015em; position: relative; gap: 4px; scroll-margin-inline: 10px
+}
+.viral-track-slot .viral-timeline button[aria-pressed=true] { background: var(--vv-wash); color: var(--vv-ink); border-color: var(--vv-mark) }
+.viral-track-slot .viral-timeline button b { color: var(--vv-ink); margin-right: 4px }
+.viral-samples { display: flex; height: 52px; width: 100%; margin: -5px 0 0; border-radius: 6px; overflow: hidden; background: var(--vv-line) }
+.viral-samples canvas { flex: 1; width: 0; min-width: 0; height: 100%; object-fit: cover; object-position: center 31% }
+.viral-track-slot .viral-timeline button:has(canvas) { flex-basis: 140px; min-width: max-content; padding: 10px 5px 5px }
+.viral-track-slot .viral-timeline button:has(canvas) span:not(.viral-samples) { padding-inline: 4px }
+@container viral (min-width: 909px) {
+  .viral-workspace {
+    grid-template-columns: clamp(240px, 22.5%, 310px) minmax(0, 1fr) clamp(350px, 34%, 480px);
+    grid-template-rows: clamp(465px, calc(100dvh - 390px), 665px)
+  }
+  .viral-reference { grid-area: 1 / 2; background: radial-gradient(rgb(var(--c-mark) / .1) .7px, transparent 1px) 0 0 / 14px 14px, var(--vv-panel); display: flex; flex-direction: column; padding: 14px 16px; border-inline: 1px solid var(--vv-line) }
+  .viral-reference .viral-stage { flex: 1; min-height: 150px; background: transparent; margin-top: 8px }
+  .viral-reference .viral-stage video { max-width: 100%; border-radius: 12px; background: #191b18 }
+  .viral-reference .viral-imports { margin: 4px 0 0; justify-content: center }
+  .viral-reference .viral-imports button { padding-inline: 10px; flex-grow: 1 }
+  .viral-assets { grid-area: 1 / 1; padding: 18px 15px 12px; overflow: auto }
+  .viral-assets .viral-director-hint { display: none }
+  .viral-assets .viral-cards { grid-template-columns: minmax(0,1fr); gap: 8px }
+  .viral-assets .viral-source-button { display: grid; grid-template-columns: 56px minmax(0, 1fr); text-align: left; column-gap: 10px; align-items: center; padding-right: 23px; min-height: 56px }
+  .viral-assets .viral-thumb { grid-row: span 2; width: 56px; border-radius: 9px }
+  .viral-assets .viral-thumb > svg { width: 23px }
+  .viral-assets .viral-source-label { align-self: end; margin: 0 }
+  .viral-assets .viral-caption { align-self: start }
+  .viral-assets .viral-corner { width: 20px; height: 20px; right: 0; top: 18px; box-shadow: none; color: var(--vv-muted); background: var(--vv-panel) }
+  .viral-assets .viral-thumb .viral-corner { top: 2px; right: 2px }
+  .viral-assets .viral-zoom { left: 2px; top: 3px; opacity: 0 }
+  .viral-assets .viral-source:is(:hover, :focus-within) .viral-zoom { opacity: 1 }
+  .viral-assets .viral-corner svg { width: 12px; height: 12px }
+  .viral-workspace[data-director=true] { grid-template-rows: clamp(450px, calc(100dvh - 386px), 570px) }
+  .viral-workspace[data-director=true] .viral-cards[data-compact=true] {
+    --thumb: clamp(78px, 8cqw, 112px);
+    gap: 16px
+  }
+  .viral-workspace[data-director=true] .viral-cards[data-compact=true] .viral-source-button {
+    grid-template-columns: var(--thumb) minmax(0,1fr)
+  }
+  .viral-workspace[data-director=true] .viral-cards[data-compact=true] .viral-thumb { width: var(--thumb) }
+  .viral-workspace[data-director=true] .viral-cards[data-compact=true] .viral-source > .viral-corner:not(.viral-zoom) {
+    top: calc(var(--thumb) / 2 - 10px)
+  }
+  .viral-work { overflow: auto; padding: 18px; gap: 12px }
+  .viral-work > * { flex-shrink: 0 }
+  .viral-work .viral-route, .viral-work .viral-script { padding-top: 12px }
+  .viral-work .viral-brief textarea { min-height: 66px }
+  .viral-work .viral-route:first-of-type { border-top: none; padding-top: 3px }
+  .viral-work .viral-script .viral-heading .flex { gap: 7px }
+  .viral-work .viral-shot { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr) 39px }
+  .viral-work .viral-shot > button { grid-area: 1 / 3 }
+  .viral-work .viral-action { grid-column: 1 / -1 }
+  .viral-work .viral-heading [role=radiogroup] { flex-wrap: wrap; flex-shrink: 1 }
+  .viral-work :is(input, textarea, button, [role=radio]) { scroll-margin-bottom: 16px }
+  .viral-composer .viral-controls { padding: 12px 17px; gap: 8px }
+}
+@container viral (max-width: 908px) {
+  .viral-assets { border-block: 1px solid var(--vv-line) }
+  .viral-track-slot:not(:empty) { padding-inline: 12px }
+  .viral-stepper { font-size: 11px }
+  .viral-stepper li { gap: 4px }
+  .viral-stepper li + li::before { width: 5px; margin-inline: 4px 0 }
+  .viral-stepper li span { width: 19px; height: 19px }
+  .viral-draft .viral-lead { flex-wrap: wrap }
+}
+
+/* Cape 42 · recent remakes. The full card opens the run, the link restores its inputs. */
+.vr-history { margin-top: 24px }
+.vr-history .viral-heading { margin-bottom: 12px }
+.vr-history .viral-heading :is(h2,div), .vr-meta, .vr-meta a, .vr-status, .vr-open {
+  display: flex; align-items: center; gap: 7px; min-width: 0
+}
+.vr-history .viral-heading > div { gap: 16px }
+.vr-grid { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.vr-card, .vr-placeholder {
+  border-radius: 15px; border: 1px solid var(--vv-line); background: var(--vv-sheet);
+  display: flex; position: relative; gap: 14px; padding: 12px 16px 12px 12px; min-height: 128px
+}
+.vr-card { transition: border-color .16s, box-shadow .16s }
+.vr-card:hover { border-color: color-mix(in srgb, var(--vv-mark) 35%, var(--vv-line)); box-shadow: 0 3px 14px #24291c09 }
+.vr-placeholder { background: rgb(var(--c-editor-muted) / .08); border-color: transparent }
+.vr-cover {
+  width: clamp(70px, 6.4cqw, 88px); min-height: 102px; flex: none; border-radius: 10px; position: relative; overflow: hidden;
+  display: grid; place-items: center; background: linear-gradient(135deg,var(--vv-panel),var(--vv-line)); color: var(--vv-muted)
+}
+.vr-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; transition: opacity .22s }
+.vr-cover img[data-loaded=false] { opacity: 0 }
+.vr-cover small { position: absolute; right: 5px; bottom: 5px; padding: 2px 5px; border-radius: 5px; font-variant-numeric: tabular-nums; font-size: 11px; background: #12140fcc; color: white }
+.vr-info { flex: 1; min-width: 0; display: grid; align-content: space-between; gap: 7px; padding-block: 3px }
+.vr-open { font-weight: 650; font-size: 15px; text-align: left; line-height: 1.5; justify-content: space-between }
+.vr-open::after { content: ''; position: absolute; inset: 0; border-radius: 15px }
+.vr-open:focus-visible { outline: none }
+.vr-open:focus-visible::after { outline: 2px solid var(--vv-mark); outline-offset: 2px }
+.vr-open svg { color: var(--vv-muted); flex-shrink: 0 }
+.vr-open span, .vr-meta > span:not(.vr-status) { text-overflow: ellipsis; overflow: hidden; white-space: nowrap }
+.vr-meta { color: var(--vv-muted); font-size: 12px; justify-content: space-between; font-variant-numeric: tabular-nums; flex-wrap: wrap; gap: 5px }
+.vr-meta time { font-size: 11px; white-space: nowrap }
+.vr-meta a { position: relative; z-index: 1; padding-block: 3px; margin-block: -3px; font-weight: 550; gap: 5px }
+.vr-meta a:hover, .vr-open:hover svg { color: var(--vv-mark) }
+.vr-status { padding: 3px 8px; border-radius: 20px; background: color-mix(in srgb,currentColor 9%,var(--vv-sheet)); gap: 5px; font-size: 11px; font-weight: 610; line-height: 1.45 }
+.vr-status i { width: 6px; height: 6px; flex: none; border-radius: 100%; background: currentColor }
+.vr-status[data-tone=ok] { color: #22785a }
+.vr-status[data-tone=warn] { color: #99510a }
+.vr-status[data-tone=bad] { color: rgb(var(--c-hot)) }
+.vr-status[data-tone=busy] { color: var(--vv-mark); background: var(--vv-wash) }
+[data-theme=dark] .vr-status[data-tone=ok] { color: #7ad8ae }
+[data-theme=dark] .vr-status[data-tone=warn] { color: #f6bb73 }
+@container viral (max-width: 1100px) {
+  .vr-card { padding: 10px; gap: 10px; min-height: 114px }
+  .vr-cover { width: 64px; min-height: 92px }
+  .vr-open { font-size: 14px }
+  .vr-grid { gap: 8px }
+}
+@container viral (max-width: 930px) {
+  .vr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@container viral (max-width: 670px) {
+  .vr-grid { grid-template-columns: 1fr }
+  .vr-history .viral-heading, .vr-history .viral-heading > div { flex-wrap: wrap; gap: 8px }
+  .vr-meta a { padding-block: 8px; margin-block: -8px }
+}
+
+/* Cape 43 · 原片直编 */
+.viral-mode-bar p { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; flex: 1 1 270px; justify-content: flex-end }
+.viral-mode-bar [role=radio] { padding: 5px 13px }
+.viral-workspace[data-mode=direct_edit] .viral-source[data-role=product] .viral-thumb[data-filled=false] {
+  border: 1px solid transparent; background: var(--vv-panel); color: var(--vv-muted)
+}
+.viral-direct { display: flex; flex-direction: column; gap: clamp(13px, calc(4dvh - 17px), 21px); min-width: 0; flex: 1 0 auto }
+.viral-direct .viral-heading { margin: 0 0 9px; flex-wrap: wrap; gap: 4px 8px }
+.viral-direct .viral-heading h3 { font-size: 14px; line-height: 22px }
+.viral-targets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.viral-targets button {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 3px 7px;
+  padding: 10px; text-align: left; background: var(--vv-sheet); border: 1px solid var(--vv-line);
+  border-radius: 10px; font-size: 13px; font-weight: 610; line-height: 1.35;
+  overflow-wrap: anywhere; transition: border-color .15s, background .15s
+}
+.viral-targets button > svg { color: var(--vv-muted) }
+.viral-targets small { grid-column: 2 / -1; font-size: 11px; font-weight: 450; color: var(--vv-muted) }
+.viral-targets button:hover:not(:disabled) { border-color: rgb(var(--c-mark) / .55); background: var(--vv-panel) }
+.viral-targets button[aria-pressed=true] { border-color: var(--vv-mark); background: rgb(var(--c-lime) / .14) }
+.viral-targets [aria-pressed=true] > svg, .viral-targets [aria-pressed=true] small { color: var(--vv-mark) }
+.viral-check {
+  display: grid; place-items: center; width: 16px; height: 16px;
+  border: 1px solid var(--vv-line); border-radius: 5px; background: var(--vv-panel)
+}
+.viral-targets [aria-pressed=true] .viral-check { border-color: var(--vv-mark); background: var(--vv-mark); color: var(--vv-sheet) }
+.viral-reveal, .viral-reveal label { display: flex; align-items: center; gap: 7px; font-size: 12px }
+.viral-reveal { justify-content: space-between; margin-top: 10px; min-height: 28px }
+.viral-reveal label { cursor: pointer; min-height: 28px; line-height: 1.35 }
+.viral-reveal input { accent-color: var(--vv-mark); width: 15px; height: 15px; flex: none }
+.viral-reveal select {
+  background: var(--vv-panel); color: var(--vv-ink); border-radius: 7px; padding: 4px 6px;
+  max-width: 50%; min-height: 28px; font-variant-numeric: tabular-nums
+}
+.viral-instructions { display: flex; flex-direction: column; flex: 1 }
+.viral-instructions .viral-inline { color: var(--vv-mark); min-height: 24px }
+.viral-instructions .viral-brief {
+  display: flex; flex-direction: column; margin: 0; border-radius: 10px; flex: 1;
+  background: var(--vv-panel); padding: 10px 12px 7px
+}
+.viral-instructions .viral-brief:focus-within { background: var(--vv-sheet); box-shadow: 0 0 0 2px var(--vv-wash) }
+.viral-direct .viral-brief textarea { resize: none; flex: 1 0 auto; font-size: 13px; min-height: 53px; line-height: 1.55 }
+.viral-direct .viral-brief textarea::placeholder { color: var(--vv-muted); opacity: 1 }
+.viral-direct .viral-audio {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; border-radius: 11px;
+}
+.viral-audio [role=radio] {
+  min-height: 32px; height: 100%; justify-content: center; white-space: normal; border-radius: 8px;
+  padding: 5px 3px; gap: 5px; line-height: 1.3; overflow-wrap: anywhere
+}
+.viral-audio svg { flex: none }
+.viral-audio [aria-checked=true] svg { color: var(--vv-mark) }
+@container viral (min-width: 909px) {
+  .viral-workspace[data-mode=direct_edit] { grid-template-rows: minmax(clamp(418px, calc(100dvh - 333px), 532px), auto) }
+  .viral-workspace[data-mode=direct_edit] .viral-work { padding: 18px; overflow: visible }
+  .viral-workspace[data-mode=direct_edit] .viral-assets { padding: 18px }
+  .viral-workspace[data-mode=direct_edit] .viral-source-button { grid-template-columns: 64px minmax(0, 1fr) }
+  .viral-workspace[data-mode=direct_edit] .viral-thumb { width: 64px }
+  .viral-workspace[data-mode=direct_edit] .viral-cards { gap: 10px }
+  .viral-workspace[data-mode=direct_edit] .viral-assets .viral-source > .viral-corner:not(.viral-zoom) { top: 22px }
+}
+@container viral (max-width: 908px) {
+  .viral-direct .viral-brief textarea { min-height: 86px }
+  .viral-audio [role=radio] { min-height: 38px }
+}
+@container viral (max-width: 570px) {
+  .viral-mode-bar { padding: 13px 15px; gap: 8px }
+  .viral-mode-bar [role=radiogroup] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100% }
+  .viral-mode-bar [role=radio] { justify-content: center; white-space: normal; padding: 7px 4px }
+  .viral-mode-bar p { flex-basis: 100%; text-align: center; justify-content: center }
+  .viral-targets button { padding: 10px 8px; column-gap: 5px }
+  .viral-instructions .viral-inline { min-height: 32px }
+}
+@container viral (min-width: 650px) and (max-width: 908px) {
+  .viral-workspace[data-mode=direct_edit] { grid-template-columns: minmax(0, 1fr) minmax(310px, 48%) }
+  .viral-workspace[data-mode=direct_edit] .viral-assets { grid-row: 2; grid-column: 1 / -1; border-bottom: none }
+  .viral-workspace[data-mode=direct_edit] .viral-reference { display: flex; flex-direction: column; border-bottom: none; border-right: 1px solid var(--vv-line) }
+  .viral-workspace[data-mode=direct_edit] .viral-stage { flex: 1 0 180px }
+  .viral-workspace[data-mode=direct_edit] .viral-imports { margin-bottom: 0 }
+  .viral-workspace[data-mode=direct_edit] .viral-work { padding: 16px }
+}
+@container viral (max-width: 908px) {
+  .viral-workspace[data-mode=direct_edit] .viral-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px }
+  .viral-workspace[data-mode=direct_edit] .viral-thumb { max-width: 90px; margin: 0 auto; border-radius: 10px }
+  .viral-workspace[data-mode=direct_edit] .viral-source-button { text-align: center }
+  .viral-workspace[data-mode=direct_edit] .viral-source-label { justify-content: center; line-height: 18px; overflow-wrap: anywhere }
+  .viral-workspace[data-mode=direct_edit] .viral-source-label svg { display: none }
+  .viral-workspace[data-mode=direct_edit] .viral-caption { text-align: center; font-size: 11px }
+  .viral-workspace[data-mode=direct_edit] .viral-corner { width: 24px; height: 24px; top: 2px; right: 2px }
+  .viral-workspace[data-mode=direct_edit] .viral-source > .viral-corner { right: max(2px, 50% - 43px) }
+  .viral-workspace[data-mode=direct_edit] .viral-source > .viral-zoom { left: max(2px, 50% - 43px) }
+  .viral-workspace[data-mode=direct_edit] .viral-source > .viral-inline { font-size: 11px; line-height: 1.4; gap: 2px; width: 100%; overflow-wrap: anywhere }
+  .viral-workspace[data-mode=direct_edit] .viral-source > .viral-inline svg { flex: none }
+}
+@container viral (max-width: 570px) {
+  .viral-workspace[data-mode=direct_edit] .viral-corner svg { width: 13px; height: 13px }
+  .viral-workspace[data-mode=direct_edit] .viral-thumb > svg { width: 24px }
+  .viral-workspace[data-mode=direct_edit] ~ .viral-controls .viral-settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px }
+  .viral-workspace[data-mode=direct_edit] ~ .viral-controls .viral-pill { min-width: 0; gap: 4px; padding-inline: 6px }
+}
+
+@media (max-height: 759px) {
+  @container viral (min-width: 909px) {
+    .viral-workspace[data-mode=direct_edit] .viral-work { padding-block: 13px }
+    .viral-direct .viral-heading { margin-bottom: 6px }
+    .viral-direct .viral-brief textarea { min-height: 44px }
+    .viral-targets button { padding-block: 8px }
+    .viral-reveal { margin-top: 6px }
+  }
+}

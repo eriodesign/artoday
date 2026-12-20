@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS `ai_prompt_runs` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id` BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  `project_id` BIGINT UNSIGNED NULL,
+  `provider` VARCHAR(50) NOT NULL DEFAULT 'mock',
+  `model` VARCHAR(100) NULL,
+  `intent` VARCHAR(50) NOT NULL DEFAULT 'chat',
+  `input_prompt` TEXT NULL,
+  `system_prompt` TEXT NULL,
+  `output_json` JSON NULL,
+  `status` ENUM('pending','success','failed') NOT NULL DEFAULT 'pending',
+  `error_message` TEXT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `idx_project_id` (`project_id`),
+  KEY `idx_intent` (`intent`),
+  KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

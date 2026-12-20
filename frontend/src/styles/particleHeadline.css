@@ -1,0 +1,10 @@
+.particle-line { position:relative; display:block; width:max-content; flex:none; white-space:nowrap }
+.particle-line > span { display:block }
+.particle-line > canvas { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); max-width:none; pointer-events:none }
+.particle-line::after {
+  content:''; position:absolute; left:calc(var(--typed,100%) + .09em); bottom:.2em;
+  width:var(--particle-stop,0px); height:var(--particle-stop,0px); background:#d3f346;
+  transition:width .24s, height .24s, bottom .24s;
+}
+[data-typing] > .particle-line > span { clip-path:inset(-.12em calc(100% - var(--typed)) -.12em -.12em) }
+[data-typing] > .particle-line::after { width:.055em; height:.88em; bottom:.21em }

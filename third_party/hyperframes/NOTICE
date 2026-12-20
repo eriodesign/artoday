@@ -1,0 +1,35 @@
+HyperFrames
+Copyright 2026 HeyGen, Inc.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    https://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+---
+
+Source repository: https://github.com/heygen-com/hyperframes
+Pinned commit: 3b13ee8c26e23c803dec9952694b0cca7886d187
+
+Artoday adapts:
+- Single-element motion curve tracking, GSAP easing fitting, and curve
+  comparison (packages/cli/src/measure/curve.ts) into pure Go under
+  backend/internal/videoanalysis/curve.go.
+- Curated self-contained HTML/GSAP motion scene templates from
+  registry/blocks/ and registry/components/ into
+  backend/internal/motiontemplates/.
+- Motion craft and sound design guidelines from
+  skills/hyperframes/references/motion.md and sound.md into
+  backend/internal/motiontemplates/rules.go and
+  backend/database/migrations/2026_12_15_000055_motion_design_skills.sql.
+
+Some motion templates reference GSAP (https://gsap.com/standard-license) at
+preview/runtime via CDN; GSAP is governed by its own standard license and is
+not covered by Apache-2.0.

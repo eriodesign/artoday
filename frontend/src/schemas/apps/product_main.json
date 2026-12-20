@@ -1,0 +1,223 @@
+{
+  "shotEditor": true,
+  "id": "product_main",
+  "copyModeField": "productMainMode",
+  "screenPrefix": "productMain",
+  "screenTypes": [
+    {"label": "封面主图", "max": 1, "limitMessage": "封面最多 1 张"},
+    {"label": "产品全貌"},
+    {"label": "多角度"},
+    {"label": "卖点强化"},
+    {"label": "辅助细节", "max": 1, "limitMessage": "辅助细节最多 1 张"},
+    {"label": "白底纯净", "kind": "白底主图"},
+    {"label": "场景化"},
+    {"label": "对比型"},
+    {"label": "尺寸比例"},
+    {"label": "人物持拿"},
+    {"label": "套装组合"},
+    {"label": "多规格"},
+    {"label": "品质背书"}
+  ],
+  "group": "商品视觉",
+  "title": "产品主图",
+  "styleReferences": true,
+  "assets": [
+    {
+      "zone": "primary",
+      "max": 6,
+      "required": true
+    },
+    {
+      "zone": "model",
+      "max": 2,
+      "required": false
+    }
+  ],
+  "fields": [
+    {
+      "n": "productMainMode",
+      "validateOption": true,
+      "t": "enum",
+      "d": "auto",
+      "o": [
+        "auto",
+        "specified"
+      ],
+      "widget": "choice",
+      "label": "文案模式",
+      "labels": {
+        "auto": "自动策划",
+        "specified": "指定文案"
+      },
+      "columns": 2
+    },
+    {
+      "n": "productMainCopyReviewEnabled",
+      "t": "bool",
+      "d": false,
+      "widget": "toggle"
+    },
+    {
+      "n": "styleInput",
+      "rows": 5,
+      "t": "string",
+      "d": "",
+      "widget": "textarea"
+    },
+    {
+      "n": "productMainScreenPlanMode",
+      "validateOption": true,
+      "t": "enum",
+      "d": "auto",
+      "o": [
+        "auto",
+        "manual"
+      ],
+      "widget": "choice",
+      "label": "屏型规划",
+      "labels": {
+        "auto": "自动分配",
+        "manual": "手动设置配额"
+      },
+      "columns": 2
+    },
+    {
+      "n": "productMainScreenTypePlan",
+      "t": "array",
+      "d": [],
+      "widget": "repeat"
+    },
+    {
+      "n": "specifiedCopies",
+      "t": "array",
+      "d": [],
+      "widget": "repeat"
+    },
+    {
+      "n": "productMainBindingEnabled",
+      "t": "bool",
+      "d": false,
+      "widget": "toggle"
+    },
+    {
+      "n": "productMainSlotBindings",
+      "t": "array",
+      "d": [],
+      "widget": "repeat"
+    },
+    {
+      "n": "targetPlatform",
+      "t": "enum",
+      "d": "taobao",
+      "o": [
+        "taobao",
+        "pdd",
+        "jd",
+        "shop",
+        "amazon",
+        "xiaohongshu",
+        "douyin"
+      ],
+      "widget": "select",
+      "label": "目标平台",
+      "labels": {
+        "taobao": "淘宝",
+        "pdd": "拼多多",
+        "jd": "京东",
+        "shop": "独立站",
+        "amazon": "亚马逊",
+        "xiaohongshu": "小红书",
+        "douyin": "抖音"
+      }
+    },
+    {
+      "n": "fontPresetEnabled",
+      "t": "bool",
+      "d": false,
+      "widget": "toggle"
+    },
+    {
+      "n": "outputLanguage",
+      "t": "enum",
+      "d": "",
+      "widget": "choice",
+      "o": [
+        "",
+        "中文",
+        "英文",
+        "中英"
+      ],
+      "label": "画面文案语言",
+      "labels": {
+        "": "自动",
+        "中文": "中文",
+        "英文": "英文",
+        "中英": "中英双语"
+      },
+      "columns": 2
+    }
+  ],
+  "counts": [
+    1,
+    3,
+    5,
+    7,
+    9
+  ],
+  "ratios": [
+    "auto",
+    "3:4",
+    "1:1",
+    "4:5",
+    "16:9",
+    "9:16",
+    "4:3",
+    "5:4",
+    "2:3",
+    "3:2"
+  ],
+  "controls": [
+    {
+      "key": "aspectRatio",
+      "label": "画幅比例",
+      "type": "ratio",
+      "primary": [
+        "auto",
+        "1:1",
+        "3:4",
+        "4:3",
+        "16:9",
+        "9:16",
+        "4:5",
+        "5:4"
+      ],
+      "display": {
+        "widget": "ratio-grid",
+        "columns": 4,
+        "automatic": "auto",
+        "density": "compact"
+      },
+      "labels": {
+        "auto": "跟随原图"
+      }
+    },
+    {
+      "key": "resolution",
+      "label": "分辨率",
+      "type": "tiles",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    },
+    {
+      "key": "imageCount",
+      "label": "生成张数",
+      "type": "count",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    }
+  ]
+}

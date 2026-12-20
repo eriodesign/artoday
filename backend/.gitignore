@@ -1,0 +1,9 @@
+/vendor/
+/runtime/
+/.env
+*.log
+/public/storage/
+!/public/storage/.gitkeep
+.idea/
+.vscode/
+.DS_Store

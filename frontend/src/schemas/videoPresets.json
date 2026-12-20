@@ -1,0 +1,32 @@
+[
+  {
+    "id": "product_ad",
+    "title": "商品广告",
+    "description": "整体展示、细节特写、收尾定格",
+    "shots": [
+      ["整体展示", "orbit", "Full product hero shot on neutral warm stone, soft directional daylight from the left. Slow shallow orbit."],
+      ["商品特写", "push_in", "Close view of a visible characteristic edge or surface on the same warm stone. Slowly approach to reveal its real finish."],
+      ["收尾定格", "pull_out", "Return to the full product on the same stone with generous negative space. Ease out and hold still for the final second."]
+    ]
+  },
+  {
+    "id": "lookbook",
+    "title": "服装走秀",
+    "description": "正面展示、行走、侧面细节",
+    "shots": [
+      ["整体展示", "static", "Full-length view of the same adult model wearing the exact reference outfit on a neutral indoor runway. A slight shift of weight."],
+      ["行走", "tracking", "Track the same adult model walking two natural steps down the same runway. Keep the full outfit visible with realistic drape."],
+      ["商品特写", "push_in", "Move closer to a visible garment construction detail as the same model turns slightly. Do not invent unseen features."]
+    ]
+  },
+  {
+    "id": "unboxing",
+    "title": "开箱视频",
+    "description": "开箱、取出、实物展示",
+    "shots": [
+      ["开箱", "static", "Overhead phone shot. Adult hands lift the lid of an unbranded plain box containing the reference product on a wood table."],
+      ["取出", "handheld", "Same hands slowly lift the reference product from the open plain box. Maintain scale, contact and gravity."],
+      ["实物展示", "push_in", "The same product sits beside the open plain box on the same wood table. Inspect one visible detail in soft daylight."]
+    ]
+  }
+]

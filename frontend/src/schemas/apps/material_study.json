@@ -1,0 +1,128 @@
+{
+  "id": "material_study",
+  "title": "材质试样",
+  "group": "商品视觉",
+  "imageEdit": {
+    "mode": "edit",
+    "resolution": "2K",
+    "instruction": "制作单张写实的产品材质试样。仅改变目标部位的表面材质，逐面匹配曲率、透视、受力方向与真实纹理尺度。保持相机、构图、几何结构、厚度、轮廓、缝线、接缝和五金位置不变。保留原图光源、色温、接触阴影与遮挡，按新表面粗糙度重新计算局部高光。若提供 HEX，其优先级高于预设材质描述中的颜色。将它作为表面中间调的参考色，保留纹理和反光，不直接平涂。保护其余部件、商标、印花、人物和背景。目标部位不存在时保持原图。仅返回一张同角度产品图，不要色板、材质名称、色值、对照拼图或说明。",
+    "guide": [
+      "1–14 张商品原图",
+      "每张原图输出 1 张材质试样",
+      "写清要换材质的部位，再选择表面工艺。整批使用同一设置。",
+      "可填写六位 HEX 色值作为参考。检查接缝、五金和反光，实物颜色以打样为准。"
+    ],
+    "preferredModel": "nano-banana-3"
+  },
+  "fields": [
+    {
+      "n": "region",
+      "verifyInstruction": true,
+      "t": "string",
+      "d": "",
+      "widget": "text",
+      "label": "目标部位",
+      "placeholder": "例如，椅面和靠背，保留木脚",
+      "required": true
+    },
+    {
+      "n": "finish",
+      "t": "enum",
+      "widget": "choice",
+      "label": "表面材质",
+      "d": "boucle",
+      "o": [
+        "boucle",
+        "brass",
+        "leather",
+        "enamel"
+      ],
+      "labels": {
+        "boucle": "羊羔绒",
+        "brass": "拉丝黄铜",
+        "leather": "鞍革",
+        "enamel": "亮面搪瓷"
+      },
+      "guidance": {
+        "boucle": "细密的米白色羊羔绒圈绒，沿包覆曲面变化，压边处短而紧密，漫反射柔和。",
+        "brass": "缎面黄铜，顺着加工方向排列细密金属拉丝，高光有方向性，曲面反射连续。",
+        "leather": "焦糖棕鞍革，细小天然粒纹，轻微蜡感，弯折处有自然色差。",
+        "enamel": "深绿色亮面搪瓷，釉面平滑，高光清晰，反射沿曲面流动。"
+      },
+      "columns": 2
+    },
+    {
+      "n": "tint",
+      "t": "string",
+      "d": "",
+      "widget": "text",
+      "label": "参考色（选填）",
+      "placeholder": "例如 #E8DCC8",
+      "format": "hex"
+    }
+  ],
+  "assets": [
+    {
+      "zone": "primary",
+      "max": 14,
+      "required": true
+    }
+  ],
+  "counts": "=原图数",
+  "ratios": [
+    "auto",
+    "3:4",
+    "1:1",
+    "4:5",
+    "16:9",
+    "9:16",
+    "4:3",
+    "5:4",
+    "2:3",
+    "3:2"
+  ],
+  "controls": [
+    {
+      "key": "aspectRatio",
+      "label": "画幅比例",
+      "type": "ratio",
+      "primary": [
+        "auto",
+        "1:1",
+        "3:4",
+        "4:3",
+        "16:9",
+        "9:16",
+        "4:5",
+        "5:4"
+      ],
+      "display": {
+        "widget": "ratio-grid",
+        "columns": 4,
+        "automatic": "auto",
+        "density": "compact"
+      },
+      "labels": {
+        "auto": "跟随原图"
+      }
+    },
+    {
+      "key": "resolution",
+      "label": "分辨率",
+      "type": "tiles",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    },
+    {
+      "key": "imageCount",
+      "label": "处理张数",
+      "type": "count",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    }
+  ]
+}

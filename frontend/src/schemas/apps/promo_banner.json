@@ -1,0 +1,184 @@
+{
+  "id": "promo_banner",
+  "stageField": "promoStage",
+  "group": "营销推广",
+  "title": "推广图",
+  "placements": [
+    { "id": "store", "label": "店铺横幅", "ratio": "2:1", "layout": "产品置于右半部并保持完整。左侧留出宽阔标题区和一行副文案，重要信息避开左右裁切边缘。" },
+    { "id": "square", "label": "方形广告", "ratio": "1:1", "layout": "以单个清晰的大商品作为中心，标题短而醒目，价格信息放在不遮挡商品的角落，缩小后仍能辨认。" },
+    { "id": "social", "label": "种草封面", "ratio": "3:4", "layout": "用自然光和真实生活场景呈现产品，主体偏下，标题在上方留白处。卖点简练，不绘制平台界面或虚构用户评价。" },
+    { "id": "live", "label": "直播预告", "ratio": "9:16", "layout": "竖屏舞台光突出商品。标题和活动信息集中在中上部，底部与右侧为直播控件预留干净区域，不绘制控件或虚构开播时间。" },
+    { "id": "cover", "label": "视频封面", "ratio": "16:9", "layout": "宽屏近景突出商品辨识度，左侧主体，右侧短标题。边缘与右下角预留裁切和时长区域，不绘制播放按钮。" },
+    { "id": "feed", "label": "信息流广告", "ratio": "4:5", "layout": "商品占据中间大部分空间，顶部短标题，底部保留一行清晰卖点，不绘制虚假按钮或社交界面。" },
+    { "id": "poster", "label": "活动海报", "ratio": "2:3", "layout": "竖版海报从上到下依次布置活动主题、商品主体和已提供的促销条件。文字与商品错开，四周留白，不添加二维码。" },
+    { "id": "display", "label": "横屏展位", "ratio": "4:3", "layout": "用展台与环境光表现产品，左上方留出标题区，商品前景保持完整，文字精简便于远距离阅读。" }
+  ],
+  "styleReferences": true,
+  "assets": [
+    {
+      "zone": "primary",
+      "max": 8,
+      "required": true
+    }
+  ],
+  "fields": [
+    {
+      "n": "multiPlacement",
+      "t": "bool",
+      "label": "按投放用途组合",
+      "d": false,
+      "widget": "toggle"
+    },
+    {
+      "n": "placements",
+      "t": "array",
+      "label": "投放用途",
+      "d": ["store", "square", "social"],
+      "widget": "placements"
+    },
+    {
+      "n": "mainTitle",
+      "label": "产品名称 / 主标题",
+      "t": "string",
+      "d": "",
+      "req": true,
+      "widget": "text"
+    },
+    {
+      "n": "subTitle",
+      "label": "核心卖点 *",
+      "rows": 3,
+      "t": "string",
+      "d": "",
+      "req": true,
+      "widget": "textarea"
+    },
+    {
+      "n": "priceTag",
+      "t": "string",
+      "d": "",
+      "widget": "text"
+    },
+    {
+      "n": "promotion",
+      "t": "string",
+      "d": "",
+      "widget": "text"
+    },
+    {
+      "n": "festival",
+      "t": "string",
+      "d": "",
+      "widget": "text"
+    },
+    {
+      "n": "featureGroup",
+      "t": "array",
+      "d": [],
+      "widget": "repeat"
+    },
+    {
+      "n": "styleInput",
+      "t": "string",
+      "d": "",
+      "widget": "textarea"
+    },
+    {
+      "n": "outputLanguage",
+      "t": "enum",
+      "d": "",
+      "widget": "choice",
+      "o": [
+        "",
+        "中文",
+        "英文",
+        "中英"
+      ],
+      "label": "画面文案语言",
+      "labels": {
+        "": "自动",
+        "中文": "中文",
+        "英文": "英文",
+        "中英": "中英双语"
+      },
+      "columns": 2
+    },
+    {
+      "n": "promoStage",
+      "t": "enum",
+      "d": "image",
+      "o": [
+        "image",
+        "analysis",
+        "selling_point"
+      ],
+      "widget": "hidden"
+    }
+  ],
+  "counts": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "ratios": [
+    "auto",
+    "3:4",
+    "1:1",
+    "4:5",
+    "16:9",
+    "9:16",
+    "4:3",
+    "5:4",
+    "2:3",
+    "3:2",
+    "2:1",
+    "1:2",
+    "21:9"
+  ],
+  "controls": [
+    {
+      "key": "aspectRatio",
+      "label": "画幅比例",
+      "type": "ratio",
+      "primary": [
+        "auto",
+        "1:1",
+        "3:4",
+        "4:3",
+        "16:9",
+        "9:16",
+        "4:5",
+        "5:4"
+      ],
+      "display": {
+        "widget": "ratio-grid",
+        "columns": 4,
+        "automatic": "auto",
+        "density": "compact"
+      },
+      "labels": {
+        "auto": "跟随原图"
+      }
+    },
+    {
+      "key": "resolution",
+      "label": "分辨率",
+      "type": "tiles",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    },
+    {
+      "key": "imageCount",
+      "label": "生成张数",
+      "type": "count",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    }
+  ]
+}

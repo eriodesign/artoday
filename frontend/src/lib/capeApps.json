@@ -1,0 +1,215 @@
+[
+  {
+    "id": "text_to_image",
+    "title": "文字生图",
+    "category": "基础创作",
+    "brief": "输入描述，一次生成多张图，也可逐张填写提示词。",
+    "picture": "/market/text_to_image-cover-sm.webp"
+  },
+  {
+    "id": "single",
+    "title": "图片编辑",
+    "keywords": "自定义编辑 隐形人台 提取印花 印花提取 印花变体 仅换背景 仅换姿势 搭配试穿",
+    "category": "基础创作",
+    "brief": "单张或批量修改图片，支持换装、换品、翻译和调整比例。",
+    "picture": "/market/single-cover-sm.webp"
+  },
+  {
+    "id": "story_frames",
+    "title": "分镜工作台",
+    "category": "基础创作",
+    "brief": "为一组分镜绑定角色、场景和道具，逐镜调整机位和动作。",
+    "keywords": "分镜 镜头 导演 故事板 角色一致性 参考图",
+    "picture": "/market/story_frames-cover-sm.webp"
+  },
+  {
+    "id": "tone_curve",
+    "title": "曲线调色",
+    "category": "基础创作",
+    "brief": "拖动明暗曲线，预览并批量调整照片。保留原图，免费处理。",
+    "keywords": "调色 提亮 压暗 批量 曲线 对比度 免费",
+    "picture": "/market/tone_curve-cover-sm.webp"
+  },
+  {
+    "id": "panorama",
+    "title": "全景取景",
+    "category": "基础创作",
+    "brief": "从一张 360° 全景图里挑选多个机位，拖动取景，导出独立透视图。",
+    "keywords": "全景取景 360 摄影机 视角 构图 环境 场景 分镜 全景图 免费",
+    "picture": "/market/panorama-cover-sm.webp"
+  },
+  {
+    "id": "remove_watermark",
+    "title": "去水印",
+    "category": "基础创作",
+    "brief": "识别文字、图形或平铺水印，按指定区域修补被遮挡的画面。",
+    "picture": "/market/remove_watermark-cover-sm.webp"
+  },
+  {
+    "id": "batch_upscale",
+    "title": "高清增强",
+    "category": "基础创作",
+    "brief": "改善模糊和压缩痕迹，按人像、商品或文字优化细节，最高可选 4K。",
+    "picture": "/market/batch_upscale-cover-sm.webp"
+  },
+  {
+    "id": "batch_cutout",
+    "title": "智能抠图",
+    "category": "基础创作",
+    "brief": "分离人物或商品，细化发丝与轮廓，导出透明背景 PNG。",
+    "picture": "/market/batch_cutout-cover-sm.webp"
+  },
+  {
+    "id": "sketch_render",
+    "title": "草图渲染",
+    "category": "基础创作",
+    "brief": "把手绘草图或设计线稿变成产品效果图，指定材质、配色和光线。",
+    "picture": "/market/sketch_render-cover-sm.webp",
+    "keywords": "线稿上色 草图变实物 手绘转实物 线稿渲染 设计稿 效果图 sketch 3D"
+  },
+  {
+    "id": "sticker_studio",
+    "title": "创意贴纸",
+    "category": "基础创作",
+    "brief": "把宠物、人物或商品做成描边贴纸，可选手绘、黏土和像素风格。",
+    "picture": "/market/sticker_studio-cover-sm.webp",
+    "keywords": "表情包 贴纸生成 卡通头像 黏土 粘土 像素画 萌宠 sticker"
+  },
+  {
+    "id": "wig_tryon",
+    "title": "假发穿戴",
+    "category": "商品视觉",
+    "brief": "同一位模特试戴同一款假发。自由组合场景和姿势，整组同款或逐张换装。",
+    "picture": "/market/wig_tryon-cover-sm.webp",
+    "keywords": "假发试戴 佩戴 上头 发型 发际线 辫子 wig try-on hairstyle"
+  },
+  {
+    "id": "outfit_series",
+    "title": "服装穿搭",
+    "category": "商品视觉",
+    "brief": "用服装实拍图和模特照拍多套穿搭。棚拍、街拍或自选场景，逐张调整动作和构图。",
+    "picture": "/market/outfit_series-cover-sm.webp",
+    "keywords": "服装穿搭 服饰套图 真人试穿 模特穿搭 多款搭配 棚拍 街拍 lookbook outfit styling"
+  },
+  {
+    "id": "garment_visual",
+    "title": "服装视觉",
+    "category": "商品视觉",
+    "brief": "围绕同一套服装，生成不同动作与场景的上身图。",
+    "picture": "/market/garment_visual-cover-sm.webp"
+  },
+  {
+    "id": "garment_detail",
+    "title": "服装详情",
+    "category": "商品视觉",
+    "brief": "结合版型、面料和尺码表，制作成套服装详情。",
+    "picture": "/market/garment_detail-cover-sm.webp"
+  },
+  {
+    "id": "product_poster",
+    "title": "产品海报",
+    "category": "商品视觉",
+    "brief": "将产品、标题与营销信息编排成商业海报。",
+    "picture": "/market/product_poster-cover-sm.webp"
+  },
+  {
+    "id": "product_detail",
+    "title": "产品详情",
+    "category": "商品视觉",
+    "brief": "选择视觉风格和屏数，生成从卖点到使用场景的成套详情图。",
+    "picture": "/market/product_detail-cover-sm.webp"
+  },
+  {
+    "id": "extreme_detail",
+    "title": "极致详情",
+    "category": "商品视觉",
+    "brief": "按买家关心的问题逐屏策划，生成 1–14 屏商品详情，可拼长图。",
+    "keywords": "极致详情 自主规划 商品详情 逐屏 详情页 拼接长图 假发 选购核对 detail page product story wig",
+    "picture": "/market/extreme_detail-cover-sm.webp"
+  },
+  {
+    "id": "product_main",
+    "title": "产品主图",
+    "category": "商品视觉",
+    "brief": "围绕平台要求，组合封面、细节和场景主图。",
+    "picture": "/market/product_main-cover-sm.webp"
+  },
+  {
+    "id": "clone_detail",
+    "title": "万能克隆",
+    "category": "商品视觉",
+    "brief": "套用参考图版式，为你的商品重做国内电商图或 Amazon A+ 图文。",
+    "keywords": "克隆 参考图 仿版 版式复刻 亚马逊A+ 亚马逊 A+ Amazon A+ Aplus Amazon A Plus A加 跨境电商 详情图 指定文案 layout clone",
+    "picture": "/market/clone_detail-cover-sm.webp"
+  },
+  {
+    "id": "product_retouch",
+    "title": "商品精修",
+    "category": "商品视觉",
+    "brief": "校正偏色和灰雾，改善清晰度与材质光影，也可单独清洁表面或减弱反光。",
+    "picture": "/market/product_retouch-cover-sm.webp",
+    "keywords": "产品精修 修图 去反光 除尘 去污 清洁"
+  },
+  {
+    "id": "product_recolor",
+    "title": "商品改色",
+    "category": "商品视觉",
+    "brief": "选定目标色和改色范围，保留纹理、印花和背景，预览商品新配色。",
+    "picture": "/market/product_recolor-cover-sm.webp",
+    "keywords": "产品改色 局部换色 变色 调色 颜色替换 换颜色 色号"
+  },
+  {
+    "id": "garment_flatlay",
+    "title": "服装平铺",
+    "category": "商品视觉",
+    "brief": "从模特上身照或衣架挂拍中提取服装，整理成俯拍平铺商品图。",
+    "picture": "/market/garment_flatlay-cover-sm.webp",
+    "keywords": "衣服平铺 挂拍转平铺 上身转平铺 平铺图 去模特 去衣架 服饰平铺"
+  },
+  {
+    "id": "product_views",
+    "title": "商品四视图",
+    "category": "商品视觉",
+    "brief": "从一张商品参考图生成四格视角概念图，预览轮廓、侧面与结构。",
+    "picture": "/market/product_views-cover-sm.webp",
+    "keywords": "四宫格 产品四视图 侧视 背视 正侧背 多角度 商品视角 三视图 分镜"
+  },
+  {
+    "id": "buyer_show",
+    "title": "买家秀",
+    "category": "营销推广",
+    "brief": "生成真实使用场景，可让多张照片保持人物一致。",
+    "picture": "/market/buyer_show-cover-sm.webp"
+  },
+  {
+    "id": "promo_banner",
+    "title": "推广图",
+    "keywords": "多尺寸 营销物料 投放组合 店铺横幅 方形广告 种草封面 直播预告 视频封面 信息流广告 活动海报 横屏展位",
+    "category": "营销推广",
+    "brief": "提炼卖点，一次制作店铺横幅、社媒封面、直播预告等多尺寸推广图。",
+    "picture": "/market/promo_banner-cover-sm.webp"
+  },
+  {
+    "id": "sku",
+    "title": "SKU图",
+    "category": "营销推广",
+    "brief": "建立统一母版，批量替换商品规格与变体。",
+    "picture": "/market/sku-cover-sm.webp"
+  },
+  {
+    "id": "label_retype",
+    "title": "包装改字",
+    "category": "商品视觉",
+    "brief": "替换包装上的指定文字，保留原有字形、弧度和印刷质感。",
+    "picture": "/market/label_retype-cover-sm.webp",
+    "keywords": "Nano Banana 3 标签改字 包装文字 瓶身改字 改文案 排版 retype lettering"
+  },
+  {
+    "id": "material_study",
+    "title": "材质试样",
+    "category": "商品视觉",
+    "brief": "只替换指定部位的材质，对比纹理、反光和配色。",
+    "picture": "/market/material_study-cover-sm.webp",
+    "keywords": "Nano Banana 3 材质替换 更换材质 换材质 面料 表面 试色 material finish"
+  }
+]

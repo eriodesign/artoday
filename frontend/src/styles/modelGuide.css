@@ -1,0 +1,62 @@
+.cape .model-guide .mg-back {
+  width:fit-content; font-size:13px; gap:6px; color:var(--color-mute); margin-bottom:14px
+}
+.cape .model-guide .mg-back:hover { background:none; color:var(--color-mark) }
+.model-guide .trail-title { margin-bottom:24px }
+.mg-chooser,.mg-prompt,.mg-meta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px 16px }
+.mg-chooser time { margin-left:auto }
+.mg-chooser time,.mg-prompt span,.mg-row small,.mg-meta small,.mg-meta span,.mg-report figcaption,.mg-method {
+  font-size:13px; line-height:1.6; color:var(--color-mute)
+}
+.mg-report,.mg-meta { font-variant-numeric:tabular-nums }
+.mg-report {
+  margin:20px 0 10px; padding:clamp(16px,3cqw,30px); background:var(--color-sheet);
+  border:1px solid var(--color-line); border-radius:18px
+}
+.mg-prompt h2 { font-size:17px; font-weight:600; line-height:1.5; text-wrap:pretty }
+.mg-guidance { margin-top:8px; font-size:14px; line-height:1.7; text-wrap:pretty }
+.mg-report figure { display:grid; gap:18px; margin-top:22px }
+.mg-row,.mg-axis { display:grid; grid-template-columns:minmax(180px,25%) 1fr 84px; align-items:center; gap:16px; font-size:14px }
+.mg-axis { font-size:12px; color:var(--color-mute); margin-bottom:-10px }
+.mg-axis div { grid-column:2; display:grid; grid-template-columns:1fr repeat(3, 2fr) 1fr; justify-items:center; white-space:nowrap }
+.mg-axis span:first-child { justify-self:start }
+.mg-axis span:last-child { justify-self:end }
+.mg-row { cursor:pointer; list-style:none }
+.mg-row::-webkit-details-marker { display:none }
+.mg-row:hover,.mg-row:hover svg { color:var(--color-mark) }
+.mg-intervals { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; font-size:13px; list-style:none }
+.mg-intervals li { padding:3px 8px; background:rgb(var(--c-editor-muted) / .08); border-radius:6px }
+.mg-name,.mg-meta h3 { display:flex; gap:9px; align-items:center; font-weight:600 }
+.mg-name { flex-wrap:wrap; gap:3px 9px }
+.mg-name small { font-weight:400 }
+.mg-total { display:flex; gap:8px; justify-content:flex-end; align-items:center; font-weight:570 }
+.mg-total svg { color:var(--color-mute) }
+.mg-report details[open] .mg-total svg { transform:rotate(180deg) }
+.mg-track { position:relative; height:18px; border-radius:4px; overflow:hidden; background:rgb(var(--c-editor-muted) / .10) }
+.mg-track > span { position:absolute; inset-block:0; border-radius:2px; background:var(--color-mark) }
+.mg-ref .mg-track > span { background:var(--color-mute) }
+.mg-results { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr)); gap:0 clamp(20px,4cqw,48px) }
+.mg-results article { padding:20px 0 24px }
+.mg-meta { justify-content:flex-start; gap:6px 12px }
+.mg-meta h3 { font-size:16px }
+.mg-meta span {
+  margin-left:auto; color:var(--color-mark); padding:3px 10px;
+  background:rgb(var(--c-lime) / .18); border-radius:7px; white-space:nowrap
+}
+.mg-meta b { font-size:15px; font-weight:650 }
+.mg-notes { display:grid; margin-top:16px; gap:10px; font-size:14px; line-height:1.75 }
+.mg-notes strong { font-size:16px; font-weight:610 }
+.mg-notes p { display:flex; gap:12px; text-wrap:pretty }
+.mg-notes svg { margin:4px 0 0 2px; color:var(--color-mute) }
+.mg-method { margin:10px 0 }
+.mg-method summary { cursor:pointer; width:fit-content; font-weight:540; color:var(--color-editor-text) }
+.mg-method p { margin-top:8px }
+@container help (max-width:700px) {
+  .mg-row { grid-template-columns:1fr auto; gap:6px 12px }
+  .mg-axis { display:none }
+  .mg-track { grid-row:2; grid-column:1 / -1; height:14px }
+  .mg-report figure { gap:14px }
+  .mg-prompt h2 { font-size:16px }
+  .mg-meta span { margin-left:0 }
+  .mg-chooser time { font-size:12px }
+}

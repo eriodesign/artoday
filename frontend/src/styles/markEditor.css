@@ -1,0 +1,60 @@
+.mark-desk {
+  --md-line: #e6e6df;
+  --md-quiet: #71736a;
+  --md-lime: #d3f346;
+  position: fixed; z-index: 65; inset: 0; margin: auto;
+  width: min(1440px, 94vw); height: min(1080px, 92dvh);
+  background: white; color: #1d1e19; color-scheme: light;
+  display: grid; grid-template-rows: 64px minmax(0,1fr);
+  border-radius: 20px; overflow: hidden; outline: none;
+  box-shadow: 0 24px 90px #14150e38; font-family: inherit;
+  font-size: 13px; line-height: 1.5;
+}
+.mark-desk button { cursor: pointer }
+.mark-desk button:disabled { cursor: not-allowed; opacity: .48 }
+.md-head, .md-line, .md-toolset, .md-actions, .md-head b, .md-line button, .md-actions button, .md-toolset button {
+  display: flex; align-items: center; gap: 8px;
+}
+.md-head { border-bottom: 1px solid var(--md-line); padding: 0 20px; gap: 14px }
+.md-head b { font-size: 17px; flex: none }
+.md-head b svg { background: var(--md-lime); padding: 7px; border-radius: 9px; width: 32px; height: 32px }
+.md-head span { border-left: 1px solid var(--md-line); padding-left: 14px; color: var(--md-quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.md-head button { margin-left: auto; display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 8px }
+.md-head button:hover, .md-actions button:first-child:hover { background: #f6f6f1 }
+.md-body { display: grid; grid-template-columns: minmax(0,1fr) 340px; min-height: 0 }
+.md-stage {
+  min-width: 0; min-height: 0; display: grid; place-items: center; container-type: size;
+  background: radial-gradient(#dcdcd4 .8px,transparent 1px) center / 16px 16px #f6f6f2;
+}
+.md-art { position: relative; overflow: hidden; border-radius: 9px; box-shadow: 0 4px 18px #22241414; line-height: 0 }
+.md-art img { display: block; width: auto; height: auto; max-width: calc(100cqw - 44px); max-height: calc(100cqh - 44px); user-select: none }
+.md-art canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; opacity: .55 }
+.md-side { border-left: 1px solid var(--md-line); min-height: 0; display: flex; flex-direction: column; overflow: auto; padding: 22px; gap: 18px }
+.md-line { justify-content: space-between }
+.md-side strong, .md-prompt { font-weight: 650; font-size: 14px }
+.md-line button { gap: 5px; color: var(--md-quiet); font-size: 12px }
+.md-line button:enabled:hover { color: #a03722 }
+.md-toolset { padding: 4px; background: #f3f3ee; border-radius: 11px; gap: 4px }
+.md-toolset button { flex: 1; justify-content: center; height: 36px; border-radius: 8px; gap: 6px; font-weight: 600; white-space: nowrap }
+.md-toolset button:hover { background: #fff }
+.md-toolset button[aria-pressed=true] { background: #262820; color: white }
+.md-toolset button[aria-pressed=true] svg { color: var(--md-lime) }
+.md-side p { color: var(--md-quiet); margin: 0; font-size: 12px; line-height: 1.7 }
+.md-prompt { display: grid; gap: 10px; padding-top: 20px; border-top: 1px solid var(--md-line) }
+.md-prompt textarea { display: block; width: 100%; resize: vertical; margin: 0; min-height: 90px; height: 132px; border: 1px solid var(--md-line); border-radius: 10px; padding: 12px; font-family: inherit; font-size: 13px; font-weight: 400; line-height: 1.65; background: #fafaf8; outline: none }
+.md-prompt textarea:focus { border-color: #748222 }
+.md-side .md-model { display: flex; align-items: center; gap: 8px; padding: 0 12px; width: 100%; max-width: none; height: 40px; border: 1px solid var(--md-line); border-radius: 9px; color: #20221a; background: white; margin-top: 9px }
+.md-model svg:last-child { margin-left: auto }
+.md-actions { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--md-line) }
+.md-actions button { height: 42px; justify-content: center; border: 1px solid var(--md-line); font-weight: 650; border-radius: 10px; flex: 1; white-space: nowrap }
+.md-actions button:last-child { background: var(--md-lime); flex: 1.2; border-color: transparent }
+.md-actions button:last-child:enabled:hover { background: #c6e939 }
+@media(max-width: 800px) {
+  .mark-desk { width: 100%; height: 100dvh; border-radius: 0; grid-template-rows: 52px minmax(0,1fr) }
+  .md-body { grid-template-columns: 1fr; grid-template-rows: 44% minmax(0,1fr) }
+  .md-art img { max-width: calc(100cqw - 20px); max-height: calc(100cqh - 20px) }
+  .md-side { border: 0; padding: 14px; gap: 12px }
+  .md-prompt { padding-top: 12px }
+  .md-prompt textarea { height: 92px }
+  .md-actions { position: sticky; bottom: -14px; background: white; padding: 10px 0 14px; margin-bottom: -14px }
+}

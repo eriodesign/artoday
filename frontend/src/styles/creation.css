@@ -1,0 +1,62 @@
+.page.creation {max-width:1190px}
+.creation .creation-form {
+  padding:clamp(18px,2vw,30px); background:rgb(var(--c-editor-surface,255 255 255));border:1px solid var(--line);
+  box-shadow:0 4px 18px #30361b04;border-radius:20px;display:grid;gap:22px;min-width:0;margin:0
+}
+.creation .creation-meta,.creation .creation-brief {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.creation .field {min-width:0;gap:9px;display:grid;grid-template-columns:minmax(0,1fr)}
+.creation .creation-form .field :is(input:not([type=file]),select,textarea) {width:100%;font-size:13px;max-width:none}
+.creation .creation-form .field textarea {height:190px;min-height:190px;line-height:1.75;resize:vertical}
+.creation .creation-brief small {font-weight:400;font-size:12px}
+.creation .creation-drop {
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+  min-height:190px;overflow:hidden;border:1px dashed #c3c7b5;border-radius:12px;cursor:pointer;
+  background:radial-gradient(#858b722b .85px, transparent 1px) center/15px 15px,var(--bg)
+}
+.creation .creation-drop:hover,.creation .creation-drop[data-drag] {border-color:var(--olive);box-shadow:0 0 0 2px var(--pale)}
+.creation .creation-drop:focus-within {background-color:var(--pale)}
+.creation .creation-drop > svg {box-sizing:content-box;padding:12px;background:var(--pale);color:#505c1a;border-radius:14px}
+.creation .creation-drop input[type=file] {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.creation .creation-drop img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.creation .creation-drop .replace-reference {position:absolute;bottom:8px;background:#181914b8;color:white;padding:4px 12px;border-radius:20px;font-size:12px}
+.creation .creation-actions {border-top:1px solid var(--line);padding-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.creation .creation-actions small {font-size:12px;line-height:1.6}
+.creation .creation-actions .primary {height:40px;padding-inline:21px}
+.creation .template-heading {margin:34px 0 16px}
+.creation .creation-templates {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.creation .creation-templates .cover {aspect-ratio:1.8}
+.creation .creation-templates .info {padding:13px 15px}
+.creation .creation-templates small {font-size:12px}
+.mtx .tool-offline {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:48px 22px;gap:14px;min-height:clamp(390px,54vh,590px);
+  border:1px solid var(--line);border-radius:16px;background:rgb(var(--c-editor-surface,255 255 255))
+}
+.mtx .tool-offline .offline-mark {
+  position:relative;display:grid;place-items:center;width:70px;height:70px;
+  margin-bottom:8px;border-radius:21px;color:var(--olive);background:var(--pale)
+}
+.offline-mark > svg:first-child {width:31px;height:31px;stroke-width:1.6}
+.offline-mark > svg:last-child {
+  position:absolute;right:-5px;bottom:-4px;box-sizing:content-box;padding:6px;border-radius:50%;
+  color:white;background:#30322a;border:3px solid rgb(var(--c-editor-surface,255 255 255))
+}
+.mtx .tool-offline h2 {font-size:20px;margin:0;letter-spacing:-.4px}
+.mtx .tool-offline p {max-width:32em;line-height:1.75;font-size:13px;margin:0;color:var(--sub)}
+.mtx .offline-actions,.mtx .offline-options {display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-top:6px}
+.mtx .offline-options {margin-top:16px;padding-top:20px;border-top:1px solid var(--line)}
+.mtx .offline-options button {font-size:12px;gap:6px;padding:5px 7px;border-radius:6px}
+@media(max-width:850px){
+  .creation .creation-templates {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .creation .creation-brief,.creation .creation-meta {grid-template-columns:minmax(0,1fr);gap:16px}
+  .creation .creation-drop {min-height:150px}
+  .creation .creation-form .field textarea {height:128px;min-height:112px}
+  .creation .creation-form {gap:16px}
+  .mtx .tool-offline {min-height:300px;padding:28px 16px}
+}
+@media(max-width:600px){
+  .creation .creation-actions .row {width:100%;flex-wrap:wrap}
+  .creation .creation-actions .primary {flex:1;padding-inline:10px}
+  .creation .creation-templates .info {padding:10px}
+  .creation .creation-templates small {line-height:1.5}
+}

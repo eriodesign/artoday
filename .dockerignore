@@ -1,0 +1,17 @@
+**/node_modules
+**/vendor
+**/dist
+**/runtime
+**/__pycache__
+**/.venv
+**/.env
+**/.git
+**/.idea
+**/.vscode
+**/*.log
+backend/public/storage/*
+!backend/public/storage/.gitkeep
+output
+.dev-logs
+.data-copy*
+**/public/storage

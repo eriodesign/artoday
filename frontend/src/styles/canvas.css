@@ -1,0 +1,559 @@
+/*
+ * 画布内部（设计稿 Artoday · Design Workspace 04 / 05 / 06）里 Tailwind 写不了的 React Flow 覆盖。
+ * 颜色一律用 global.css 的令牌；这里只放画布专用的结构规则。
+ */
+
+/* 画布底色交给 <Background bgColor>（画板色 + 17px 圆点），容器本身也是画板色，避免缩放时露出页面色 */
+.studio-board,
+.studio-board .react-flow { background: rgb(var(--c-board)) !important; }
+
+/* 自定义节点没有默认外观；选中 / 拖动时不要 React Flow 的蓝色描边 */
+.studio-board .react-flow__node { border-radius: 0; box-shadow: none; }
+.studio-board .react-flow__node.selected,
+.studio-board .react-flow__node:focus,
+.studio-board .react-flow__node:focus-visible { outline: none; }
+
+/* 节点卡片的端口落点区：平时不挡卡片上的点击，拖线时才接收指针（落点判断用 elementFromPoint） */
+.studio-board [data-port-row] { pointer-events: none; }
+.studio-board [data-port-row] .react-flow__handle { pointer-events: auto; }
+.studio-board.is-connecting [data-port-row] { pointer-events: auto; }
+.studio-board.is-connecting .port-label { opacity: 1; }
+.studio-board .port-row.port-row-hot .port-label { opacity: 1; color: rgb(var(--c-mark)); border-color: rgb(var(--c-mark)); }
+
+/* 端口圆点在节点上不放大位移（global.css 的 hover scale 是给旧工作流的） */
+.studio-board .board-handle:hover { transform: translate(-50%, -50%) scale(1.25); }
+.studio-board .react-flow__handle-right.board-handle:hover { transform: translate(50%, -50%) scale(1.25); }
+
+/* 直角折线的连线（smoothstep）：线帽圆润 */
+.studio-board .react-flow__edge-path { stroke-linecap: round; fill: none; }
+
+.studio-board .react-flow__edge.board-wire { cursor: pointer; }
+.studio-board .board-wire .react-flow__edge-interaction { vector-effect: non-scaling-stroke; }
+.studio-board .react-flow__edge.board-wire.selected .react-flow__edge-path {
+  stroke: rgb(var(--c-mark)); stroke-opacity: 1; stroke-width: 3;
+}
+
+/* 概览（设计稿 .minimap）：右下，缩放条上方 */
+.studio-board .react-flow__minimap.studio-minimap {
+  margin: 0;
+  right: 16px;
+  bottom: 66px;
+  border-radius: 5px;
+  border: 1px solid rgb(var(--c-editor-border));
+  background: rgb(var(--c-editor-surface)) !important;
+}
+
+/* 框选 */
+.studio-board .react-flow__selection { border-radius: 3px; }
+
+/* 节点拖拽中的连线预览 */
+.studio-board .react-flow__connectionline { z-index: 20; }
+
+/* 文本线（赭色虚线）优先于「节点 → 节点」的加粗实线：提示词模板等文本节点串下去仍是文本线 */
+
+/* Port colors are backed up by text labels and different line patterns. */
+.canvas-workspace { container-type: size; }
+[data-port-kind="image"], [data-layer-kind="image"], .studio-board .edge-image {
+  --port-color: light-dark(#087961, #52dfbd);
+  --wire-color: light-dark(#20bb91, #52dfbd);
+}
+[data-port-kind="text"], [data-layer-kind="text"], .studio-board .edge-text {
+  --port-color: light-dark(#a55110, #ffb874);
+  --wire-color: light-dark(#f28a38, #ffb874);
+}
+[data-port-kind="video"], [data-layer-kind="video"], .studio-board .edge-video {
+  --port-color: light-dark(#205eb7, #86bdff);
+  --wire-color: light-dark(#408ffc, #86bdff);
+}
+[data-port-kind="mask"], [data-layer-kind="mask"], .studio-board .edge-mask {
+  /* Masks are grayscale images: graphite, never purple (CLAUDE.md 配色). */
+  --port-color: light-dark(#55606c, #c3ccd6);
+  --wire-color: light-dark(#7d8895, #c3ccd6);
+}
+[data-port-kind="score"], [data-layer-kind="score"], .studio-board .edge-score {
+  /* Gold, not red: the error colour is reserved for failures. */
+  --port-color: light-dark(#86680a, #e2c46d);
+  --wire-color: light-dark(#b88d12, #e2c46d);
+}
+
+.port-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  color: var(--port-color, currentColor);
+  font-size: 10px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.port-tag::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.studio-board .board-handle[data-port-kind] {
+  /* The image body is positioned and painted after its handles. */
+  z-index: 6;
+  width: 11px !important;
+  height: 11px !important;
+  border: 1.75px solid var(--port-color) !important;
+}
+.studio-board .port-row .board-handle::before {
+  height: 27px;
+}
+.studio-board .board-handle.port-row-hot,
+.studio-board .react-flow__handle.connectingto.valid {
+  background: var(--port-color) !important;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--port-color) 22%, transparent);
+}
+.studio-board .react-flow__edge.edge-video .react-flow__edge-path {
+  stroke-dasharray: 9 3;
+}
+.node-palette button[data-highlighted] { background: rgb(var(--c-editor-surface-2)); }
+.canvas-repair {
+  border: 1px solid var(--color-line);
+  transition: border-color .15s, background-color .15s;
+}
+.canvas-repair:hover {
+  border-color: var(--color-mark);
+  background: var(--color-panel);
+}
+@container (max-width: 820px) {
+  .canvas-repair {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 8px);
+    transform: translateX(-50%);
+  }
+}
+.canvas-top-tools > div {
+  padding: 4px;
+  gap: 2px;
+  background: var(--color-sheet);
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  box-shadow: 0 2px 9px rgb(22 28 14 / .05);
+}
+.canvas-top-tools > div > button {
+  height: 34px;
+  border: 0;
+  border-radius: 8px;
+  padding-inline: 11px;
+  gap: 6px;
+  font-weight: 500;
+  font-size: 13px;
+}
+.canvas-top-tools > div > button:is(:hover,[aria-expanded=true]) { background: var(--color-panel) }
+.canvas-top-tools > div > button.canvas-add {
+  background: rgb(var(--c-lime) / .22);
+  color: var(--color-mark);
+  font-weight: 600;
+}
+.canvas-top-tools > div > button.canvas-add:hover { background: rgb(var(--c-lime) / .36) }
+.canvas-top-tools .canvas-history {
+  border: none;
+  border-radius: 0;
+  padding: 0 0 0 4px;
+  margin-left: 3px;
+  border-left: 1px solid var(--color-line);
+}
+@container (max-width: 1020px) {
+  .canvas-top-tools > div:last-child .wide-canvas-label,
+  .canvas-top-tools .canvas-overview .wide-canvas-label { display: none }
+  .canvas-top-tools > div > button { padding-inline: 8px }
+}
+@container (max-width: 680px) {
+  .canvas-workspace .wide-canvas-label { display: none }
+  .canvas-top-tools > div > button { width: 35px; padding-inline: 0 }
+}
+@container (max-width: 480px) {
+  .canvas-workspace .canvas-footer { flex-direction: column; align-items: flex-start }
+  .canvas-workspace .canvas-history { display: none }
+  .canvas-workspace :is(.canvas-top-tools, .canvas-footer) { inset-inline: 8px }
+  .canvas-top-tools > div > button { width: 37px; height: 37px }
+}
+@container (max-width: 380px) {
+  .canvas-top-tools > div > button { width: 32px }
+  .canvas-top-tools > div { padding: 3px; gap: 1px }
+  .studio-board .react-flow__minimap.studio-minimap { display: none }
+}
+.canvas-selection-tools button {
+  height: 29px;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 550;
+}
+.canvas-selection-tools button svg { width: 13px; height: 13px; }
+.studio-board .board-media-selected {
+  outline: calc(1.5px / var(--board-zoom, 1)) solid #527af2;
+  outline-offset: 0;
+  border-color: transparent;
+}
+.studio-board .react-flow__resize-control.handle {
+  border-color: #527af2 !important;
+  border-radius: 50% !important;
+  box-shadow: 0 1px 3px #10256324;
+}
+.studio-board.tool-hand :is(.react-flow__node,.react-flow__nodesselection,.react-flow__nodesselection-rect) {
+  pointer-events: none !important;
+}
+.studio-board.tool-hand .react-flow__pane:active { cursor: grabbing; }
+/* React Flow raises selected nodes by default. Keep the frame below its contents. */
+.studio-board .react-flow__node-frame.selected { z-index: -1 !important; }
+
+button.node-image-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, #20bb91 9%, rgb(var(--c-editor-surface)));
+  color: light-dark(#087961, #52dfbd);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+button.node-image-input:hover { background: color-mix(in srgb, #20bb91 18%, rgb(var(--c-editor-surface))); }
+button.node-image-input svg { width: 15px; height: 15px; }
+
+/* macOS falls back to HiraKakuProN-W3 for both 400 and 500 in Japanese. */
+@font-face {
+  font-family: 'Studio JP';
+  src: local('HiraKakuProN-W3'), local('HiraginoSans-W3'), local('YuGothic-Regular'), local('Noto Sans JP Regular');
+  font-weight: 400;
+  unicode-range: U+3000-30FF, U+3400-9FFF, U+F900-FAFF, U+FF00-FFEF;
+}
+@font-face {
+  font-family: 'Studio JP';
+  src: local('HiraginoSans-W5'), local('Hiragino Sans W5'), local('YuGothic-Medium'), local('Noto Sans JP Medium');
+  font-weight: 500;
+  unicode-range: U+3000-30FF, U+3400-9FFF, U+F900-FAFF, U+FF00-FFEF;
+}
+:lang(ja):is(.layer-row, .library-row, .studio-sidebar .font-medium, .node-palette [data-choice]) {
+  font-family: 'Studio JP', var(--font-sans);
+}
+:is(.studio-sidebar, .node-palette) .library-row.node-image-input {
+  padding-inline: 6px;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: normal;
+}
+.library-row .library-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--port-color, currentColor) 8%, transparent);
+  color: var(--port-color, currentColor);
+}
+.library-row .library-icon svg { width: 15px; height: 15px; }
+.library-row .port-tag {
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--port-color, currentColor) 8%, transparent);
+  font-weight: 400;
+  line-height: 14px;
+}
+.library-row .port-tag::before { display: none; }
+
+[data-group-tone="0"] { --group-tone: light-dark(#0f7b8a, #63d0de); }
+[data-group-tone="1"] { --group-tone: light-dark(#126ea0, #83ceff); }
+[data-group-tone="2"] { --group-tone: light-dark(#86680a, #ebc95c); }
+[data-group-tone="3"] { --group-tone: light-dark(#087961, #52dfbd); }
+[data-group-tone="4"] { --group-tone: light-dark(#a55110, #ffb874); }
+[data-group-tone="5"] { --group-tone: light-dark(#4e5d6c, #b9c6d3); }
+[data-layer-kind="group"] { --port-color: var(--group-tone); }
+[data-layer-kind="frame"] { --port-color: light-dark(#536580, #b3c9e5); }
+[data-layer-container="true"] {
+  background: rgb(var(--c-editor-surface-2));
+}
+[data-layer-kind]:hover {
+  background: rgb(var(--c-editor-text) / .065);
+}
+[data-layer-kind][aria-selected="true"] {
+  background: rgb(var(--c-lime) / .44);
+  color: rgb(var(--c-mark));
+}
+[data-layer-kind][aria-selected="true"] :is(.text-mute, button) {
+  color: inherit;
+}
+[data-theme=dark] [data-layer-kind][aria-selected="true"] {
+  background: rgb(var(--c-lime) / .18);
+}
+[data-layer-sub="true"]::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: -1px;
+  bottom: -1px;
+  width: 1px;
+  background: rgb(var(--c-editor-border));
+}
+[data-layer-sub="true"][data-layer-last-sub="true"]::before { bottom: 50% }
+
+.studio-assistant {
+  --color-field: rgb(var(--c-editor-surface));
+  --color-field-line: rgb(var(--c-editor-text) / .17);
+  background: linear-gradient(150deg, rgb(var(--c-lime) / .09), transparent 145px), rgb(var(--c-editor-surface));
+}
+.studio-assistant .assistant-starter {
+  box-shadow: 0 2px 5px rgb(24 41 8 / .035);
+}
+.studio-assistant .assistant-starter:hover { background: rgb(var(--c-lime) / .07) }
+.studio-assistant [data-composer-drop] {
+  box-shadow: 0 3px 16px rgb(24 41 8 / .07);
+  --color-line: rgb(var(--c-editor-text) / .16);
+}
+.studio-assistant :is(.bg-field, [data-composer-drop]):not(:disabled):hover {
+  border-color: rgb(var(--c-mark) / .55);
+}
+.studio-assistant :is(.bg-field, [data-composer-drop]):focus-within {
+  border-color: rgb(var(--c-mark));
+}
+.studio-assistant [role=radiogroup].bg-panel { background: rgb(var(--c-editor-surface)) }
+.studio-assistant [role=radiogroup].bg-panel [aria-checked=true] {
+  background: rgb(var(--c-lime));
+  color: rgb(var(--c-lime-ink));
+  box-shadow: none;
+}
+
+.cape.image-sheet-form, .image-sheet-form .native, .image-sheet-form .field textarea {
+  background-color: transparent;
+}
+@media (max-height: 780px) {
+  .image-sheet-form > .col { gap: 10px }
+  .image-sheet-form .field textarea { height: 84px }
+}
+
+.studio-board.copy-drag .react-flow__node, .studio-board.copy-drag .react-flow__nodesselection-rect { cursor: copy !important; }
+
+.studio-board.copy-drag [data-op-card] > .nodrag { visibility: hidden; }
+.board-copy-preview {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1001;
+  opacity: .58;
+  pointer-events: none;
+}
+.board-copy-preview:empty { display: none; }
+.board-copy-preview * { pointer-events: none !important; }
+.copy-preview-item { position: absolute; }
+.copy-preview-item:empty {
+  background: rgb(var(--c-editor-surface));
+  outline: 1px dashed rgb(var(--c-mark));
+  border-radius: 8px;
+}
+
+/* MCP live canvas choreography: GPU-composited AI cursor, smooth FLIP drags, and live Bezier wires. */
+.mcp-choreo-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 1005;
+  pointer-events: none;
+  contain: layout style;
+}
+.mcp-choreo-layer * { pointer-events: none !important; }
+
+.mcp-choreo-wires {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+.mcp-wire-group {
+  transition: opacity 110ms ease-out;
+}
+.mcp-wire-group[data-port-kind="image"] { --wire-color: #20bb91; }
+.mcp-wire-group[data-port-kind="video"] { --wire-color: #408ffc; }
+.mcp-wire-group[data-port-kind="text"] { --wire-color: #f28a38; }
+.mcp-wire-group[data-port-kind="mask"] { --wire-color: #7d8895; }
+.mcp-wire-group[data-port-kind="score"] { --wire-color: #b88d12; }
+.mcp-drag-wire {
+  fill: none;
+  stroke: var(--mcp-accent, #20bb91);
+  stroke-width: 2px;
+  stroke-opacity: 0.72;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.mcp-wire-glow {
+  fill: none;
+  stroke: var(--wire-color, var(--mcp-accent, #20bb91));
+  stroke-width: 7px;
+  stroke-opacity: 0.22;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.mcp-wire-line {
+  fill: none;
+  stroke: var(--wire-color, var(--mcp-accent, #20bb91));
+  stroke-width: 2.25px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.mcp-wire-group[data-port-kind="text"] .mcp-wire-line {
+  stroke-dasharray: 5 5;
+}
+.mcp-wire-dot {
+  fill: var(--wire-color, var(--mcp-accent, #20bb91));
+  stroke: #ffffff;
+  stroke-width: 1.75px;
+  vector-effect: non-scaling-stroke;
+  r: clamp(3.5px, calc(4.5px / var(--board-zoom, 1)), 10px);
+}
+.mcp-wire-dot.mcp-wire-tip {
+  r: clamp(4px, calc(5.2px / var(--board-zoom, 1)), 11px);
+}
+
+.mcp-agent-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform, opacity;
+  opacity: 1;
+  transition: opacity 320ms ease-out;
+  animation: mcp-cursor-enter 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mcp-agent-cursor[data-fading="true"] {
+  opacity: 0;
+}
+.mcp-cursor-scale {
+  position: relative;
+  transform-origin: 0 0;
+  transform: scale(clamp(0.65, calc(1 / var(--board-zoom, 1)), 2.8));
+}
+.mcp-cursor-pointer {
+  display: block;
+  transform: translate(-3px, -2px);
+  transform-origin: 3px 2px;
+  filter: drop-shadow(0 2px 5px rgb(15 23 42 / 0.26));
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mcp-agent-cursor[data-state="drag"] .mcp-cursor-pointer {
+  transform: translate(-3px, -2px) scale(0.92) rotate(-8deg);
+}
+.mcp-agent-cursor[data-state="wire"] .mcp-cursor-pointer {
+  transform: translate(-3px, -2px) scale(0.95) rotate(6deg);
+}
+.mcp-cursor-pill {
+  position: absolute;
+  top: 16px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 23px;
+  padding: 0 8px 0 6px;
+  border-radius: 999px;
+  background: var(--mcp-accent, #087961);
+  color: #ffffff;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  box-shadow: 0 4px 14px rgb(15 23 42 / 0.22);
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+.mcp-cursor-mark {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  flex: none;
+  overflow: hidden;
+}
+.mcp-cursor-mark img {
+  width: 10px;
+  height: 10px;
+  object-fit: contain;
+}
+.mcp-cursor-name {
+  max-width: 128px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mcp-cursor-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.88;
+}
+.mcp-cursor-action:empty { display: none; }
+.mcp-cursor-action::before {
+  content: '·';
+  opacity: 0.7;
+}
+
+.mcp-ripple-host {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.mcp-ripple {
+  position: absolute;
+  width: clamp(22px, calc(26px / var(--board-zoom, 1)), 64px);
+  height: clamp(22px, calc(26px / var(--board-zoom, 1)), 64px);
+  border-radius: 999px;
+  border: clamp(1.5px, calc(2px / var(--board-zoom, 1)), 4px) solid var(--mcp-accent, #20bb91);
+  background: color-mix(in srgb, var(--mcp-accent, #20bb91) 18%, transparent);
+  transform: translate(-50%, -50%) scale(0.35);
+  animation: mcp-ripple-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.mcp-ripple-snap {
+  border-width: clamp(2px, calc(2.4px / var(--board-zoom, 1)), 5px);
+  animation-duration: 340ms;
+}
+.mcp-ripple-run {
+  animation: mcp-ripple-run 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.mcp-ripple-vanish {
+  animation: mcp-ripple-vanish 320ms ease-out forwards;
+}
+
+.studio-board .react-flow__node[data-mcp-active] {
+  outline: calc(1.75px / var(--board-zoom, 1)) solid var(--mcp-accent, rgb(var(--c-mark)));
+  outline-offset: calc(2.5px / var(--board-zoom, 1));
+  border-radius: 8px;
+  will-change: translate;
+}
+.studio-board .react-flow__node[data-mcp-active="drag"] {
+  z-index: 900 !important;
+  filter: drop-shadow(0 12px 24px rgb(15 23 42 / 0.16));
+}
+
+@keyframes mcp-cursor-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes mcp-ripple-pop {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.35); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.85); }
+}
+@keyframes mcp-ripple-run {
+  0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.4); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); }
+}
+@keyframes mcp-ripple-vanish {
+  0% { opacity: 0.85; transform: translate(-50%, -50%) scale(1.3); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mcp-choreo-layer { display: none; }
+}
+[data-reduce-motion] .mcp-choreo-layer { display: none; }

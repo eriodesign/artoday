@@ -1,0 +1,26 @@
+.cape .portal form.login.signup { gap: 15px }
+.signup-fields { display: grid; gap: 12px; min-width: 0; border: 0; padding: 0; margin: 0; color: inherit }
+.signup-fields > label, .signup-verify label { display: grid; gap: 5px; font-size: 13px; font-weight: 550; min-width: 0 }
+.signup-fields label > input:not([type=radio]), .signup-fields .signup-verify button {
+  width: 100%; min-width: 0; height: 42px; border: 1px solid #dddeda; border-radius: 10px;
+  font: inherit; font-size: 14px; font-weight: 400; padding: 0 12px; background: white; color: #20211f;
+}
+.signup-fields label > input:focus-visible, .signup-types label:focus-within { outline: 2px solid #78885a; outline-offset: 1px }
+.signup-fields .signup-types { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.signup-types label {
+  display: flex; position: relative; align-items: center; justify-content: center; gap: 7px;
+  padding: 11px 6px; border: 1px solid #dedfda; border-radius: 10px; font-size: 14px; cursor: pointer;
+}
+.signup-types label:has(:checked) { background: #f5fae9; border-color: #798a53; color: #2b3914; font-weight: 600 }
+.signup-types label > input[type=radio] { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0 }
+.signup-fields p { font-size: 12px; line-height: 1.55; color: #62655e; margin: 0 }
+.signup-fields p[role=alert] { color: #ac3520 }
+.signup-fields .signup-verify { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; align-items: end }
+.signup-fields .signup-verify button { background: #f5f6f2; min-width: 115px; cursor: pointer; font-weight: 550 }
+.signup-fields .signup-verify button:enabled:hover { background: #eff6d9 }
+.signup-fields .signup-verify button:disabled { cursor: default; color: #70736a }
+.signup-fields .signup-gift strong { color: #435912 }
+@media (max-width: 720px) {
+  .cape .portal:has(.signup) > section { padding: 10px 4px; gap: 22px }
+  .signup-fields label > input:not([type=radio]) { height: 44px; font-size: 16px }
+}

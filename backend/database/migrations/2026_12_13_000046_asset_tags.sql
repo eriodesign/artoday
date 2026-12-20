@@ -1,0 +1,1 @@
+ALTER TABLE ai_assets ADD COLUMN library_tags VARCHAR(512) NULL;

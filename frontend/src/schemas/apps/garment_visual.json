@@ -1,0 +1,148 @@
+{
+  "shotEditor": true,
+  "id": "garment_visual",
+  "group": "商品视觉",
+  "title": "服装视觉",
+  "styleReferences": true,
+  "assets": [
+    {
+      "zone": "primary",
+      "label": "服装图",
+      "max": 8,
+      "required": true
+    },
+    {
+      "zone": "model",
+      "max": 2,
+      "required": false
+    }
+  ],
+  "fields": [
+    {
+      "n": "mainTitle",
+      "t": "string",
+      "d": "",
+      "req": true,
+      "widget": "text"
+    },
+    {
+      "n": "modelSource",
+      "validateOption": true,
+      "t": "enum",
+      "d": "generate",
+      "o": [
+        "upload",
+        "generate"
+      ],
+      "widget": "select",
+      "label": "模特来源",
+      "labels": {
+        "upload": "指定模特（模特库或照片）",
+        "generate": "AI 生成人物"
+      }
+    },
+    {
+      "n": "modelAction",
+      "t": "string",
+      "d": "自然站立、行走抓拍",
+      "widget": "text"
+    },
+    {
+      "n": "scene",
+      "t": "string",
+      "d": "",
+      "widget": "text"
+    },
+    {
+      "n": "styleInput",
+      "t": "string",
+      "d": "",
+      "widget": "textarea"
+    },
+    {
+      "n": "outputLanguage",
+      "t": "enum",
+      "d": "",
+      "widget": "choice",
+      "o": [
+        "",
+        "中文",
+        "英文",
+        "中英"
+      ],
+      "label": "画面文案语言",
+      "labels": {
+        "": "自动",
+        "中文": "中文",
+        "英文": "英文",
+        "中英": "中英双语"
+      },
+      "columns": 2
+    }
+  ],
+  "counts": [
+    1,
+    3,
+    5,
+    9
+  ],
+  "ratios": [
+    "auto",
+    "3:4",
+    "1:1",
+    "4:5",
+    "16:9",
+    "9:16",
+    "4:3",
+    "5:4",
+    "2:3",
+    "3:2",
+    "2:1",
+    "1:2",
+    "21:9"
+  ],
+  "controls": [
+    {
+      "key": "aspectRatio",
+      "label": "画幅比例",
+      "type": "ratio",
+      "primary": [
+        "auto",
+        "1:1",
+        "3:4",
+        "4:3",
+        "16:9",
+        "9:16",
+        "4:5",
+        "5:4"
+      ],
+      "display": {
+        "widget": "ratio-grid",
+        "columns": 4,
+        "automatic": "auto",
+        "density": "compact"
+      },
+      "labels": {
+        "auto": "跟随原图"
+      }
+    },
+    {
+      "key": "resolution",
+      "label": "分辨率",
+      "type": "tiles",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    },
+    {
+      "key": "imageCount",
+      "label": "生成张数",
+      "type": "count",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    }
+  ]
+}

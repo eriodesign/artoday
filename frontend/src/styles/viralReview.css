@@ -1,0 +1,83 @@
+.viral-results:has(.viral-compare-source) {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container viral (min-width: 840px) {
+  .viral-results:has(.viral-compare-source) {
+    grid-template-columns: min(48%, 480px) minmax(0, 1fr);
+  }
+}
+.viral-result-player:has(.viral-compare-source) {
+  scroll-margin-top: 72px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+  aspect-ratio: auto;
+  background: var(--vv-sheet);
+}
+.viral-result-player:has(.viral-compare-source) > video {
+  grid-area: 1 / 2;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 9/16;
+  max-height: 57dvh;
+  object-fit: contain;
+  background: #111;
+}
+.viral-result-player > video.viral-compare-source { grid-column: 1 }
+.viral-compare-label {
+  grid-area: 1 / 1;
+  place-self: start;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 1;
+  margin: 8px;
+  padding: 4px 8px;
+  border-radius: 99px;
+  color: white;
+  background: rgb(0 0 0 / .64);
+  font-size: 11px;
+  pointer-events: none;
+}
+.viral-compare-label.is-output { grid-column: 2 }
+.viral-result-player:has(.viral-compare-product) {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, .8fr);
+}
+@container viral (min-width: 840px) {
+  .viral-results:has(.viral-compare-product) {
+    grid-template-columns: min(56%, 620px) minmax(0, 1fr);
+  }
+}
+.viral-compare-product {
+  grid-area: 1 / 3;
+  position: relative;
+  display: grid;
+  background: var(--vv-panel);
+}
+.viral-compare-product img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+@container viral (max-width: 520px) {
+  .viral-result-player:has(.viral-compare-product) .viral-compare-label {
+    margin: 4px;
+    padding: 2px 5px;
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+}
+.viral-compare-tools {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 9px;
+  padding: 10px;
+  color: var(--vv-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.viral-compare-tools [role=radiogroup] { flex-shrink: 1 }
+.viral-compare-tools [role=radio] { white-space: normal }
+.viral-compare-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.viral-compare-bar .num-scrub { flex: 1 0 56px }

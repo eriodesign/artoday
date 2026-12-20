@@ -1,0 +1,89 @@
+.cape .home-starters .tile { width: 100%; height: 100% }
+.cape .page .home-starters { align-items: stretch }
+.app-actions { display: flex; flex: none }
+.cape .app-actions > button[data-app-more] { min-width: 36px; min-height: 36px }
+.app-actions:not(.actions-inline) { position: absolute; top: 10px; right: 10px; gap: 6px }
+.cape .app-actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px; height: 32px; flex: none;
+  border-radius: 50%;
+  transition: background .15s, color .15s;
+}
+.cape :is(.actions-card,.actions-home,.actions-video) > button {
+  color: #282b1c; background: #ffffffed;
+  box-shadow: 0 2px 6px #161a1414;
+}
+.cape .app-actions:not(.actions-inline) > button:is([aria-pressed=true],:hover,:focus-visible,[data-state=open]) {
+  background: #d3f346; color: #22251a;
+}
+.cape .pin-item .actions-inline { color: var(--sub); margin-right: 5px }
+.cape .pin-item .actions-inline button:hover { color: var(--ink); background: var(--shade) }
+@media (hover: hover) {
+  [data-app-card]:not(:hover):not(:has(:focus-visible)) .app-actions {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .app-actions { transition: opacity .12s ease }
+}
+.cape .page .pinned-apps { display: grid; gap: 12px; margin-bottom: 28px }
+.cape .pinned-apps h2 { margin: 0 }
+.pin-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill,minmax(min(200px,100%),1fr)) }
+.pin-item { display: flex; align-items: center; min-width: 0 }
+.pin-grid .pin-item {
+  background: rgb(var(--c-editor-surface)); border: 1px solid rgb(var(--c-editor-border)); border-radius: 13px;
+}
+.pin-grid .pin-item:hover { border-color: rgb(var(--c-mark) / .45) }
+.pin-item .pin-open, .cape .pin-item .pin-open {
+  display: flex; flex: 1; align-items: center; justify-content: flex-start;
+  gap: 10px; padding: 8px; min-width: 0; font-size: 13px; font-weight: 500; border-radius: 10px;
+  text-align: left; color: inherit;
+}
+.pin-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pin-art {
+  flex: none; display: grid; place-items: center; overflow: hidden;
+  width: 36px; height: 36px; border-radius: 8px;
+  background: rgb(var(--c-editor-surface-2)); color: rgb(var(--c-mark));
+}
+.pin-art img { width: 100%; height: 100%; object-fit: cover }
+.cape .pin-arrow { margin-left: auto; opacity: .65 }
+.cape .menu button.pin-expand {
+  display: flex; gap: 9px; background: rgb(var(--c-editor-text) / .04); font-size: 13px;
+  padding: 0 13px; height: 42px; border-radius: 10px; align-items: center; flex: none;
+}
+.mobile-drawer .pin-expand svg:last-child { margin-left: auto }
+.pin-expand[aria-expanded=true] svg:last-child:not(:first-child) { transform: rotate(180deg) }
+.pin-list { display: grid; flex: none; gap: 2px; min-width: 0; overscroll-behavior: contain }
+.pin-list .pin-art { height: 31px; width: 31px }
+.mobile-drawer .pin-list { padding: 0 0 5px 12px }
+.pin-list .pin-open:is(:hover,:focus-visible) { background: rgb(var(--c-editor-text) / .06) }
+.app-pin-flyout[data-state] {
+  width: 252px; max-width: var(--radix-popover-content-available-width);
+  border-radius: 16px; padding: 7px; overflow: hidden;
+  box-shadow: 0 12px 42px #1417131c, 0 3px 8px #14171309;
+}
+.pin-heading {
+  display:flex; gap: 7px; align-items: center; padding: 8px 9px 10px; font-size: 13px; font-weight: 600;
+}
+.pin-heading span { color: rgb(var(--c-editor-muted)); font-size: 12px; font-weight: 400; margin-left:auto }
+.app-pin-flyout .pin-list { max-height: min(60dvh,calc(var(--radix-popover-content-available-height) - 56px)); overflow-y: auto }
+@keyframes pin-reveal { from { transform: translateX(-10px); opacity: 0 } to { transform: translateX(0); opacity: 1 } }
+@media (prefers-reduced-motion: no-preference) {
+  .app-pin-flyout[data-state=open] { animation: pin-reveal .17s ease-out }
+}
+@media (max-width: 1000px) {
+  .cape .menu .pin-arrow { display: none }
+  .workspace-root .menu button.pin-expand .navlabel { display:none }
+  .workspace-root .menu button.pin-expand { justify-content: center; padding: 0; width: 40px }
+}
+@media (max-width: 700px) {
+  .cape .page .pinned-apps { margin-bottom: 22px }
+  .pin-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+  .cape .pin-grid .pin-open { gap: 6px; padding: 8px 0 8px 7px; font-size: 12px }
+  .pin-grid .pin-art { width: 28px; height: 28px }
+  .cape .pin-grid .actions-inline { margin-right: 1px }
+  .cape .app-actions.actions-home { top: 7px; right: 7px }
+}

@@ -1,0 +1,35 @@
+.mi-body { display:grid; gap:22px; align-items:start }
+.mi-photo { position:relative; border-radius:18px; overflow:hidden; background:rgb(var(--c-editor-surface-2)); box-shadow:0 12px 36px -16px #1920143b }
+.mi-photo img,.mi-strip img { display:block; width:100%; aspect-ratio:1.5; object-fit:cover }
+.mi-photo img { max-height:52dvh; object-fit:contain; background:#161914 }
+.mi-photo button:first-child { width:100%; display:block; cursor:zoom-in }
+.mi-photo button:first-child svg,.mi-prev,.mi-next { position:absolute; display:grid; place-items:center; border-radius:50%; background:#16191399; color:white; backdrop-filter:blur(8px); width:34px; height:34px }
+.mi-photo button:first-child svg { right:14px; bottom:14px; padding:9px }
+.mi-prev,.mi-next { top:50%; transform:translateY(-50%) }
+.mi-prev { left:14px }
+.mi-next { right:14px }
+.mi-strip { display:flex; align-items:center; gap:10px; margin:14px 2px 3px }
+.mi-strip button { width:min(64px,20%); border-radius:8px; overflow:hidden }
+.mi-strip button[aria-pressed=true] { outline:2px solid rgb(var(--c-mark)); outline-offset:2px }
+.mi-strip span { margin-left:auto; color:var(--quiet); font-size:12px }
+.mi-info { padding:22px; background:var(--surface); border:1px solid var(--line); border-radius:16px }
+.mi-info h2 { font-size:16px; font-weight:650 }
+.mi-info ol { display:grid; gap:13px; counter-reset:step }
+.mi-info li { display:flex; gap:10px; line-height:1.75 }
+.mi-info li::before { counter-increment:step; content:counter(step); display:grid; place-items:center; font:600 11px var(--font-mono); border-radius:7px; background:rgb(var(--c-lime) / .42); width:23px; height:23px; flex-shrink:0 }
+.mi-info dl { padding:14px 0; margin:15px 0; display:grid; grid-template-columns:auto 1fr; gap:10px 14px; border-block:1px solid var(--line) }
+.mi-info dt { color:var(--quiet) }
+.mi-info dd { font-weight:550; text-align:right; font-variant-numeric:tabular-nums }
+.mi-info .mi-copy { display:flex; width:100%; margin-top:20px; border:1px solid var(--line) }
+.mi-info .mi-copy:hover { background:rgb(var(--c-editor-surface-2)) }
+.mi-api > button { width:100%; background:transparent; border-radius:10px }
+@container stage (min-width: 620px) {
+  .mi-body { grid-template-columns:minmax(0,1.65fr) minmax(276px,1fr) }
+}
+@container stage (620px <= width < 810px) {
+  .mi-body { gap:16px }
+  .mi-info { padding:17px }
+  .mi-info dl { gap:9px; margin:12px 0; padding:12px 0 }
+  .mi-info .mi-copy { margin-top:14px }
+  .mi-strip span { font-size:11px }
+}

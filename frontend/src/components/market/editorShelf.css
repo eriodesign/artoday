@@ -1,0 +1,70 @@
+.cape .edit-shelf {
+  container-type: inline-size;
+  display: grid;
+  gap: 15px;
+}
+.cape .edit-shelf .between > button {
+  color: var(--olive);
+  font-size: 13px;
+  border-radius: 6px;
+  padding: 5px;
+}
+.cape .edit-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.cape .edit-head {
+  display: block;
+  font-size: 15px;
+}
+.cape .edit-head .cover {
+  aspect-ratio: 3/2;
+  border-radius: 0;
+}
+.cape .edit-head .between { padding: 12px 14px 10px }
+.cape .edit-head svg { color: var(--sub) }
+.cape .edit-head:hover { background: none; color: var(--olive) }
+.cape .edit-options,
+.cape .edit-options > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cape .edit-options { padding: 0 12px 12px; flex-wrap: wrap }
+.cape .edit-options > div {
+  background: var(--bg);
+  border-radius: 8px;
+  flex: 1 1 110px;
+  min-width: 0;
+  gap: 0;
+}
+.cape .edit-options :is(button, a) {
+  border-radius: 8px;
+  height: 32px;
+  font-size: 12px;
+  gap: 5px;
+}
+.cape .edit-options a { flex: 1; min-width: 0; justify-content: center; white-space: normal }
+:root:not([lang^="zh"]) .cape .edit-options > div { flex-basis: 145px }
+.cape .edit-options .app-actions button { width: 30px; border-radius: 8px; color: var(--sub) }
+.cape .edit-options button[aria-pressed='true'] { color: var(--olive) }
+.cape .edit-options :is(a,button):hover { background: var(--pale); color: var(--olive) }
+@container (min-width: 1220px) {
+  .cape .edit-cards[data-featured=false] { grid-template-columns: repeat(5,minmax(0,1fr)) }
+}
+@container (max-width: 920px) {
+  .cape .edit-cards { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
+@container (max-width: 675px) {
+  .cape .edit-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+}
+@container (max-width: 440px) {
+  .cape .edit-options { gap: 4px; padding: 0 6px 7px }
+  .cape .edit-options a svg { display: none }
+  .cape .edit-options :is(button,a) { min-height: 36px }
+  .cape .edit-head .between { font-size: 13px; padding: 9px }
+}
+@container (max-width: 295px) {
+  .cape .edit-cards { grid-template-columns: minmax(0, 1fr) }
+}

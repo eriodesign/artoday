@@ -1,0 +1,89 @@
+.wave-preview-controls {
+  position: fixed;
+  z-index: 10000;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: max-content;
+  max-width: 96vw;
+  padding: 6px;
+  border: 1px solid #171a101a;
+  border-radius: 14px;
+  background: #fffffff5;
+  box-shadow: 0 6px 36px #171a1024;
+  color: #1d2019;
+  font-size: clamp(11px, 3.2vw, 13px);
+}
+.wave-preview-controls button {
+  padding: 9px clamp(5px, 2vw, 16px);
+  border-radius: 9px;
+  font-weight: 550;
+  background: #f4f5ef;
+}
+.wave-preview-controls button:is(:hover, :focus-visible) { background: #d3f346; }
+.wave-preview-controls label { display: flex; align-items: center; gap: 4px; margin-inline: 5px; }
+.wave-preview-controls input { accent-color: #425012; }
+body:has(.success-transition-layer) .wave-preview-controls { visibility: hidden; }
+.wave-preview-controls button[aria-pressed=true] { background: #d3f346 }
+@media (max-width: 560px) {
+  .wave-preview-controls { flex-wrap: wrap; width: calc(100vw - 24px) }
+}
+
+.wave-generation-preview {
+  min-height:100dvh; display:grid; align-content:center; justify-items:center; gap:22px;
+  padding:24px 0 100px; color:#1d2019;
+  background:radial-gradient(#d8dacd 0.8px, transparent 1px) center / 18px 18px #f7f7f3;
+}
+.wave-sample { position:relative; overflow:hidden; border-radius:20px; box-shadow:0 0 0 1px #181b1010,0 14px 52px -12px #171a101f }
+.wave-sample > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.wave-generation-options {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px;
+  padding:5px; border-radius:14px; background:#fff; border:1px solid #e5e6de; font-size:13px;
+}
+.wave-generation-options button { border-radius:10px; padding:7px 12px; font-weight:550 }
+.wave-generation-options button:hover { background:#f3f4ed }
+.wave-generation-options button[aria-pressed=true] { color:white; background:#20231c }
+.wave-generation-options .wave-generate { background:#d3f346 }
+.wave-generation-options .wave-generate:hover { background:#c3e338 }
+.wave-generation-options > .num-scrub { width:148px; margin-inline:4px }
+@media(max-width:540px) {
+  .wave-generation-options { width:min(88vw,340px); display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); row-gap:8px }
+  .wave-generation-options > .num-scrub { grid-column:span 3; margin:0; width:auto }
+  .wave-generation-options button { padding-inline:4px }
+}
+.wave-generation-preview {
+  height:100dvh; overflow:auto; align-content:safe center; align-items:center;
+  grid-template-columns:minmax(0, 900px) minmax(356px, 426px); justify-content:center;
+  padding-inline:clamp(16px,4vw,72px); gap:clamp(24px,4vw,64px);
+}
+.wave-stage { width:100%; display:grid; grid-template-columns:minmax(0,1fr); justify-items:center; gap:22px }
+.wave-tune {
+  width:100%; padding:22px; background:white; border:1px solid #dedfd6; border-radius:20px;
+  box-shadow:0 12px 38px #30311c0a; font-size:13px;
+}
+.wave-tune header { display:flex; justify-content:space-between; align-items:center }
+.wave-tune h2 { font-size:18px; font-weight:650 }
+.wave-tune header button { color:#707367; font-size:12px }
+.wave-tune header button:hover { color:black; text-decoration:underline }
+.wave-versions { display:flex; gap:4px; margin:18px 0 12px; padding:4px; background:#f2f3ee; border-radius:12px }
+.wave-versions button { flex:1; padding:9px 0; border-radius:9px; font-weight:550 }
+.wave-versions button[aria-pressed=true] { background:#21231c; color:white }
+.wave-fields { display:grid; gap:8px; grid-template-columns:repeat(2, minmax(0,1fr)) }
+.wave-tune p { font-size:12px; color:#707367; margin-top:14px }
+.wave-copy { width:100%; margin-top:18px; padding:10px; background:#d3f346; border-radius:10px; font-weight:600 }
+.wave-copy:hover { background:#c3e338 }
+@media(max-width:980px) {
+  .wave-generation-preview { grid-template-columns:minmax(0,1fr); align-content:start; gap:16px }
+  .wave-tune { max-width:540px; padding:14px }
+  .wave-stage { gap:12px }
+  .wave-generation-preview { --stage-height:clamp(180px, 100dvh - 510px, 380px); padding-block:16px 122px }
+  .wave-versions { margin:8px 0 }
+  .wave-copy { margin-top:10px }
+  #root:has(.wave-generation-preview) { overflow:auto; height:100dvh }
+  #root .wave-generation-preview { height:auto; min-height:0; padding-bottom:12px }
+  .wave-generation-preview + .wave-preview-controls { position:static; transform:none; margin:auto auto 12px }
+}

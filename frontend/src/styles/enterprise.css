@@ -1,0 +1,24 @@
+.cape .ent { min-width: 0 }
+.cape .ent .trail-title { flex-wrap: wrap; gap: 16px }
+.cape .ent .trail-title h1, .cape .ent .ent-grow { white-space: normal; overflow-wrap: anywhere }
+.cape .ent .ent-grow { flex: 1 1 180px; min-width: 0; text-align: left }
+.cape .ent .ent-grow small { display: block; margin-top: 4px; white-space: normal; overflow-wrap: anywhere }
+.cape .ent .ent-row { display: flex; width: 100%; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 0 }
+.cape .ent .ent-row:first-child { padding-top: 0 }
+.cape .ent .ent-row:last-child { padding-bottom: 0 }
+.cape .ent .ent-row + .ent-row { border-top: 1px solid var(--line) }
+.cape .ent .ent-row .action { padding: 0 12px; height: 34px }
+.cape .ent .ent-role { color: var(--sub); margin-left: 5px; font-size: 12px }
+.cape .ent .ent-credits { font-size: 13px; font-variant-numeric: tabular-nums }
+.cape .ent .ent-balance { background: var(--pale); border-radius: 14px; padding: 16px 20px; gap: 12px; font-size: 13px }
+.cape .ent .ent-balance b { font-size: 20px; font-variant-numeric: tabular-nums }
+.cape .ent-remove { color: #c74d41; font-size: 13px }
+.cape .ent-form { display: grid; gap: 16px; font-size: 14px }
+.cape .ent-form small { line-height: 1.65; white-space: normal; overflow-wrap: anywhere }
+.cape .ent .action:disabled, .cape .ent-form .action:disabled { opacity: .55; cursor: default }
+@media (max-width: 700px) {
+  .cape .ent .ent-row { gap: 10px }
+  .cape .ent .ent-row > .row { width: 100% }
+  .cape .ent .ent-row .action { padding-inline: 9px }
+  .cape .ent .ent-balance { padding: 14px }
+}

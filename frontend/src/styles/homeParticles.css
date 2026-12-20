@@ -1,0 +1,58 @@
+.page .four.home-starters {grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media(max-width:860px){
+  .page .four.home-starters {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}
+.page .start .particle-title {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  line-height:1.35;
+  height:1.35em;
+  overflow:clip;
+  overflow-clip-margin:24px;
+}
+.particle-title .particle-line { letter-spacing:-.043em }
+@media(max-width:480px){
+  .page .start .particle-title {font-size:min(26px,6.4vw);overflow-clip-margin:0}
+}
+.home-starters .info .between > b {flex:1;min-width:0}
+.home-starters .info .between > svg {flex-shrink:0}
+
+.cape .home-media { margin-top: 32px; container-type: inline-size }
+.cape .home-media > .between { margin-bottom: 17px }
+.home-media-grid { display: grid; grid-template-columns: repeat(8, minmax(0,1fr)); gap: 12px }
+.cape .home-media-grid a {
+  display: block; overflow: hidden; background: rgb(var(--c-editor-surface));
+  border: 1px solid var(--line); border-radius: 13px; font-size: 13px; font-weight: 600;
+  transition: border-color .18s, box-shadow .18s;
+}
+.home-media-grid .media-cover { position: relative; overflow: hidden; aspect-ratio: 3/2; background: white }
+.home-media-grid .media-cover[data-tool=cutout] {
+  background: repeating-conic-gradient(#ecece8 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+}
+.home-media-grid img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s }
+.media-cover > svg {
+  position: absolute; left: 8px; bottom: 8px; color: white; background: #14171088; padding: 6px; border-radius: 50%;
+}
+.home-media-grid a span {
+  display: flex; justify-content: center; align-items: center; gap: 5px;
+  min-height: 44px; padding: 5px 7px; white-space: normal; text-align: center; line-height: 1.25;
+}
+.home-media-grid a span > svg { height: 19px; width: 20px; flex-shrink: 0 }
+:root:not([lang^="zh"]) .cape .home-media-grid a { font-size: 11.5px; font-weight: 580 }
+:root:not([lang^="zh"]) .home-media-grid a span { gap: 4px; padding: 5px 6px; min-height: 42px }
+:root:not([lang^="zh"]) .home-media-grid a span > svg { height: 17px; width: 18px }
+.cape .home-media-grid a:is(:hover,:focus-visible) {
+  border-color: #a3b65a; box-shadow: 0 4px 14px #2830000d;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .home-media-grid a:is(:hover,:focus-visible) img { transform: scale(1.05) }
+}
+@container (max-width: 1000px) { .home-media-grid { grid-template-columns: repeat(4,minmax(0,1fr)) } }
+@container (max-width: 500px) {
+  .home-media-grid { gap: 8px }
+  .cape .home-media-grid a { font-size: 12px }
+  .home-media-grid a span { gap: 3px; min-height: 36px }
+  .home-media-grid a span > svg { width: 19px; height: 17px }
+}
+@container (max-width: 395px) { .home-media-grid { grid-template-columns: repeat(2,minmax(0,1fr)) } }

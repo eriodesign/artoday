@@ -1,0 +1,140 @@
+{
+  "id": "batch_cutout",
+  "title": "智能抠图",
+  "group": "基础创作",
+  "imageEdit": {
+    "mode": "remove_bg",
+    "resolution": "2K",
+    "instruction": "分离指定前景，保持主体位置、比例、颜色与内部图案不变。清除背景及其在主体空隙间的残留，避免白边、锯齿和色溢，不生成投影。",
+    "guide": [
+      "1–14 张原图",
+      "逐张输出透明 PNG",
+      "上传图片，选择要保留的主体及边缘处理方式。",
+      "多主体时写明保留对象，处理后检查发丝、孔隙和细小配件。"
+    ]
+  },
+  "fields": [
+    {
+      "n": "cutoutType",
+      "t": "enum",
+      "widget": "choice",
+      "label": "保留主体",
+      "d": "auto",
+      "o": [
+        "auto",
+        "person",
+        "product",
+        "group"
+      ],
+      "labels": {
+        "auto": "自动识别",
+        "person": "人物",
+        "product": "商品",
+        "group": "组合"
+      },
+      "guidance": {
+        "auto": "优先保留视觉主角及其附属部分。",
+        "person": "保留人物、发丝、衣物和佩戴物。",
+        "product": "完整保留商品及固定配件，去除无关布景道具。",
+        "group": "保留成组前景及相互位置，不遗漏小件。"
+      },
+      "columns": 2
+    },
+    {
+      "n": "edge",
+      "t": "enum",
+      "widget": "choice",
+      "label": "边缘处理",
+      "d": "natural",
+      "o": [
+        "natural",
+        "hair",
+        "hard"
+      ],
+      "labels": {
+        "natural": "自然",
+        "hair": "发丝绒毛",
+        "hard": "清晰硬边"
+      },
+      "guidance": {
+        "natural": "轮廓随原图自然过渡。",
+        "hair": "保留分散发丝和细绒毛，清除丝缕间的背景。",
+        "hard": "保持几何边线和开孔清晰，不羽化硬质轮廓。"
+      },
+      "columns": 3
+    },
+    {
+      "n": "subject",
+      "t": "string",
+      "widget": "textarea",
+      "label": "指定对象（选填）",
+      "d": "",
+      "rows": 2,
+      "placeholder": "例如，只保留左侧的蓝色手提包和肩带"
+    }
+  ],
+  "assets": [
+    {
+      "zone": "primary",
+      "max": 14,
+      "required": true
+    }
+  ],
+  "counts": "=原图数",
+  "ratios": [
+    "auto",
+    "3:4",
+    "1:1",
+    "4:5",
+    "16:9",
+    "9:16",
+    "4:3",
+    "5:4",
+    "2:3",
+    "3:2"
+  ],
+  "controls": [
+    {
+      "key": "aspectRatio",
+      "label": "画幅比例",
+      "type": "ratio",
+      "primary": [
+        "auto",
+        "1:1",
+        "3:4",
+        "4:3",
+        "16:9",
+        "9:16",
+        "4:5",
+        "5:4"
+      ],
+      "display": {
+        "widget": "ratio-grid",
+        "columns": 4,
+        "automatic": "auto",
+        "density": "compact"
+      },
+      "labels": {
+        "auto": "跟随原图"
+      }
+    },
+    {
+      "key": "resolution",
+      "label": "分辨率",
+      "type": "tiles",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    },
+    {
+      "key": "imageCount",
+      "label": "处理张数",
+      "type": "count",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    }
+  ]
+}

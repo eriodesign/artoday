@@ -1,0 +1,1 @@
+ALTER TABLE ai_teams ADD COLUMN description VARCHAR(300) NOT NULL DEFAULT '';

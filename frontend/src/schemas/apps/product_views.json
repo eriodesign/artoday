@@ -1,0 +1,138 @@
+{
+  "id": "product_views",
+  "title": "商品四视图",
+  "group": "商品视觉",
+  "imageEdit": {
+    "recompose": true,
+    "mode": "edit",
+    "resolution": "2K",
+    "instruction": "以原图主体为唯一商品参考，在一张画面内排出严格等宽等高的 2×2 四宫格，每格只放同一件商品的一个完整视角。四格各自居中，视觉尺度、色温、材质、颜色、数量、轮廓和部件连接一致，统一柔光和接触阴影。各格边缘留出等量空隙，商品不跨格。改变相机位置，禁止用镜像或重复原视角代替转动。不可见区域沿相邻材质做最简连续处理，不臆造标签、接口、功能、品牌、内部结构或参数。不加任何标题、说明、分隔线或角标。",
+    "guide": [
+      "1–14 张单品参考图",
+      "每件商品输出 1 张四格概念图",
+      "一张只放一件商品，建议使用结构清晰的斜前方照片。四格合在一张图里，建议使用方形或横向画幅。",
+      "按从左到右、从上到下的顺序查看四个视角。未拍到的部分由模型推测，上架前请对照实物核实。"
+    ]
+  },
+  "fields": [
+    {
+      "n": "angles",
+      "label": "视角组合",
+      "t": "enum",
+      "widget": "choice",
+      "d": "standard",
+      "o": [
+        "standard",
+        "front",
+        "overhead"
+      ],
+      "labels": {
+        "standard": "正侧背斜",
+        "front": "正面环绕",
+        "overhead": "结构观察"
+      },
+      "guidance": {
+        "standard": "左上为正面平视，右上为右侧面，左下为背面，右下为斜前方 45 度略俯拍。",
+        "front": "左上正面平视，右上左前方 45 度，左下右前方 45 度，右上与左下都保留正面细节，右下为正上方俯视。",
+        "overhead": "左上为正面，右上为左侧面，左下为右侧面，右下为正上方垂直俯视。"
+      },
+      "columns": 3
+    },
+    {
+      "n": "backdrop",
+      "label": "统一背景",
+      "t": "enum",
+      "widget": "choice",
+      "d": "gray",
+      "o": [
+        "gray",
+        "white",
+        "warm"
+      ],
+      "labels": {
+        "gray": "浅灰",
+        "white": "纯白",
+        "warm": "暖米色"
+      },
+      "guidance": {
+        "gray": "四格使用均匀的浅中性灰无缝背景，轮廓清楚。",
+        "white": "四格使用纯白背景，保留极轻的落地阴影。",
+        "warm": "四格使用温暖的奶油米色无缝背景。"
+      },
+      "columns": 3
+    },
+    {
+      "n": "notes",
+      "t": "string",
+      "widget": "textarea",
+      "label": "补充要求（选填）",
+      "placeholder": "例如，保持红色帆布的纹理和正面口袋的大小",
+      "rows": 2,
+      "d": ""
+    }
+  ],
+  "assets": [
+    {
+      "zone": "primary",
+      "max": 14,
+      "required": true
+    }
+  ],
+  "counts": "=原图数",
+  "ratios": [
+    "auto",
+    "3:4",
+    "1:1",
+    "4:5",
+    "16:9",
+    "9:16",
+    "4:3",
+    "5:4",
+    "2:3",
+    "3:2"
+  ],
+  "controls": [
+    {
+      "key": "aspectRatio",
+      "label": "画幅比例",
+      "type": "ratio",
+      "primary": [
+        "auto",
+        "1:1",
+        "3:4",
+        "4:3",
+        "16:9",
+        "9:16",
+        "4:5",
+        "5:4"
+      ],
+      "display": {
+        "widget": "ratio-grid",
+        "columns": 4,
+        "automatic": "auto",
+        "density": "compact"
+      },
+      "labels": {
+        "auto": "跟随原图"
+      }
+    },
+    {
+      "key": "resolution",
+      "label": "分辨率",
+      "type": "tiles",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    },
+    {
+      "key": "imageCount",
+      "label": "处理张数",
+      "type": "count",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "half"
+    }
+  ]
+}

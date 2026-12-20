@@ -1,0 +1,24 @@
+rea-video
+Copyright 2026 JuneYaooo
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    https://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+---
+
+Source repository: https://github.com/JuneYaooo/rea-video
+Pinned commit: db44e3a1490b46250e48dd54df1d7ddc0d386e8b
+
+Artoday adapts shot boundary detection (rea_video/shots.py), transition span
+and classification (rea_video/transitions.py), and intra-shot motion event and
+palette extraction (rea_video/motion.py) into pure Go with FFmpeg frame decoding
+under backend/internal/videoanalysis/.

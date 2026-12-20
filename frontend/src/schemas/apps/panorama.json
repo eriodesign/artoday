@@ -1,0 +1,104 @@
+{
+  "id": "panorama",
+  "renderer": "panorama",
+  "title": "全景取景",
+  "group": "基础创作",
+  "fields": [
+    {
+      "n": "views",
+      "label": "机位",
+      "t": "array",
+      "widget": "panorama",
+      "d": [
+        {
+          "yaw": 0,
+          "pitch": 0,
+          "fov": 85
+        },
+        {
+          "yaw": 90,
+          "pitch": 0,
+          "fov": 85
+        },
+        {
+          "yaw": -90,
+          "pitch": 0,
+          "fov": 85
+        },
+        {
+          "yaw": 180,
+          "pitch": 0,
+          "fov": 85
+        },
+        {
+          "yaw": 45,
+          "pitch": 0,
+          "fov": 85
+        },
+        {
+          "yaw": -45,
+          "pitch": 0,
+          "fov": 85
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "zone": "primary",
+      "max": 1,
+      "required": true
+    }
+  ],
+  "defaultCount": 3,
+  "counts": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "ratios": [
+    "16:9",
+    "9:16",
+    "3:4",
+    "4:3",
+    "1:1",
+    "4:5",
+    "3:2",
+    "2:3",
+    "5:4"
+  ],
+  "controls": [
+    {
+      "key": "aspectRatio",
+      "label": "画幅比例",
+      "type": "ratio",
+      "primary": [
+        "16:9",
+        "9:16",
+        "3:4",
+        "4:3",
+        "1:1",
+        "4:5",
+        "3:2",
+        "2:3"
+      ],
+      "display": {
+        "widget": "ratio-grid",
+        "columns": 4,
+        "density": "compact"
+      }
+    },
+    {
+      "key": "imageCount",
+      "label": "机位数",
+      "type": "count",
+      "display": {
+        "widget": "segmented"
+      },
+      "span": "full"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+.film-shot-controls {
+  container-type: inline-size;
+  margin-bottom: 10px;
+}
+.film-shot-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.film-shot-options[data-join=false] > button:last-of-type { grid-column: 1 / -1 }
+@container (min-width: 290px) {
+  .film-shot-options[data-join=false] { grid-template-columns: 1fr 1.2fr minmax(76px, .72fr) }
+  .film-shot-options[data-join=false] > button:last-of-type { grid-column: auto }
+}
+@container (min-width: 466px) {
+  .film-shot-options[data-join=true] { grid-template-columns: 1fr 1.25fr .72fr 1.15fr }
+}

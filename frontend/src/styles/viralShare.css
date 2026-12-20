@@ -1,0 +1,154 @@
+/* Cape · 放映室 */
+.vs-page {
+  --phosphor: #d0fa49;
+  --muted: #999e9d;
+  --grid: #ffffff14;
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  background: #101214;
+  color: #f3f4ee;
+  min-height: 100dvh;
+  color-scheme: dark;
+  overflow: auto;
+  height: 100dvh;
+}
+.vs-room {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse at 50% 44%, #28332c66, transparent 70%),
+    radial-gradient(#ffffff10 .8px, transparent 1px) center / 19px 19px, #0e1012;
+}
+.vs-room:fullscreen { overflow: auto }
+.vs-page button, .vs-speed { display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: color .15s, background-color .15s }
+.vs-page button:disabled { opacity: .55; cursor: wait }
+.vs-page :is(button, select, input):focus-visible { outline: 2px solid var(--phosphor); outline-offset: 3px }
+.vs-page button:not(.vs-frame) svg, .vs-speed svg, .vs-sync svg { width: 16px; height: 16px; flex: none }
+.vs-page :is(button, select) { cursor: pointer }
+.vs-page .text-editor-text { color: #fafaf7 }
+.vs-header { display: flex; align-items: center; padding: 0 clamp(18px, 4vw, 72px); height: 68px; gap: 20px; border-bottom: 1px solid var(--grid); background: #101214ee }
+.vs-eyebrow { font: 11px/1.6 var(--mono); letter-spacing: .15em; text-transform: uppercase; border-left: 1px solid #ffffff30; padding-left: 20px; color: var(--muted) }
+.vs-eyebrow:is(:lang(zh), :lang(ja), :lang(ko)) { font-family: inherit; font-size: 13px; font-weight: 560; letter-spacing: .1em }
+.vs-header .vs-language { margin-left: auto; flex: none; height: 36px; gap: 6px; padding: 0 9px; color: #c3c8c6; font-size: 12px; border-radius: 8px }
+.vs-language > svg:first-child { width: 15px; height: 15px }
+.vs-header .vs-language:is(:hover, :focus-within) { color: var(--phosphor); background: #ffffff13 }
+.vs-header .vs-language:focus-within { outline: 2px solid var(--phosphor); outline-offset: 2px }
+.vs-language option { background: #191d20; color: #f3f4ee }
+.vs-copy, .vs-message button, .vs-error button { font-size: 13px; font-weight: 560; padding: 9px 15px; border: 1px solid #ffffff26; border-radius: 9px; background: #202326 }
+.vs-copy { flex: none }
+.vs-page :is(.vs-copy, .vs-full, .vs-label button):hover { color: var(--phosphor); background-color: #ffffff13 }
+.vs-message, .vs-error { align-items: center; justify-content: center; gap: 20px }
+.vs-message { flex: 1; display: flex; flex-direction: column; padding: 24px 8px; text-align: center; text-wrap: balance }
+.vs-message h1 { font-size: 18px; margin: 10px 15px; text-align: center }
+.vs-deck {
+  width: min(1020px, calc(100% - 64px));
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: clamp(16px, 2.4vh, 36px);
+  gap: 14px;
+  --stage: clamp(324px, calc(100dvh - 294px), 920px);
+}
+.vs-deck[data-portrait=true] { max-width: clamp(700px, calc(112.5dvh - 244px), 1020px) }
+.vs-title, .vs-label, .vs-views, .vs-transport, .vs-sync, .vs-clock { display: flex; align-items: center }
+.vs-title { justify-content: space-between; gap: 10px }
+.vs-title h1 { font-size: clamp(18px, 2vw, 26px); font-weight: 670; letter-spacing: -.035em; line-height: 1.25; margin: 0 }
+.vs-views { max-width: 100%; padding: 3px; border: 1px solid var(--grid); background: #181a1d; border-radius: 10px }
+.vs-views button { padding: 7px 14px; font-size: 13px; font-weight: 550; line-height: 1.25; color: #b1b4b6; border-radius: 7px }
+.vs-views button:hover { color: white }
+.vs-views button[aria-pressed=true] { background: #34383a; color: #f4f6f5; box-shadow: 0 2px 6px #0002 }
+.vs-views button[aria-pressed=true] svg { color: var(--phosphor) }
+.vs-stage {
+  position: relative; display: flex; align-items: center; justify-content: center;
+  gap: 14px; min-width: 0;
+  height: min(var(--stage), calc(min(100vw - 78px, 1006px) / 2 / var(--vs-ratio) + 44px));
+}
+.vs-room:not([data-view=both]) .vs-stage { height: min(var(--stage), calc(min(100vw - 64px, 1020px) / var(--vs-ratio) + 44px)) }
+.vs-track {
+  display: flex; flex-direction: column; height: 100%;
+  width: clamp(min(100%, 232px), calc((var(--stage) - 45px) * var(--vs-ratio) + 2px), 100%);
+  container-type: inline-size;
+  min-width: 0; background: #181b1e; border: 1px solid #ffffff1d; border-radius: 14px;
+  overflow: hidden; box-shadow: 0 12px 36px #0003
+}
+.vs-track[data-hidden=true] { display: none }
+.vs-label { height: 43px; flex: none; gap: 10px; padding: 0 8px 0 13px }
+.vs-label b {
+  color: #dadee2; background: #373b40; border-radius: 5px; font: 600 12px/21px var(--mono);
+  min-width: 21px; text-align: center
+}
+.vs-track:nth-child(2) .vs-label b { color: #162000; background: var(--phosphor) }
+.vs-label strong { font-size: 13px; font-weight: 590 }
+.vs-label span { font: 11px var(--mono); color: var(--muted); margin-left: auto }
+.vs-label button { color: #a3a8ad; border-radius: 7px; width: 32px; height: 32px }
+.vs-label button[aria-pressed=true] { color: var(--phosphor); background: #c4ed4e13 }
+@container (max-width: 264px) {
+  .vs-label span { display: none }
+  .vs-label button { margin-left: auto; flex: none }
+}
+.vs-frame { position: relative; flex: 1; width: 100%; min-height: 0; background: #07090a }
+.vs-frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none }
+.vs-frame svg { position: absolute; color: var(--phosphor) }
+.vs-error { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 16px; background: #14161af5; border-radius: 12px; text-align: center }
+.vs-console { background: #181b1dfc; border: 1px solid #ffffff1c; border-radius: 15px; padding: 14px 20px 12px; box-shadow: 0 12px 60px #0004 }
+.vs-transport { gap: 16px }
+.vs-play { width: 40px; height: 40px; background: var(--phosphor); color: #13180d; border-radius: 50%; flex: none }
+.vs-play:hover { filter: brightness(1.08) }
+.vs-clock { font: 13px var(--mono); color: #929a9e; gap: 10px }
+.vs-clock b { color: #f5f9f9; font-weight: 600 }
+.vs-clock span { opacity: .5 }
+.vs-sync { margin-left: auto; color: #c7ceca; font-size: 12px; gap: 6px }
+.vs-sync svg { color: var(--phosphor) }
+.vs-speed { position: relative; height: 32px; background: #272b2f; border-radius: 7px }
+.vs-speed select { appearance: none; background: transparent; color: #e5e7e8; font: 13px var(--mono); padding: 7px 26px 7px 10px; min-width: 64px }
+.vs-speed option { background: #191d20 }
+.vs-speed svg { position: absolute; right: 6px; pointer-events: none; color: var(--muted) }
+.vs-full { width: 32px; height: 32px; border-radius: 7px }
+.vs-scrub { position: relative; width: 100%; height: 28px; margin-top: 8px }
+.vs-scrub::before, .vs-scrub::after { content: ''; position: absolute; left: 0; width: 100%; pointer-events: none }
+.vs-scrub::before {
+  height: 9px; bottom: 1px;
+  background: repeating-linear-gradient(90deg, #ffffff40 0 1px, transparent 1px 5%) 0 0 / 100% 100%,
+    repeating-linear-gradient(90deg, #ffffff28 0 1px, transparent 1px 1%) 0 0 / 100% 45% no-repeat;
+}
+.vs-scrub::after { height: 4px; top: 9px; border-radius: 3px; background: linear-gradient(90deg, var(--phosphor) var(--vs-progress), #3d4244 var(--vs-progress)) }
+.vs-scrub input { position: relative; z-index: 1; display: block; appearance: none; height: 24px; width: 100%; background: transparent; cursor: pointer }
+.vs-scrub input::-webkit-slider-thumb { appearance: none; width: 7px; height: 18px; background: var(--phosphor); border-radius: 2px; box-shadow: 0 0 12px #d0fa4955 }
+.vs-scrub input::-moz-range-thumb { width: 7px; height: 18px; border: none; background: var(--phosphor); border-radius: 2px }
+@media (max-width: 700px) {
+  .vs-eyebrow, .vs-sync, .vs-label span { display: none }
+  .vs-label button, .vs-speed { margin-left: auto }
+  .vs-header { height: 58px; gap: 8px; padding-inline: 14px }
+  .vs-copy { padding: 7px 11px }
+  .vs-deck { width: calc(100% - 28px); --stage: clamp(300px, calc(100dvh - 252px), 720px); gap: 12px }
+  .vs-title h1 { font-size: 17px }
+  .vs-views button { font-size: 12px; padding: 8px 10px; gap: 5px }
+  .vs-stage { height: min(var(--stage), calc((100vw - 36px) / 2 / var(--vs-ratio) + 42px)); gap: 8px }
+  .vs-room:not([data-view=both]) .vs-stage { height: min(var(--stage), calc((100vw - 28px) / var(--vs-ratio) + 42px)) }
+  .vs-label { height: 40px; padding: 0 4px 0 9px; gap: 6px }
+  .vs-track, .vs-console { border-radius: 11px }
+  .vs-console { padding: 12px 13px 8px }
+  .vs-transport { gap: 8px }
+  .vs-play { width: 36px; height: 36px }
+  .vs-clock { font-size: 11px; gap: 4px }
+  .vs-title { flex-wrap: wrap }
+  .vs-views { margin-left: auto }
+  .vs-speed select { padding-inline: 6px 20px; min-width: 48px; font-size: 12px }
+  .vs-speed svg { right: 4px; width: 13px }
+}
+@media (max-width: 540px) {
+  .vs-views:not(:lang(zh)) { width: 100% }
+  .vs-views:not(:lang(zh)) button { flex: 1 0 auto; padding-inline: 5px }
+  .vs-label strong { font-size: 12px; line-height: 1.15 }
+}
+@media (max-width: 414px) {
+  .vs-copy:not(:lang(zh)) { width: 36px; height: 36px; padding: 0 }
+  .vs-copy:not(:lang(zh)) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+}
+@media (max-width: 359px) {
+  .vs-header { padding-inline: 10px; gap: 4px }
+  .vs-clock { font-size: 10px }
+  .vs-transport { gap: 4px }
+  .vs-label strong, .vs-views button { font-size: 11px }
+  .vs-views button { padding-inline: 7px }
+}

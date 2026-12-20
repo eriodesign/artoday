@@ -1,0 +1,288 @@
+.talent-create {
+  container: talent / inline-size;
+  margin-inline: auto;
+  max-width: 1160px;
+  padding: clamp(16px, 2.5vw, 36px) clamp(16px, 3vw, 44px) 42px;
+  color: rgb(var(--c-editor-text));
+  font-size: 14px;
+  line-height: 1.5;
+}
+.talent-create, .talent-edit {
+  --tc-line: rgb(var(--c-editor-border));
+  --tc-muted: rgb(var(--c-editor-muted));
+  --tc-field: rgb(var(--c-field));
+  --tc-focus: rgb(var(--c-mark));
+}
+:is(.talent-create, .talent-edit) button:not(:disabled) { cursor: pointer }
+.talent-back, .talent-header, .talent-submit, .talent-cost span, .talent-caption, .talent-badges {
+  display: flex;
+  align-items: center;
+}
+.talent-back { gap: 7px; font-size: 13px; color: var(--tc-muted); min-height: 26px }
+.talent-back:hover { color: inherit }
+.talent-header { justify-content: space-between; gap: 16px; margin: 8px 0 20px }
+.talent-header h1 { font-size: 28px; font-weight: 650; line-height: 1.35; letter-spacing: -.5px; margin-bottom: 6px }
+.talent-create p { font-size: 13px; color: var(--tc-muted); line-height: 1.6 }
+.talent-tabs { background: rgb(var(--c-editor-text) / .055); border: 0; padding: 4px }
+.talent-tabs button { flex: auto; min-height: 36px; padding-inline: 18px; justify-content: center; font-size: 14px }
+[data-theme=dark] .talent-tabs button[aria-checked=true] { background: rgb(var(--c-editor-text) / .13) }
+.talent-tabs button[aria-checked=true] svg { color: var(--tc-focus) }
+.talent-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  gap: 18px 14px;
+  padding: 14px;
+  min-inline-size: 0;
+  border: 1px solid var(--tc-line);
+  border-radius: 20px;
+  background: rgb(var(--c-editor-surface));
+  box-shadow: 0 5px 20px rgb(30 36 20 / .025);
+}
+.talent-fields { display: grid; align-content: start; gap: 18px; padding: 12px 18px 0; min-width: 0 }
+.talent-pair { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; align-items: end }
+.talent-label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 7px }
+.talent-fields, .td-profile { --talent-value-size: 14px }
+@media (max-width: 600px) {
+  .talent-fields, .td-profile { --talent-value-size: 16px }
+}
+.talent-fields :is(input:not([type=checkbox]), button[role=combobox], textarea, .talent-options button),
+.td-profile :is(input:not([type=checkbox]), textarea, button[aria-haspopup], [role=radiogroup]),
+.talent-submit button[aria-haspopup], .talent-drop button {
+  border-radius: 9px;
+  font-size: var(--talent-value-size, 14px);
+  line-height: 1.5;
+  min-height: var(--talent-field-height, 40px);
+}
+:is(.talent-fields, .td-profile) :is(input, textarea)::placeholder { font-size: inherit; font-weight: 400 }
+.talent-age[data-custom=true] {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-inline-start: 10px;
+  border: 1px solid rgb(var(--c-field-line));
+  border-radius: 9px;
+  background: var(--tc-field);
+  font-size: var(--talent-value-size);
+}
+.talent-age[data-custom=true]:focus-within { border-color: var(--tc-focus) }
+.talent-age[data-custom=true] :is(input, button[role=combobox]) {
+  min-width: 0;
+  min-height: 38px;
+  height: 38px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.talent-age > span { color: var(--tc-muted); white-space: nowrap; font-size: 13px }
+.talent-age[data-custom=true] button[role=combobox] { flex: none; width: 34px; justify-content: center }
+.talent-age[data-custom=true] button[role=combobox]:hover { background: rgb(var(--c-editor-text) / .04) }
+.talent-extra summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--tc-muted);
+}
+.talent-extra summary::-webkit-details-marker { display: none }
+.talent-extra[open] summary svg { transform: rotate(180deg) }
+.talent-extra > div { display: grid; gap: 14px; margin-top: 12px }
+.talent-fields textarea { resize: vertical; min-height: 86px }
+.talent-options { display: flex; flex-wrap: wrap; gap: 7px }
+.talent-options button {
+  flex: 1 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 7px;
+  font-weight: 500;
+  border: 1px solid rgb(var(--c-field-line));
+  background: var(--tc-field);
+  transition: background-color .15s, border-color .15s;
+}
+.talent-options i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px #0000000b }
+.talent-options button:is(:hover,:focus-visible), .talent-options button[aria-pressed=true] {
+  border-color: rgb(var(--c-mark) / .5);
+}
+.talent-options button[aria-pressed=true], .talent-drop[data-dragging=true] {
+  color: var(--tc-focus);
+  background: rgb(var(--c-lime) / .17);
+  font-weight: 600;
+}
+.talent-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 12px;
+  border: 1px dashed rgb(var(--c-editor-muted) / .5);
+  border-radius: 12px;
+  background: var(--tc-field);
+  text-align: center;
+}
+.talent-drop > label { display: grid; justify-items: center; cursor: pointer }
+.talent-drop svg { color: var(--tc-focus) }
+.talent-drop strong { margin: 10px 0 4px; font-weight: 600 }
+.talent-submit {
+  grid-column: 1;
+  margin: 0 18px 12px;
+  padding-top: 18px;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--tc-line);
+}
+.talent-submit button[aria-haspopup] { flex: 1 1 124px; max-width: 42% }
+.talent-submit button[type=submit] { border-radius: 10px; padding-inline: 20px }
+.talent-cost { font-size: 12px; color: var(--tc-muted) }
+.talent-cost span { gap: 4px }
+.talent-cost span:first-child { color: var(--tc-focus); font-weight: 550; font-size: 13px }
+.talent-error { flex-basis: 100%; font-size: 13px; color: rgb(var(--c-hot)); overflow-wrap: anywhere }
+.talent-error a { margin-inline-start: 8px; color: var(--tc-focus); text-decoration: underline }
+
+.talent-preview {
+  grid-area: 1 / 2 / 3;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  min-height: 488px;
+  min-width: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #262824;
+  color: #fff;
+  padding: 18px 20px;
+}
+.talent-portrait, .talent-portrait::after { position: absolute; inset: 0 }
+.talent-portrait { z-index: -1 }
+.talent-portrait::after { content: ''; background: linear-gradient(transparent 54%, rgb(9 11 12 / .86)) }
+.talent-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 26% }
+.talent-preview[data-original=true] .talent-portrait img { object-fit: contain; object-position: center }
+.talent-badges { justify-content: space-between; align-self: start; font-variant-numeric: tabular-nums }
+.talent-badges span { border-radius: 99px; padding: 4px 10px; background: rgb(22 25 24 / .62); font-size: 12px }
+.talent-caption { justify-content: space-between; gap: 10px; font-size: 14px; min-width: 0 }
+.talent-caption strong { font-size: 22px; font-weight: 600 }
+.talent-caption > :last-child { flex-shrink: 0 }
+.talent-caption button { display: grid; place-items: center; width: 36px; height: 36px; background: #ffffff26; border-radius: 50% }
+.talent-caption button:hover { background: #ffffff45 }
+.talent-filmstrip {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+  overflow-x: auto;
+  margin: 9px -4px -4px;
+  padding: 5px;
+  scrollbar-width: thin;
+}
+.talent-filmstrip button {
+  position: relative;
+  flex: 0 0 clamp(38px, 4.5cqi, 52px);
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  opacity: .78;
+  border-radius: 6px;
+}
+.talent-filmstrip button:is(:hover, :focus-visible, [aria-pressed=true]) { opacity: 1 }
+.talent-filmstrip button[aria-pressed=true] { outline: 2px solid rgb(var(--c-lime)); outline-offset: 2px }
+.talent-filmstrip img { width: 100%; height: 100%; object-fit: cover }
+.talent-filmstrip svg { position: absolute; right: 2px; bottom: 2px; background: #21251e; color: rgb(var(--c-lime)); border-radius: 50% }
+
+@container talent (max-width: 935px) {
+  .talent-grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px 10px }
+  .talent-fields { padding: 6px 8px 0; gap: 15px }
+  .talent-submit { margin: 0 8px 6px }
+  .talent-preview { padding: 14px }
+  .talent-filmstrip { gap: 9px }
+  .talent-create .talent-options[data-colors=true] button { flex-basis: 30% }
+}
+@container talent (max-width: 520px) {
+  .talent-edit .talent-options[data-colors=true] button { flex-basis: 30% }
+}
+@container talent (max-width: 785px) {
+  .talent-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto }
+  .talent-submit { grid-row: 3 }
+  .talent-preview {
+    grid-area: 2 / 1;
+    grid-template-columns: 100px minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    column-gap: 14px;
+    background: rgb(var(--c-editor-surface-2));
+    color: inherit;
+    min-height: 130px;
+    padding: 0 12px 0 0;
+  }
+  .talent-portrait { position: relative; grid-area: 1 / 1 / 4; min-height: 130px }
+  .talent-portrait img { position: absolute; inset: 0 }
+  .talent-portrait::after, .talent-caption strong { display: none }
+  .talent-badges { padding-top: 10px; color: var(--tc-muted) }
+  .talent-badges span { padding: 0; background: none }
+  .talent-caption { font-size: 13px; padding-top: 4px }
+  .talent-caption button { background: rgb(var(--c-editor-text) / .09) }
+  .talent-filmstrip { margin: 3px -4px 7px; gap: 10px }
+  .talent-filmstrip button { flex-basis: 36px }
+  .talent-filmstrip button[aria-pressed=true] { outline-color: var(--tc-focus) }
+  .talent-preview[data-original=true] { grid-template-columns: minmax(0, 1fr); padding: 12px; gap: 6px }
+  .talent-preview[data-original=true] .talent-portrait { grid-area: 2 / 1; height: 230px; border-radius: 8px; overflow: hidden }
+  .talent-preview[data-original=true] .talent-badges { padding: 0 }
+  .talent-preview[data-original=true] .talent-filmstrip { margin-bottom: 0 }
+}
+@container talent (max-width: 620px) {
+  .talent-header { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 14px }
+  .talent-header h1 { font-size: 24px }
+  .talent-tabs button { font-size: 13px; padding-inline: 8px; white-space: normal }
+  .talent-grid { border-radius: 16px; gap: 14px }
+  .talent-fields { padding: 0; gap: 14px }
+  .talent-pair { grid-template-columns: minmax(0, 1.4fr) minmax(122px, 1fr); gap: 9px }
+  .talent-options { gap: 5px }
+  .talent-options button { padding-inline: 5px }
+  .talent-submit { margin: 0; padding-top: 14px }
+  .talent-submit button[type=submit] { width: 100% }
+  .talent-submit button[aria-haspopup] { max-width: 60% }
+  .talent-cost { display: grid; justify-items: end }
+  .talent-preview { grid-template-columns: 29% minmax(0, 1fr); column-gap: 12px }
+  .talent-filmstrip button { flex-basis: clamp(30px, 8.7cqi, 40px) }
+  :root:not(:lang(zh), :lang(ja), :lang(ko)) .talent-pair + .talent-pair { grid-template-columns: minmax(0, 1fr) }
+  :root:not(:lang(zh), :lang(ja), :lang(ko)) .talent-options[data-colors=true] button { flex-basis: 45% }
+}
+@container talent (max-width: 315px) {
+  .talent-pair { grid-template-columns: minmax(0, 1fr) }
+  .talent-badges span:last-child { display: none }
+}
+
+/* Keep the title and save action visible on short screens. */
+.talent-edit {
+  container: talent / inline-size;
+  max-height: calc(100dvh - 32px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.talent-edit .talent-fields {
+  min-block-size: 0;
+  padding: 2px;
+  gap: 15px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.talent-edit .talent-fields > * { min-width: 0 }
+.talent-edit .talent-fields textarea { min-height: 74px }
+@media (max-width: 600px) {
+  .talent-edit { padding: 16px; gap: 12px; width: calc(100% - 24px) }
+}
+
+.talent-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 22px 10px 0;
+  background: rgb(var(--c-editor-surface));
+  background-image: radial-gradient(ellipse at center, rgb(var(--c-editor-text) / .025), rgb(var(--c-editor-text) / .05));
+  color: rgb(var(--c-editor-muted));
+  font-size: 13px;
+  text-align: center;
+}
+.talent-placeholder .td-guide { width: clamp(48px, 35%, 80px); color: inherit; opacity: .65 }
