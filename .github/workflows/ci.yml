@@ -88,6 +88,6 @@ jobs:
         with:
           fetch-depth: 0
       - name: Scan for verified secrets
-        uses: trufflesecurity/trufflehog@v3.88.0
+        uses: trufflesecurity/trufflehog@v3.100.2
         with:
           extra_args: --only-verified
