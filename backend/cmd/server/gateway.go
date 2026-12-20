@@ -134,3 +134,54 @@ func (f storageFiles) Save(_ context.Context, data []byte, mimeType string) (str
 	}
 	return file.URL, nil
 }
+
+// setupSummaryLines describes active AI capabilities and unconfigured optional features
+// for self-hosted startup logs without printing any credentials.
+func setupSummaryLines(cfg *config.Config, gw *gateway.Gateway, r2Enabled, minimaxVoices, localVoices bool) []string {
+	var lines []string
+	switch {
+	case cfg.DemoOnly:
+		lines = append(lines,
+			"setup: running in DEMO MODE (no AI provider key configured; outputs are placeholders)",
+			"setup: missing for real generation -> set SUANXI_API_KEY (all-in-one, https://suanxi.app) or own keys (GEMINI_API_KEY, OPENAI_API_KEY, FAL_KEY, REPLICATE_API_TOKEN) in .env / .artoday/.env (see docs/providers.md)",
+		)
+	case gw != nil:
+		reg := gw.Registry()
+		_, hasAgent := reg.ByRole("agent")
+		_, hasText := reg.ByRole("text_default")
+		_, hasImg := reg.ByRole("image_default")
+		_, hasEdit := reg.ByRole("edit")
+		_, hasVid := reg.ByRole("video_default")
+		var missing []string
+		if !hasAgent && !hasText {
+			missing = append(missing, "agent/text (set GEMINI_API_KEY, OPENAI_API_KEY or SUANXI_API_KEY)")
+		}
+		if !hasImg && !hasEdit {
+			missing = append(missing, "image/edit (set GEMINI_API_KEY, FAL_KEY, REPLICATE_API_TOKEN or SUANXI_API_KEY)")
+		}
+		if !hasVid {
+			missing = append(missing, "video (set GEMINI_API_KEY, FAL_KEY, REPLICATE_API_TOKEN or SUANXI_API_KEY)")
+		}
+		if minimaxVoices || localVoices {
+			missing = append(missing, "dedicated media tools & video audio understanding (require SUANXI_API_KEY or a remote gateway)")
+		} else {
+			missing = append(missing, "speech/dubbing, video audio understanding & media tools (require SUANXI_API_KEY or a remote gateway)")
+		}
+		lines = append(lines, "setup: built-in gateway active; missing capabilities -> "+strings.Join(missing, "; "))
+	default:
+		lines = append(lines, "setup: remote AI gateway active (text/agent, vision, image, video, audio & media tools)")
+	}
+
+	var optional []string
+	mailReady := cfg.AuthMode == "jwt" && strings.HasPrefix(cfg.AccountMailURL, "https://") && len(cfg.AccountMailKey) >= 32
+	if !mailReady {
+		optional = append(optional, "public email signup (single-user admin login works; set ACCOUNT_MAIL_URL + ACCOUNT_MAIL_KEY for registration)")
+	}
+	if !r2Enabled {
+		optional = append(optional, "cloud R2 storage (using local disk)")
+	}
+	if len(optional) > 0 {
+		lines = append(lines, "setup: optional features not configured -> "+strings.Join(optional, "; "))
+	}
+	return lines
+}
