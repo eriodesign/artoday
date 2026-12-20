@@ -420,7 +420,7 @@ func (a *App) PlatformEngineKey(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodDelete {
 			action = "移除平台密钥"
 		}
-		if _, err := tx.ExecContext(ctx, "INSERT INTO ai_bm_operations(actor_id,action,target,detail) VALUES(?,?,'Suanxi','平台引擎')", uid, action); err != nil {
+		if _, err := tx.ExecContext(ctx, "INSERT INTO ai_bm_operations(actor_id,action,target,detail) VALUES(?,?,'SuanXi','平台引擎')", uid, action); err != nil {
 			bmFail(w)
 			return
 		}

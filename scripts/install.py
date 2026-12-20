@@ -1,6 +1,7 @@
 """Start a private, loopback-only Artoday stack. Requires Python 3.9+ on POSIX."""
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / ".artoday"
 CONFIG = STATE / ".env"
 READY = STATE / "ready"
+DEV = STATE / "dev"
 STOP = STATE / "stop"
 LOG = STATE / "install.log"
 LOCAL = "127.0.0.1"
@@ -31,7 +33,7 @@ def native_tools():
     bins = [Path(prefix) / "opt" / pkg / "bin" for prefix in ("/opt/homebrew", "/usr/local")
             for pkg in ("mysql@8.4", "mysql@8.0")]
     mysqld = next((str(d / "mysqld") for d in bins if (d / "mysqld").is_file()), shutil.which("mysqld"))
-    tools = {key: shutil.which(key) for key in ("mysql", "redis-server", "node", "npm", "go", "ffmpeg")}
+    tools = {key: shutil.which(key) for key in ("mysql", "redis-server", "node", "npm", "go", "ffmpeg", "ffprobe")}
     if not mysqld and Path("/usr/sbin/mysqld").is_file():
         mysqld = "/usr/sbin/mysqld"
     tools["mysqld"] = mysqld
@@ -97,12 +99,24 @@ def prepare():
     return cfg
 
 
-def build():
-    print("Building the API and web app. First installation downloads dependencies.", flush=True)
-    sp.run(["go", "build", "-o", STATE / "server", "./cmd/server"], cwd=ROOT / "backend", check=True)
+def server_path(dev):
+    return STATE / ("server-dev" if dev else "server")
+
+
+def build(dev):
+    print("Building Artoday. First installation downloads dependencies.", flush=True)
+    sp.run(["go", "build", "-o", server_path(dev), "./cmd/server"], cwd=ROOT / "backend", check=True)
+    env = dict(os.environ, ARTODAY_LOCAL_API=f"http://{LOCAL}:8788")
     for folder in (ROOT / "mcp", WEB):
-        sp.run(["npm", "ci", "--no-audit", "--no-fund"], cwd=folder, check=True)
-    sp.run(["npm", "run", "build"], cwd=WEB, check=True)
+        # Keep repeat development starts fast. npm ci removes this marker on a fresh install.
+        stamp = folder / "node_modules" / ".artoday-lock"
+        digest = hashlib.sha256((folder / "package-lock.json").read_bytes() +
+                                (folder / "package.json").read_bytes()).hexdigest()
+        if dev and stamp.is_file() and stamp.read_text() == digest:
+            continue
+        sp.run(["npm", "ci", "--no-audit", "--no-fund"], cwd=folder, env=env, check=True)
+        stamp.write_text(digest)
+    sp.run(["npm", "run", "predev" if dev else "build"], cwd=WEB, env=env, check=True)
 
 
 def wait_for(procs, check, label, timeout=90):
@@ -156,7 +170,7 @@ def initialize_mysql(tools, args, cfg, sock):
         Path(tmp).rename(STATE / "mysql")
 
 
-def serve(tools):
+def serve(tools, dev):
     cfg = prepare()
     ports = set()
     web = web_port()
@@ -188,22 +202,29 @@ def serve(tools):
             conf.write_text(f"bind {LOCAL}\nport {redis}\nrequirepass {cfg['REDIS_PASSWORD']}\n")
             spawn([tools["redis-server"], conf])
             wait_for(children, lambda: listening(db) and listening(redis), "databases")
-            spawn([STATE / "server"], work, APP_BIND_HOST=LOCAL, APP_PORT=str(api), APP_URL=url,
+            spawn([server_path(dev)], work, APP_BIND_HOST=LOCAL, APP_PORT=str(api), APP_URL=url,
                   COLLAB_WS_PORT="0", DB_HOST=LOCAL, DB_PORT=str(db), DB_DATABASE="artoday",
                   DB_USERNAME="studio", REDIS_HOST=LOCAL, REDIS_PORT=str(redis),
                   MIGRATIONS_DIR=str(ROOT / "backend/database/migrations"), STORAGE_DIR=str(STATE / "storage"))
             wait_for(children, lambda: healthy(f"http://{LOCAL}:{api}"), "API")
-            spawn([tools["node"], "scripts/local-preview.mjs"], WEB, APP_PORT=str(api), WEB_PORT=str(web))
+            vite = [tools["node"], "node_modules/vite/bin/vite.js"]
+            if not dev:
+                vite.append("preview")
+            spawn([*vite, "--host", LOCAL, "--port", str(web), "--strictPort"], WEB,
+                  ARTODAY_LOCAL_API=f"http://{LOCAL}:{api}")
             wait_for(children, lambda: healthy(url), "web proxy")
             with HTTP.open(url + "/login", timeout=5) as r:
                 if b'id="root"' not in r.read():
                     raise RuntimeError("Web build missing")
+            if dev:
+                DEV.touch()
             (STATE / "url.tmp").write_text(url)
             (STATE / "url.tmp").replace(READY)
             while not STOP.exists() and all(c.poll() is None for c in children):
                 time.sleep(0.5)
         finally:
             READY.unlink(missing_ok=True)
+            DEV.unlink(missing_ok=True)
             for child in reversed(children):
                 shutdown(child)
 
@@ -262,15 +283,21 @@ def compose(action):
 
 def report():
     url = READY.read_text()
+    if DEV.exists():
+        print("Development mode. Frontend changes reload automatically. Restart dev after Go changes.")
     print(f"Artoday ready: {url}/login")
     print(f"Initial login: ADMIN_EMAIL and ADMIN_PASSWORD in {CONFIG}")
     print("Stop with ./install.sh stop")
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Use auto for a new installation, dev for native frontend hot reload, "
+               "doctor to check tools, or update to rebuild a stopped installation. See INSTALL.md.",
+    )
     parser.add_argument("action", nargs="?", default="start",
-                        choices=["start", "auto", "docker", "stop", "status", "doctor", "update"])
+                        choices=["start", "auto", "docker", "dev", "stop", "status", "doctor", "update"])
     action = parser.parse_args().action
     if sys.version_info < (3, 9):
         raise RuntimeError("Python 3.9 or later is required")
@@ -295,6 +322,9 @@ def main():
         except BlockingIOError:
             return False
 
+    dev = action == "dev"
+    if dev and (STATE / "compose-project").exists():
+        raise RuntimeError("Development mode is native only. Use a separate checkout for a Docker installation")
     if not acquire():
         if (STATE / "compose-project").exists():
             raise RuntimeError("Another Compose operation is in progress")
@@ -306,6 +336,10 @@ def main():
         if action == "update":
             raise RuntimeError("Finish running tasks and run ./install.sh stop before updating")
         if READY.exists() and healthy(READY.read_text()):
+            if dev and not DEV.exists():
+                raise RuntimeError("Native preview is running. Finish tasks and run ./install.sh stop before dev")
+            if action == "docker":
+                raise RuntimeError("This folder has a native installation. Use a separate checkout for Docker")
             report()
             return
         raise RuntimeError(f"Install or startup already in progress. See {LOG}")
@@ -331,14 +365,15 @@ def main():
         raise RuntimeError("Missing prerequisites: " + ", ".join(missing) + ". See INSTALL.md")
     READY.unlink(missing_ok=True)
     STOP.unlink(missing_ok=True)
+    DEV.unlink(missing_ok=True)
     prepare()
-    if action == "update" or not all(p.exists() for p in (
+    if dev or action == "update" or not all(p.exists() for p in (
         STATE / "server", WEB / "dist/index.html", WEB / "node_modules/vite/package.json"
     )):
-        build()
+        build(dev)
     print("Starting private MySQL, Redis, API and studio...", flush=True)
     with LOG.open("a") as log:
-        proc = sp.Popen([sys.executable, __file__, "_serve", str(lock.fileno())],
+        proc = sp.Popen([sys.executable, __file__, "_serve", str(lock.fileno()), "dev" if dev else "preview"],
                         pass_fds=(lock.fileno(),), stdin=sp.DEVNULL, stdout=log, stderr=log,
                         start_new_session=True)
     try:
@@ -353,7 +388,7 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["_serve"]:
         # Keep the inherited flock open for the lifetime of all child services.
         fcntl.flock(int(sys.argv[2]), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        serve(native_tools()[0])
+        serve(native_tools()[0], sys.argv[3] == "dev")
     else:
         try:
             main()

@@ -3,14 +3,14 @@
 Artoday talks to models through one protocol ([gateway-protocol.md](gateway-protocol.md)). There are
 three ways to connect them:
 
-1. **算汐 (Suanxi), the default** — set `SUANXI_API_KEY` (get a key at <https://suanxi.app>). One key
-   covers the text, vision, image, video and audio models of the 算汐 gateway, including the routes
+1. **SuanXi, the default** — set `SUANXI_API_KEY` (get a key at <https://suanxi.app>). One key
+   covers the text, vision, image, video and audio models of the SuanXi gateway, including the routes
    Artoday's apps are tuned for. The server then talks to `https://api.suanxi.app` directly.
 2. **Your own provider keys** — the built-in gateway (`backend/internal/gateway`), running inside the
    backend, serves OpenAI-compatible APIs, Google Gemini, fal.ai and Replicate (below).
 3. **No key** — the offline demo provider.
 
-## 算汐
+## SuanXi
 
 ```bash
 SUANXI_API_KEY=sx-…

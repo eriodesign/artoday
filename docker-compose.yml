@@ -53,7 +53,7 @@ services:
       REDIS_PORT: 6379
       AI_MEDIA_CONCURRENCY: ${AI_MEDIA_CONCURRENCY:-400}
       # Models (docs/providers.md). A SuanXi key (https://suanxi.app) covers every model.
-      # or bring provider keys for the built-in gateway; with no key it runs the offline demo.
+      # The built-in gateway can use individual provider keys. With no key it runs the demo.
       SUANXI_API_KEY: ${SUANXI_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_TEXT_MODEL: ${GEMINI_TEXT_MODEL:-}
