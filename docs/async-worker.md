@@ -1,65 +1,67 @@
-# 后台任务与异步执行
+# Background Jobs and Asynchronous Execution
 
-## Go 画布后台任务
+> **English** · [简体中文](zh-CN/async-worker.md)
 
-当前画布经 [节点任务接口](api.md#画布节点后台任务) 接入算汐。启动时自动执行 `2026_12_14_000050_canvas_jobs.sql`，新增 `ai_canvas_jobs` 和 `ai_canvas_job_events`。任务编号包含用户与项目，同一编号用数据库主键去重。事件按序号回放，查询每次最多取 100 条。任务与事件含用户内容，应与项目数据执行相同的访问控制。
+## Go Canvas Background Jobs
 
-Creator 每 12 秒更新任务心跳，按分钟检查失联与过期任务。Redis 用于快速停止通知和旧记录兼容。旧版短租约通过原子 Lua 脚本续期，兼容 Redis 5。Redis 故障时仍能从 MySQL 读取已登记的新任务。新提交需要检查旧任务是否存在，无法确认时返回 503。
+The current canvas connects to SuanXi through the [canvas node job API](api.md#canvas-node-background-jobs). Startup automatically executes `2026_12_14_000050_canvas_jobs.sql`, adding `ai_canvas_jobs` and `ai_canvas_job_events`. Job IDs include the user and project, and duplicate IDs are deduplicated by the database primary key. Events are replayed in sequence order, returning up to 100 entries per query. Jobs and events contain user content and must enforce the same access control as project data.
 
-算汐返回任务号后，Creator 只轮询这一任务。网络波动、限流和临时服务错误触发带退避的查询重试。显式停止与页面断开分开处理。收到 499 时先对齐请求耗时、服务日志和网关任务号，核查发起请求的是浏览器、代理还是后台服务。
+Creator refreshes job heartbeats every 12 seconds and checks for orphaned and expired jobs every minute. Redis handles fast stop notifications and compatibility with legacy records. Legacy short leases are renewed via an atomic Lua script compatible with Redis 5. During a Redis outage, newly registered jobs can still be read from MySQL. New submissions must verify whether an earlier job exists, returning 503 if existence cannot be confirmed.
 
-### 图片自动回退
+Once SuanXi returns a job ID, Creator polls only that job. Network blips, rate limits, and transient service errors trigger polling retries with backoff. Explicit stops and page disconnects are handled separately. When a 499 occurs, first align request duration, service logs, and the gateway job ID to verify whether the browser, proxy, or backend service initiated the disconnect.
 
-- 使用自动模型的文生图和参考图编辑通过同一把 BM 平台密钥读取主备价格与能力。已指定的模型、独立专业工具和蒙版操作不跨模型重发。正常批量任务只处理本张的失败。
-- 主模型 GPT Image 2.6 Sunburst 支持最多 16 张参考图。备用模型 Nano Banana 3 支持最多 14 张。超出备选上限、缺少相应分辨率价格、超出请求的显式费用上限或被 BM 禁用时，跳过回退。
-- 只有原任务编号、模型和模态均匹配，状态为 `failed`、`cost_usd` 为零且 `error.fallback_allowed` 为真时才允许切换。算汐在核实扣款和退款相抵后提供该标记。仅处理无图片、明确的模型不可用和最终限流。审核拒绝、结果未知、连接中断、超时、主动停止及已收费的任务不会触发回退。
-- 画布保持同一个任务号，关联主备两个算汐任务号。复用原输入，最多切换一次。按首次模型的倍率和报价封顶，超出的差额由平台承担。算汐账本保留实际结算。用户主动选择 Nano Banana 3 时按其本身的价格结算。
+### Automatic Image Fallback
 
-## 团队应用任务
+- Text-to-image and reference-image edits using the automatic model read primary and fallback pricing and capabilities through the same BM platform key. Explicitly selected models, standalone specialized tools, and mask operations are not resent across models. Normal batch jobs handle failures only for the individual failing image.
+- The primary model GPT Image 2.6 Sunburst supports up to 16 reference images. The fallback model Nano Banana 3 supports up to 14 reference images. Fallback is skipped when the reference count exceeds the fallback limit, pricing for the requested resolution is missing, the cost exceeds the request's explicit fee cap, or the fallback is disabled in BM.
+- Switching is allowed only when the original job ID, model, and modality all match, the status is `failed`, `cost_usd` is zero, and `error.fallback_allowed` is true. SuanXi sets this flag after verifying that charges and refunds net to zero. Only missing-image outputs, explicit model unavailability, and terminal rate limits are handled. Policy rejections, unknown outcomes, dropped connections, timeouts, explicit stops, and already-billed jobs never trigger fallback.
+- The canvas keeps the same job ID and links both the primary and fallback SuanXi job IDs. Original inputs are reused, and at most one switch is performed. User billing is capped by the first model's multiplier and quote, with the platform absorbing any excess difference. The SuanXi ledger retains actual settlement. When a user explicitly chooses Nano Banana 3, it settles at its own price.
 
-[团队工作](team-work.md)复用 Go `flowrun`、`ai_flow_runs` 与个人积分账本。`POST /api/flow-runs` 先校验团队、工作权限、实例、来源和素材。实际提交在创建任务的事务中复查权限和草稿版本，关联不可变的提交版本。重复 `client_request_id` 在同一用户和空间内复用已提交任务。确认同事的待确认文案时，前序任务必须在同一工作实例和允许的分支，确认人承担新任务费用。
+## Team App Jobs
 
-- [局部重做](../backend/internal/flowrun/work_target.go)按原结果的行号、输出位置及所需上游步骤裁剪执行图。报价和执行共用筛选结果。重做创建新任务，不更改旧任务的付款人或输出。
-- [结果同步](../backend/internal/collab/runs.go)每两秒查找已终结且 `work_synced_at IS NULL` 的团队任务，读取任务详情也可触发补齐。锁定工作和任务，在同一事务中生成结果版本、处理事件并标记同步完成。重启或多实例重复处理不会重复提交生成。`awaiting_copy` 在确认后继续，文案策划、视觉检查等中间过程不计为交付结果。
-- 未冲突的结果按逻辑位置合并。与当前版本重叠、原作者已没有修改权、审核中或显式提案的输出留作提案。失败任务可保留已成功的子项。新结果需要重新审核，未变化的已通过项保留决定。归档及完成后的交付清单固定在 `delivery_id`。
-- 排查时先对照 `team_id / work_id / work_version_id / parent_run_id / target_output_id`、任务状态和 `work_synced_at`。补同步只处理已存在的任务，避免再次调用付费生成。
+[Team Work](team-work.md) reuses Go `flowrun`, `ai_flow_runs`, and personal credit ledgers. `POST /api/flow-runs` first validates the team, work permissions, instance, source, and assets. Actual submission re-verifies permissions and the draft revision inside the job-creation transaction and binds an immutable submitted version. Duplicate `client_request_id` values within the same user and workspace reuse the already-submitted job. When confirming a teammate's pending copy, the preceding job must belong to the same work instance and an allowed branch, and the confirming user covers the cost of the new job.
 
-## 旧版 Redis 队列（已移除）
+- [Targeted rerun](../backend/internal/flowrun/work_target.go) trims the execution graph by the original result's row index, output slot, and required upstream steps. Quoting and execution share the same filtered graph. Reruns create a new job without modifying the payer or outputs of the old job.
+- [Result synchronization](../backend/internal/collab/runs.go) scans every 2 seconds for finalized team runs where `work_synced_at IS NULL`; reading run details can also trigger catch-up sync. It locks both the work and the run, and in one transaction generates the result version, processes events, and marks sync complete. Restarts or concurrent multi-instance processing will not resubmit generations. `awaiting_copy` resumes after confirmation; intermediate steps such as copy planning and visual QA do not count as deliverable results.
+- Non-conflicting results merge by logical position. Outputs that overlap the current version, come from an author who no longer has edit permission, are under review, or are explicit proposals remain proposals. Failed jobs can preserve already-succeeded sub-items. New results require re-review, while unchanged approved items retain their decisions. Archived and finalized deliverable manifests are pinned to `delivery_id`.
+- When troubleshooting, first check `team_id / work_id / work_version_id / parent_run_id / target_output_id`, job status, and `work_synced_at`. Catch-up sync only processes existing jobs to avoid re-invoking paid generation.
 
-早期 PHP 后端在 `AI_ASYNC=true` 时把 `/api/ai/generate-image` 等请求 LPUSH 到 Redis 队列 `ai:queue:*`，由独立的 Python worker 消费并写回 `ai_prompt_runs`，前端轮询 `GET /api/ai/runs/{id}`。当前 Go 后端不再使用该队列，`AI_ASYNC` 不再生效，`/api/ai/*` 同步执行并照常记录 `ai_prompt_runs`。Python worker 不在公开仓库中。画布、应用和团队任务分别使用上文的节点后台任务与 `internal/flowrun`，无须另外启动 worker。
+## Legacy Redis Queue (Removed)
 
-## 分镜与应用任务
+Earlier PHP backends used `LPUSH` to push `/api/ai/generate-image` and similar requests into Redis queues `ai:queue:*` when `AI_ASYNC=true`, where an independent Python worker consumed them and wrote results back to `ai_prompt_runs`, while the frontend polled `GET /api/ai/runs/{id}`. The current Go backend no longer uses that queue; `AI_ASYNC` has no effect, and `/api/ai/*` executes synchronously while still recording `ai_prompt_runs`. The Python worker is not in the public repository. Canvas, app, and team jobs use the node background jobs and `internal/flowrun` described above, with no separate worker required.
 
-分镜规划继续使用 agent 工具。已确认的首帧按顺序提交到 Go flowrun 的 generate_video 节点。每批最多 12 镜，任务中心可在关闭画布后跟踪。浏览器负责最终拼接。表单固定的 skill 保存 slug、version 和 instructions，服务端在逐项参数覆盖和上游文本展开之后将指令附加到生成步骤。该机制仅冻结指令文本，不加载其他实时 Skill 配置。
+## Storyboard and App Jobs
 
-### 分镜拼接
+Storyboard planning continues to use agent tools. Confirmed first frames are submitted sequentially to the `generate_video` node in Go `flowrun`. Each batch supports up to 12 shots, and the Task Center can track progress after the canvas is closed. The browser performs final assembly. Pinned form skills store `slug`, `version`, and `instructions`; on the server side, those instructions are appended to generation steps after per-item parameter overrides and upstream text expansion. This mechanism freezes only the instruction text and does not load other live Skill settings.
 
-Go 流程运行器执行 concat_video，单独限制同时运行的 FFmpeg 拼接任务为 2 个。运行环境需要 PATH 中有 ffmpeg 和 ffprobe，支持 libx264、AAC、concat、apad 和 anullsrc。安装后重启后端，Docker 部署需重建镜像。clips 列表按顺序进入单个任务，不设置 fanout。只读取本人本地 MP4/WebM，2–12 段，每段最多 60 秒，合计不超过 180 秒和 512 MiB。按首镜比例以长边 1280、30 fps 输出 MP4，缺音轨补静音。超时 5 分钟，输出上限 100 MB。完整环境下运行 go test ./internal/flowrun -run TestJoinMedia -v 检查音轨、时长和顺序。
+### Storyboard Stitching
 
-## Go 工作流的实时进度
+The Go workflow runner executes `concat_video` with a separate limit of 2 concurrent FFmpeg stitching jobs. The runtime environment requires `ffmpeg` and `ffprobe` on `PATH` with support for `libx264`, `AAC`, `concat`, `apad`, and `anullsrc`. Restart the backend after installation; Docker deployments must rebuild the image. The `clips` list enters a single task in order without fanout. It reads only the caller's own local MP4/WebM files: 2–12 clips, up to 60 seconds each, totaling no more than 180 seconds and 512 MiB. Output is MP4 at 30 fps matching the first clip's aspect ratio with a 1280 px long edge, inserting silent audio when an audio track is missing. Timeout is 5 minutes and output is capped at 100 MB. In a full environment, run `go test ./internal/flowrun -run TestJoinMedia -v` to check audio tracks, duration, and order.
 
-当前应用工作流由 Go 的 `internal/flowrun` 调度。下列行为适用于 `/api/flow-runs`。
+## Real-Time Progress in Go Workflows
 
-同一批已满足依赖的节点并发运行。每个账号最多同时执行 2 个工作流，另有 10 个排队名额。每个工作流同时处理至多 3 个条目，每个条目可以并行执行多个节点。串行依赖、确认步骤、预算和账号速率限制仍然生效。
+Current app workflows are scheduled by Go's `internal/flowrun`. The following behaviors apply to `/api/flow-runs`.
 
-工作流列表按本次查询到的运行批量读取预览图与排队位置，详情按运行批量读取步骤。轮询在读取下一组数据前先释放前一个结果集占用的连接。
+Nodes in the same batch whose dependencies are satisfied run concurrently. Each account can execute up to 2 workflows concurrently, plus 10 queued slots. Each workflow processes up to 3 items concurrently, and each item can run multiple nodes in parallel. Serial dependencies, confirmation steps, budgets, and per-account rate limits still apply.
 
-工作流使用每个节点独立的进度记录。每个完成通知由调度方依次处理，先保存该步结果、清除对应活动记录并结算该步，再按图顺序处理下一批依赖、重试和最终输出。获取进度的快照与历史结果的合并方式见 [API](api.md)。
+Workflow list queries batch-fetch preview images and queue positions for the returned runs; detail queries batch-fetch steps per run. Polling releases the connection held by the previous result set before reading the next batch of data.
 
-## 媒体生成并发与内存
+Workflows use independent progress records per node. The scheduler handles each completion notification sequentially: saving the step result, clearing its active record, and settling that step before processing the next set of graph dependencies, retries, and final outputs. See [API](api.md) for how progress snapshots merge with historical results.
 
-Go 服务的 `AI_MEDIA_CONCURRENCY` 默认为 400，非正值回退到默认值。修改后重启服务，启动日志会输出实际值。应用工作流、画布与直接工具共用同一模型客户端。每张图、每个视频分别占一个名额，从请求提交一直到异步轮询结束、失败或取消。满额后排队，等待期间取消不会向网关提交。模型目录按凭据合并并发查询。首次轮询在 2 秒前后错开，减少集中访问。
+## Media Generation Concurrency and Memory
 
-- 这是每个服务进程的在途请求数。部署多个实例时按实例累加，需同时考虑网关账号配额、每分钟请求量、文件描述符、网络带宽和主机内存。数据库连接池不随模型并发数扩张。
-- 纯提示词和直接传递的远程链接无需内联文件。画布和工作流工具按本地文件的 Base64 估算大小，共享 192 MiB 的输入预算。超过预算的单个任务可独占预算执行。这个估值不包含 JSON 拷贝、解码、TLS 或操作系统缓存。
-- 输入转换、下载落盘、输出画幅校验与本地像素处理分别控制，同时最多各 4 路。视频转码、拼接及全景投影各有独立的 2 路限制。单张 3840 × 2160 的 RGBA 像素缓冲区约为 31.6 MiB。
+The Go service defaults `AI_MEDIA_CONCURRENCY` to 400; non-positive values fall back to the default. Restart the service after modifying it—the startup log prints the effective value. App workflows, the canvas, and direct tools share the same model client. Each image and each video holds one slot from request submission until async polling finishes, fails, or is canceled. Requests queue when full; canceling while queued never submits to the gateway. Model catalog lookups coalesce concurrent requests per credential. First polls are staggered around 2 seconds to reduce burst traffic.
 
-### 本地验证
+- This cap is in-flight requests per service process. Across multiple instances, total concurrency scales with instance count and must account for gateway account quotas, requests per minute, file descriptors, network bandwidth, and host memory. The database connection pool does not scale with model concurrency.
+- Prompt-only requests and directly passed remote URLs require no inlined files. Canvas and workflow tools share a 192 MiB input budget estimated from Base64 sizes of local files. A single job exceeding the budget can run exclusively using the budget. This estimate excludes JSON copies, decoding, TLS buffers, or OS page cache.
+- Input conversion, download-to-disk, output aspect-ratio validation, and local pixel processing are each controlled separately at up to 4 concurrent operations. Video transcoding, stitching, and panorama projection each have an independent limit of 2 concurrent operations. A single 3840 × 2160 RGBA pixel buffer takes approximately 31.6 MiB.
 
-在 `backend/` 下使用可丢弃的本地 MySQL 测试库。测试会自动迁移表，数据库名必须以 `creator_test_` 开头。进程文件描述符限制建议至少 2048。以下命令使用回环 HTTPS 模拟上游，无需模型密钥。
+### Local Verification
+
+Use a disposable local MySQL test database under `backend/`. Tests run migrations automatically, and the database name must start with `creator_test_`. A process file-descriptor limit of at least 2048 is recommended. The command below simulates the upstream over loopback HTTPS and requires no model key.
 
 ```sh
 ARTODAY_LOAD_TEST=1 DB_DATABASE=creator_test_media go test -count=1 -v -run '^TestMediaConcurrency400$' ./internal/flowrun
 ```
 
-10 个测试账号同时各提交 2 个工作流，每个工作流 20 个独立生图节点。待 400 个 HTTPS 轮询同时在途时采集内存，再验证排队取消、视频补位和 400 步落库。Go 堆和 RSS 涵盖测试进程内的模拟网关，不含外部 MySQL、真实图片传输和模型推理。使用 `-race` 检查竞态时不要以该次内存作为容量估算依据。
+10 test accounts each submit 2 workflows simultaneously, with 20 independent image-generation nodes per workflow. Memory is sampled while 400 HTTPS polls are simultaneously in flight, followed by verification of queued cancellations, video backfill slots, and persistence of all 400 steps. Go heap and RSS include the in-process mock gateway, excluding external MySQL, real image transfers, and model inference. Do not use memory readings from a `-race` run for capacity sizing.

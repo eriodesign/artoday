@@ -11,8 +11,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-202712" alt="AGPL-3.0-or-later"></a>
 </p>
 
+<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a></p>
+
 <p align="center">
-  <a href="README.md">English</a> · <a href="#快速开始"><strong>快速开始</strong></a> · <a href="#交给-ai-安装">AI 安装</a> · <a href="#在画布里创作">看画布</a> · <a href="https://artoday.app">在线体验</a>
+  <a href="#快速开始"><strong>快速开始</strong></a> · <a href="#交给-ai-安装">AI 安装</a> · <a href="#在画布里创作">看画布</a> · <a href="https://artoday.app">在线体验</a>
 </p>
 
 <a href="docs/showcase/lune.mp4"><img src="docs/showcase/lune.gif" alt="同一段香水短片，左侧是暖光原片，右侧是冷蓝色影棚改拍。水滴落下，两侧水面泛起涟漪。" width="100%"></a>
@@ -66,9 +68,9 @@ cd artoday
 
 1. 打开终端显示的登录地址。默认端口被占用时，安装器会另选空闲端口，并在完成后列出已就绪项与尚未配置项（如模型密钥和可选功能）。
 2. 用本机编辑器打开隐藏文件 `.artoday/.env`，查看 `ADMIN_EMAIL` 和 `ADMIN_PASSWORD`。请勿分享这个文件。
-3. 进入**应用中心**或新建画布。使用真实模型时，在 `.artoday/.env` 配置[算汐](https://suanxi.app)或[自己的密钥](docs/providers.md)，然后重启（`./install.sh stop && ./install.sh`）。实际调用可能产生费用。
+3. 进入**应用中心**或新建画布。使用真实模型时，在 `.artoday/.env` 配置[算汐](https://suanxi.app)或[自己的密钥](docs/zh-CN/providers.md)，然后重启（`./install.sh stop && ./install.sh`）。实际调用可能产生费用。
 
-用 `./install.sh status` 查看地址与未配置项，`./install.sh doctor` 体检依赖，`./install.sh stop` 停止，`./install.sh` 再次启动。详见[安装、备份与升级](INSTALL.md#中文步骤)。
+用 `./install.sh status` 查看地址与未配置项，`./install.sh doctor` 体检依赖，`./install.sh stop` 停止，`./install.sh` 再次启动。详见[安装、备份与升级](docs/zh-CN/INSTALL.md)。
 
 <details>
 <summary>不用 Docker，直接在本机运行</summary>
@@ -94,7 +96,7 @@ docker compose logs backend
 <summary>端口、模型密钥与数据备份</summary>
 
 - 5173 被占用时，在根目录 `.env` 中设置 `WEB_PORT=5174` 后重新启动。用 `docker compose ps` 查看服务状态。
-- 启用真实模型前先保存初始密码。仅在没有 `.env` 时复制 `.env.example` 为 `.env`，按[模型配置说明](docs/providers.md)填写并执行 `docker compose up -d --wait`。也请检查终端已导出的变量。
+- 启用真实模型前先保存初始密码。仅在没有 `.env` 时复制 `.env.example` 为 `.env`，按[模型配置说明](docs/zh-CN/providers.md)填写并执行 `docker compose up -d --wait`。也请检查终端已导出的变量。
 - 用 `docker compose stop` 停止，用 `docker compose start` 恢复。升级前备份数据库、素材和密钥，保留项目名与 `APP_KEY`。执行 `docker compose down -v` 会删除数据卷。
 
 </details>
@@ -120,7 +122,7 @@ docker compose logs backend
 - **直接用应用。** 上传商品，选择换背景、模特试穿或批量主图等任务。关掉标签页后，服务器上已经提交的任务会继续运行。
 - **在画布上改。** 在对话里用 `@` 引用素材，查看智能体创建的节点。从喜欢的结果另开分支，只重跑改动的步骤，再把整套流程保存为应用。
 - **逐镜看成片。** 同步对照原片与成片，点击镜头跳转，在时间轴上精修切点。
-- **交给团队复用。** 多人协作、回看历史版本，导出 PNG、PSD、PPTX 或 DOCX，也可通过 [API](docs/api.md) 或 [MCP](mcp/README.md) 连接外部工具。
+- **交给团队复用。** 多人协作、回看历史版本，导出 PNG、PSD、PPTX 或 DOCX，也可通过 [API](docs/zh-CN/api.md) 或 [MCP](docs/zh-CN/mcp.md) 连接外部工具。
 
 <details>
 <summary>查看应用中心截图</summary>
@@ -141,8 +143,8 @@ docker compose logs backend
 
 | 模块 | 技术栈 | 文档 |
 | --- | --- | --- |
-| [工作室](frontend/) | React、TypeScript、Vite、React Flow | [画布格式](docs/canvas-schema.md) |
-| [接口与工作流](backend/) | Go、MySQL、Redis、FFmpeg | [模型网关](docs/gateway-protocol.md) |
-| [画布连接器](mcp/) | Node.js | [MCP 使用说明](mcp/README.md) |
+| [工作室](frontend/) | React、TypeScript、Vite、React Flow | [画布格式](docs/zh-CN/canvas-schema.md) |
+| [接口与工作流](backend/) | Go、MySQL、Redis、FFmpeg | [模型网关](docs/zh-CN/gateway-protocol.md) |
+| [画布连接器](mcp/) | Node.js | [MCP 使用说明](docs/zh-CN/mcp.md) |
 
 请[私下报告安全问题](SECURITY.md)。Artoday 使用 [AGPL-3.0-or-later](LICENSE) 许可，详见[第三方声明](NOTICE)。

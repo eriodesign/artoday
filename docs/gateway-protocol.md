@@ -1,5 +1,7 @@
 # Model gateway protocol
 
+> **English** · [简体中文](zh-CN/gateway-protocol.md)
+
 Artoday talks to AI models through one HTTP protocol, implemented on the client side by
 `backend/internal/rustai` and on the server side by the built-in adapter gateway
 (`backend/internal/gateway`). Any service that speaks this protocol can be used as the engine:

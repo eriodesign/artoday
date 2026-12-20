@@ -1,20 +1,22 @@
-# 表单展示配置
+# Form Display Configuration
 
-应用使用 `apps/*.json` 的 `controls` 和 `fields`。媒体工具使用 `mediaControls.ts`，画布与模板使用 `lib/opNodes.ts` 中的参数定义。展示配置只影响前端渲染，提交值和模型能力仍由业务层提供。
+> **English** · [简体中文](../../../docs/zh-CN/frontend-schemas.md)
 
-- `display: { "widget": "ratio-grid", "columns": 4, "density": "compact", "automatic": "auto" }` 与画布共用紧凑比例卡片。只有指定的 automatic 值使用虚线，其余选项用宽高比绘制轮廓。
-- 比例网格可指定 `density: "compact"` 使用紧凑卡片，`columns` 独立控制列数。
-- 应用 control 的 `primary` 按顺序指定首屏选项，其他值通过「更多」访问。媒体与画布在 display 里指定 primary。省略时展示全部选项。
-- `display: { "widget": "segmented" }` 显示分段选择，保留选项原本的数字或字符串类型。画布的 `type: "segment"` 也显式指定分段选择。
-- `span: "half"` 在应用和画布属性中占半行，连续两个半行字段并排。省略时占整行。
-- `labels` 映射应用选项的可见文字。普通字段用 `widget: "toggle"`、`"select"` 或 `"choice"` 指定开关、下拉或平铺选择，平铺通过 `columns` 指定列数。
-- 图片编辑的 `editPreset` 保存预设 ID，自定义编辑使用 `custom`。封面和样例只对应 `presetArt` 的真实编辑效果。旧任务缺少 ID 时按原始提示词匹配。
-- 推广图的 `placements` 按用途声明 ID、名称、比例与构图要求。`widget: "placements"` 记录按点击顺序排列的 ID 数组，开启 `multiPlacement` 后按数组长度计张。服务端清单从这里读取用途与比例。
+Apps use `controls` and `fields` from `apps/*.json`. Media tools use `mediaControls.ts`, and the canvas and templates use parameter definitions in `lib/opNodes.ts`. Display configuration only affects frontend rendering; submitted values and model capabilities are still provided by the business layer.
 
-## 应用能力与校验
+- `display: { "widget": "ratio-grid", "columns": 4, "density": "compact", "automatic": "auto" }` shares compact aspect-ratio cards with the canvas. Only the designated `automatic` value uses a dashed outline; all other options draw an outline matching their aspect ratio.
+- Ratio grids can set `density: "compact"` for compact cards, with `columns` controlling the column count independently.
+- An app control's `primary` array specifies first-screen options in order; other values are accessed under "More". Media tools and canvas controls specify `primary` inside `display`. When omitted, all options are displayed.
+- `display: { "widget": "segmented" }` renders a segmented selector while preserving each option's original numeric or string type. On the canvas, `type: "segment"` also explicitly selects a segmented control.
+- `span: "half"` occupies half a row in both app and canvas property panels, placing two consecutive half-width fields side by side. When omitted, a field occupies the full row.
+- `labels` maps app options to visible text. Regular fields use `widget: "toggle"`, `"select"`, or `"choice"` to specify a switch, dropdown, or tiled choices, with `columns` specifying the column count for tiled choices.
+- Image editing's `editPreset` stores the preset ID, with `custom` used for custom edits. Covers and samples correspond exclusively to real edit outputs from `presetArt`. Legacy jobs missing an ID are matched against their original prompt.
+- Promotional graphics declare `placements` by purpose with ID, name, aspect ratio, and composition requirements. `widget: "placements"` stores an array of IDs in click order; when `multiPlacement` is enabled, the output image count follows the array length. The server-side manifest reads purposes and aspect ratios from here.
 
-- 在 `apps/<id>.json` 声明能力。`renderer` 指定文本生图、图片编辑、分镜、曲线或全景等[执行策略](../lib/marketRenderers.ts)。逐图工具只需配置 `imageEdit`，每张原图对应一个独立编辑节点。两者均省略时使用默认的商品创作流程。
-- `planning` 取 `true` 表示始终策划，也可以通过 `{ "field": "...", "equals": "..." }` 指定按选项开启的条件。`styleReferences` 控制风格参考图。`shotEditor` 开启逐屏编辑。`screenPrefix` 决定字段前缀，`screenTypes` 顺序与历史数据里的屏型数组对应，只能在末尾追加。单项可声明 `max` 与 `limitMessage` 限制张数，用 `kind` 指定特殊屏型的素材规则。
-- 素材槽的 `label` 可覆盖默认名称。`autoLanguageFrom` 指向决定自动输出语言的字段，亚马逊使用英文，其他选项使用中文。`copyModeField` 指向支持 `specified` 的文案模式字段，`stageField` 指向包含 `image` 和允许的分析阶段的枚举。校验只读取当前应用声明的字段。
-- 逐图工具的枚举字段自动参与服务端校验。其他应用用 `validateOption: true` 校验同名选项，用字符串指定实际提交的字段名。逐图文本支持 `required`、`differentFrom`、`format: "hex"`、`literal` 及 `verifyInstruction`，分别用于必填、区别于另一字段、十六进制颜色、逐字印刷和指令核对。
-- 从仓库根目录运行 `node frontend/scripts/sync-market-catalog.mjs`，把执行约束同步到 [Go 校验清单](../../../backend/internal/flowrun/market_catalog.json)。清单随服务编译，不能由客户端提交或修改。改动后一起提交 JSON，用 `--check` 检查漂移。新增专属执行能力时同步补充 Go 校验和正反例。
+## App Capabilities and Validation
+
+- Declare capabilities in `apps/<id>.json`. `renderer` specifies the [execution strategy](../lib/marketRenderers.ts) such as text-to-image, image editing, storyboard, curve, or panorama. Per-image tools only need to configure `imageEdit`, creating one independent edit node per source image. When both are omitted, the default product-creation workflow is used.
+- Setting `planning` to `true` always enables planning, or `{ "field": "...", "equals": "..." }` enables it conditionally based on an option value. `styleReferences` controls style reference images. `shotEditor` enables screen-by-screen editing. `screenPrefix` determines the field prefix, and the order of `screenTypes` corresponds to the screen-type arrays in historical data—new entries may only be appended to the end. Individual entries may declare `max` and `limitMessage` to limit image counts, and `kind` to specify asset rules for special screen types.
+- An asset slot's `label` overrides its default name. `autoLanguageFrom` points to the field that determines the automatic output language (Amazon uses English; other options use Chinese). `copyModeField` points to a copy-mode field supporting `specified`, and `stageField` points to an enum containing `image` and allowed analysis stages. Validation reads only fields declared by the current app.
+- Enum fields in per-image tools automatically participate in server-side validation. Other apps set `validateOption: true` to validate a same-named option, or provide a string naming the actual submitted field. Per-image text fields support `required`, `differentFrom`, `format: "hex"`, `literal`, and `verifyInstruction`—for required checks, inequality against another field, hexadecimal colors, verbatim text rendering, and instruction verification, respectively.
+- Run `node frontend/scripts/sync-market-catalog.mjs` from the repository root to sync execution constraints into the [Go validation manifest](../../../backend/internal/flowrun/market_catalog.json). The manifest is compiled into the server and cannot be submitted or modified by clients. Commit the updated JSON alongside changes and use `--check` to detect drift. When adding a dedicated execution capability, update the Go validator and add positive and negative test cases at the same time.

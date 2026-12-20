@@ -1,55 +1,57 @@
-# 架构总览
+# Architecture Overview
 
-本文描述当前实现：Go 后端（`backend/`）和 React 19 + Vite 前端（`frontend/`）。早期版本使用 PHP（Webman）后端、Vue + Konva 前端和可选的 Python 队列 worker，这些代码不在公开仓库中。
+> **English** · [简体中文](zh-CN/architecture.md)
 
-## 分层
+This document describes the current implementation: the Go backend (`backend/`) and the React 19 + Vite frontend (`frontend/`). Earlier versions used a PHP (Webman) backend, a Vue + Konva frontend, and an optional Python queue worker; that code is not in the public repository.
+
+## Layers
 
 ```
-浏览器   React 19 + TypeScript + Vite
-         React Flow 无限画布 · Zustand stores · lib/http.ts（统一响应包装）
+Browser     React 19 + TypeScript + Vite
+            React Flow infinite canvas · Zustand stores · lib/http.ts (unified response envelope)
    │
    │  HTTP /api/* · SSE · WebSocket /ws
    ▼
-Go 后端  backend/cmd/server
-         internal/handlers   路由与处理
-         internal/agent      设计智能体与工具
-         internal/flowrun    服务端流程运行
-         internal/collab     团队工作
-         internal/billing    积分账本
-         internal/storage    文件与像素处理
-         internal/ws         WebSocket 房间
-         internal/rustai     模型网关客户端
+Go Backend  backend/cmd/server
+            internal/handlers   Routing and request handling
+            internal/agent      Design agent and tools
+            internal/flowrun    Server-side workflow runs
+            internal/collab     Team Work
+            internal/billing    Credit ledger
+            internal/storage    Files and pixel processing
+            internal/ws         WebSocket rooms
+            internal/rustai     Model gateway client
    │
-   ├──► MySQL · Redis · 文件存储
-   └──► 模型网关：算汐（默认）或进程内的 internal/gateway
+   ├──► MySQL · Redis · File storage
+   └──► Model gateway: SuanXi (default) or in-process internal/gateway
 ```
 
-## 模块边界
+## Module Boundaries
 
-- handlers 只做鉴权后的参数校验、调用业务包，并经 `internal/httpx` 返回统一的 `{code, message, data}` 包装。
-- 业务表以 `ai_` 为前缀。迁移文件在 `backend/database/migrations`，服务启动时自动执行，也可用 `go run ./cmd/migrate`。
-- 所有模型调用都走同一套网关协议（[gateway-protocol.md](gateway-protocol.md)），由算汐或内置网关提供，提供商配置见 [providers.md](providers.md)。业务代码不直接调用具体厂商。
-- 画布文档由前端定义，后端按整份 JSON 存取，不解析内部结构（[canvas-schema.md](canvas-schema.md)）。
+- `handlers` only perform post-authentication parameter validation, call business packages, and return the unified `{code, message, data}` envelope via `internal/httpx`.
+- Business tables are prefixed with `ai_`. Migration files live in `backend/database/migrations`; they run automatically on server startup and can also be run manually with `go run ./cmd/migrate`.
+- All model calls go through the same gateway protocol ([gateway-protocol.md](gateway-protocol.md)), served by SuanXi or the built-in gateway; see [providers.md](providers.md) for provider configuration. Business code never calls specific vendors directly.
+- Canvas documents are defined by the frontend; the backend stores and retrieves the entire JSON blob without parsing its internal structure ([canvas-schema.md](canvas-schema.md)).
 
-## AI 调用路径
+## AI Invocation Paths
 
-1. 画布智能体：`POST /api/agent/stream` 以 SSE 返回 AG-UI 事件，每次工具调用在画布上落成一个 AI 节点。
-2. 画布节点：经[节点后台任务](api.md#画布节点后台任务)提交，关闭页面后可续读事件。
-3. 应用、批量和模特生成：`POST /api/flow-runs` 由 `internal/flowrun` 在服务端调度，关页不中断（[async-worker.md](async-worker.md)）。
-4. 早期的 `/api/ai/chat`、`/api/ai/generate-image`、`/api/ai/design-plan` 仍保留，同步执行并记录到 `ai_prompt_runs`。
+1. Canvas agent: `POST /api/agent/stream` streams AG-UI events over SSE, materializing each tool call as an AI node on the canvas.
+2. Canvas nodes: submitted via [canvas node background jobs](api.md#canvas-node-background-jobs); events can continue to be read after closing the page.
+3. Apps, batch jobs, and model generation: `POST /api/flow-runs` is scheduled server-side by `internal/flowrun` and continues running after closing the page ([async-worker.md](async-worker.md)).
+4. Legacy `/api/ai/chat`, `/api/ai/generate-image`, and `/api/ai/design-plan` endpoints remain available; they execute synchronously and log to `ai_prompt_runs`.
 
-## 扩展指引
+## Extension Guide
 
-- 接入新的模型提供商：按 [providers.md](providers.md) 配置内置网关，或接任何实现 [网关协议](gateway-protocol.md) 的远程网关。
-- 新增画布节点类型：前端规格在 `frontend/src/lib/opNodes.ts`，服务端端口表在 `backend/internal/flowrun/ports.json`，两处同步修改（见 [studio-board.md](studio-board.md)）。
-- 多人协作：团队工作见 [team-work.md](team-work.md)，实时事件与 WebSocket 见 [collab-protocol.md](collab-protocol.md)。
+- Integrating a new model provider: configure the built-in gateway per [providers.md](providers.md), or connect any remote gateway implementing the [gateway protocol](gateway-protocol.md).
+- Adding a new canvas node type: frontend specs live in `frontend/src/lib/opNodes.ts` and the server-side port table lives in `backend/internal/flowrun/ports.json`; update both in sync (see [studio-board.md](studio-board.md)).
+- Multi-user collaboration: see [team-work.md](team-work.md) for Team Work and [collab-protocol.md](collab-protocol.md) for real-time events and WebSockets.
 
-## 关键文件入口
+## Key Entry Points
 
-- `backend/cmd/server/main.go` — 服务启动
-- `backend/internal/handlers/server.go` — 路由总表
-- `backend/internal/config/config.go` — 环境变量
-- `frontend/src/App.tsx` — 前端路由
-- `frontend/src/types/board.ts` — 画布文档 BoardDoc
-- `frontend/src/stores/board.ts` — 画布状态、撤销与保存
-- `frontend/src/lib/opNodes.ts` — 画布节点规格
+- `backend/cmd/server/main.go` — Server startup
+- `backend/internal/handlers/server.go` — Master route table
+- `backend/internal/config/config.go` — Environment variables
+- `frontend/src/App.tsx` — Frontend routes
+- `frontend/src/types/board.ts` — Canvas document `BoardDoc`
+- `frontend/src/stores/board.ts` — Canvas state, undo/redo, and saving
+- `frontend/src/lib/opNodes.ts` — Canvas node specs

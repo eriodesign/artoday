@@ -1,5 +1,7 @@
 # AI providers
 
+> **English** · [简体中文](zh-CN/providers.md)
+
 Artoday talks to models through one protocol ([gateway-protocol.md](gateway-protocol.md)). There are
 three ways to connect them:
 
