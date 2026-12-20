@@ -11,8 +11,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-202712" alt="AGPL-3.0-or-later"></a>
 </p>
 
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a></p>
+
 <p align="center">
-  <a href="README.zh-CN.md">简体中文</a> · <a href="#quick-start"><strong>Quick start</strong></a> · <a href="INSTALL.md#ai-installation">Install with AI</a> · <a href="#inside-the-studio">Canvas</a> · <a href="https://artoday.app">Hosted studio</a>
+  <a href="#quick-start"><strong>Quick start</strong></a> · <a href="INSTALL.md#ai-installation">Install with AI</a> · <a href="#inside-the-studio">Canvas</a> · <a href="https://artoday.app">Hosted studio</a>
 </p>
 
 <a href="docs/showcase/lune.mp4"><img src="docs/showcase/lune.gif" alt="A five-second perfume shot with warm light on the left and a cool blue studio edit on the right. A droplet hits the water in both clips." width="100%"></a>

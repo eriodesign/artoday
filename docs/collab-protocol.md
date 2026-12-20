@@ -1,8 +1,10 @@
-# 多人协作
+# Multi-User Collaboration
 
-## 团队工作事件
+> **English** · [简体中文](zh-CN/collab-protocol.md)
 
-团队工作台和各应用使用 [HTTP 接口](api.md#团队工作) 保存数据。[浏览器](../frontend/src/components/work/useTeamEvents.ts) 通过 fetch 订阅 `GET /api/team/events?after=<cursor>`，JWT 和空间 ID 只放请求头。反向代理需透传 `text/event-stream`，关闭响应缓存和缓冲。会话首次收到 `snapshot`，每帧含 `id` 及 JSON 数据，例如下面这一帧。
+## Team Work Events
+
+The Team Workbench and individual apps persist data via the [HTTP API](api.md#team-work). The [browser](../frontend/src/components/work/useTeamEvents.ts) subscribes to `GET /api/team/events?after=<cursor>` via `fetch`, sending the JWT and workspace ID only in request headers. Reverse proxies must pass through `text/event-stream` and disable response caching and buffering. Each session first receives a `snapshot`; every frame includes an `id` and JSON payload, such as the frame below.
 
 ```text
 id: 821
@@ -10,83 +12,81 @@ data: {"cursor":"821","kind":"refresh","role":"editor"}
 
 ```
 
-- `cursor` 是十进制字符串，仅供重连使用。`refresh` 表示应重读当前空间数据，`draft.<工作 ID>`、`presence.<工作 ID>` 和 `run.progress` 用于局部刷新。同一游标可有多条临时事件。`role` 是连接账号在此空间最新的角色，用于刷新菜单与编辑权限。事件不带草稿正文、附件或定价，客户端对账号和空间分别缓存。完整历史从 `/works/{id}/events` 读取。
-- [服务器](../backend/internal/collab/events.go) 在事务提交后发布 Redis 提醒。每 3 秒复查权限和数据库事件序号，有任务运行时提示更新进度，空闲约 15 秒发一次 `heartbeat`。单次连接最多 4 分钟，前端用最新游标重连。收到 `revoked` 或 401、403、404 时停止订阅、清缓存并重新读取空间列表。Redis 中断期间，在线标记可能缺失，已提交的工作、审核与批注仍能通过数据库刷新。
-- `membership` 通知客户端重读空间、成员目录和团队工作。接受或撤回邀请、变更邀请权、调整直属主管、退出或降级后均会刷新。组织关系写入与工作权限校验共享工作空间事务锁。启动生成的写事务会重新校验，不能复用估价阶段缓存的主管关系。
-- `POST /api/works/{id}/presence` 携 `{session,state,instance_id?}`。同一用户的浏览器标签各有会话，状态为 `viewing / editing / away / offline`。前台每 30 秒续期，90 秒无心跳失效。只上报所在工作、应用和状态，个人空间不上报。
-- 应用草稿以 `instance + branch_user + target_version_id` 隔离。`base_revision` 冲突返回 HTTP 409，客户端以共同基线合并独立字段，同一字段由用户选择。恢复历史或选择保留本地改动会留存被替换的参数。
+- `cursor` is a decimal string used solely for reconnection. `refresh` indicates current workspace data should be reloaded, while `draft.<work_id>`, `presence.<work_id>`, and `run.progress` trigger partial refreshes. Multiple ephemeral events may share the same cursor. `role` is the connected account's latest role in this workspace, used to refresh menus and edit permissions. Events omit draft bodies, attachments, and pricing; clients cache separately by account and workspace. Full history is fetched from `/works/{id}/events`.
+- The [server](../backend/internal/collab/events.go) publishes a Redis notification after a transaction commits. Every 3 seconds it rechecks permissions and the database event sequence, hints progress updates while jobs are running, and sends a `heartbeat` roughly every 15 seconds when idle. Each connection lasts at most 4 minutes, after which the frontend reconnects with the latest cursor. On `revoked` or HTTP 401, 403, or 404, the client stops subscribing, clears caches, and reloads the workspace list. During a Redis outage, online presence markers may be missing, but committed works, reviews, and annotations still refresh from the database.
+- `membership` notifies clients to reload workspaces, the member directory, and team works. It fires after accepting or revoking invitations, changing invite permissions, reassigning direct managers, leaving, or demoting members. Organization-chart writes and work permission checks share a workspace transaction lock. Write transactions starting generation re-verify permissions and never reuse manager relationships cached during quoting.
+- `POST /api/works/{id}/presence` carries `{session,state,instance_id?}`. Each browser tab for the same user has its own session, with states `viewing / editing / away / offline`. Foreground tabs renew every 30 seconds and expire after 90 seconds without a heartbeat. Only the current work, app, and state are reported; personal workspaces do not report presence.
+- App drafts are isolated by `instance + branch_user + target_version_id`. A `base_revision` conflict returns HTTP 409; the client merges independent fields against their common baseline and lets the user resolve conflicts on the same field. Restoring history or choosing to keep local edits preserves the replaced parameters.
 
-## 画布 WebSocket 协议（第一版）
+## Canvas WebSocket Protocol (v1)
 
-第一版只做「广播复制」：任意客户端的画布操作通过 WebSocket 广播给同一画布
-的其他客户端，对方原样 apply 到 store。**不做** CRDT、不做 OT、不做完整
-冲突解决——并发编辑同一节点时是「最后写入获胜」。这对单人 + 偶发多人编辑
-够用。
+Version 1 performs broadcast replication only: canvas operations from any client are broadcast over WebSocket to all other clients on the same canvas, which apply them verbatim to their store. It does **not** perform CRDTs, OT, or full conflict resolution—concurrent edits to the same node follow last-write-wins. This is sufficient for single-user workflows with occasional multi-user editing.
 
-当前由 Go 服务的 [`internal/ws`](../backend/internal/ws/hub.go) 在 `/ws` 上实现：它原样转发 `op` 和 `presence`，并附加发送方的 `from_client_id` 与公开 `from_user_id`。React 前端目前只订阅 `workflow:` 房间接收运行进度，画布编辑通过 REST 保存（见[一致性边界](#一致性边界)）。下文 `ops` 示例中的节点结构沿用旧版 CanvasDoc，仅作协议说明。
+This is implemented by [`internal/ws`](../backend/internal/ws/hub.go) on `/ws` in the Go service: it forwards `op` and `presence` verbatim while attaching the sender's `from_client_id` and public `from_user_id`. The React frontend currently subscribes only to `workflow:` rooms for run progress; canvas edits are saved via REST (see [Consistency Boundaries](#consistency-boundaries)). The node structure in the `ops` example below follows the legacy `CanvasDoc` and is shown for protocol illustration only.
 
-## 连接
+## Connection
 
 ```
-wss://<host>/ws?room=canvas:<画布公开ID>
+wss://<host>/ws?room=canvas:<canvas_public_id>
 ```
 
-- 浏览器使用 `new WebSocket(url, ['artoday', 'auth.' + token])`，服务端只协商 `artoday`。反向代理须转发 `Sec-WebSocket-Protocol`，避免记录包含令牌的头部。
-- 连接成功后服务端推送 `room.joined`，包含 `room`、`client_id` 和 `peers`。每个在线连接包含 `client_id` 和公开 `user_id`。工作流进度订阅使用 `room=workflow:<运行公开ID>`。
+- Browsers connect with `new WebSocket(url, ['artoday', 'auth.' + token])`, and the server negotiates only `artoday`. Reverse proxies must forward `Sec-WebSocket-Protocol` and avoid logging headers containing tokens.
+- Upon connection, the server pushes `room.joined` containing `room`, `client_id`, and `peers`. Each online connection includes `client_id` and public `user_id`. Workflow progress subscriptions use `room=workflow:<run_public_id>`.
 
-## 客户端 → 服务端 / 服务端 → 客户端
+## Client → Server / Server → Client
 
-所有消息都是 JSON，必带 `type` 字段。
+All messages are JSON objects and must carry a `type` field.
 
-### `op` 编辑操作
+### `op` Edit Operations
 
 ```json
 {
   "type": "op",
   "user_id": 1,
   "ops": [
-    { "kind": "node.add",    "node": { /* CanvasNode */ } },
+    { "kind": "node.add",    "node": { "id": "abcd1234", "x": 0, "y": 0 } },
     { "kind": "node.update", "id": "abcd1234", "patch": { "x": 100 } },
     { "kind": "node.remove", "id": "abcd1234" },
-    { "kind": "doc.meta",    "patch": { "width": 1920, "background": { … } } }
+    { "kind": "doc.meta",    "patch": { "width": 1920 } }
   ]
 }
 ```
 
-服务端把 `ops` 原样广播给同 room 的其它连接。同一连接不回显。
+The server broadcasts `ops` verbatim to all other connections in the same room. Messages are not echoed back to the sending connection.
 
-### `presence` 鼠标位置（高频）
+### `presence` Cursor Position (High Frequency)
 
 ```json
-{ "type": "presence", "user_id": 1, "x": 240, "y": 120 }
+{
+  "type": "presence",
+  "user_id": 1,
+  "x": 240,
+  "y": 120
+}
 ```
 
-服务端广播，前端展示同伴鼠标光标。可选实现。
+Broadcast by the server so the frontend can display peer mouse cursors. Optional implementation.
 
 ### `pong` / `ping`
 
-客户端每 25s 发 `{"type":"ping"}`；服务端回 `{"type":"pong"}`。90s 内收不到任何消息的
-连接会被断开。
+Clients send `{"type":"ping"}` every 25s; the server replies with `{"type":"pong"}`. Connections that send no messages within 90s are disconnected.
 
-## 一致性边界
+## Consistency Boundaries
 
-- 任何不能用上面 op kind 表达的操作（例如本地撤销重做）**不广播**。每个
-  客户端的 history stack 是私有的。
-- 「保存」仍由发起方调用 REST `POST /api/projects/{id}/canvas/save`。
-  保存后服务端可以选择 broadcast 一条 `doc.snapshot`，但 MVP 不做。
+- Any operation that cannot be expressed with the `op` kinds above (such as local undo/redo) is **not broadcast**. Each client's history stack is private.
+- Saving is still performed by the initiating client via REST `POST /api/projects/{id}/canvas/save`. After saving, the server could optionally broadcast a `doc.snapshot`, though the MVP omits this.
 
-## 安全
+## Security
 
-- JWT 模式从登录令牌识别用户，忽略 URL 中的用户 ID。无权加入时拒绝握手。收发业务帧时复查令牌、账号状态及资源权限。
-- 画布房间限有效协作空间成员。查看者只能接收，所有者和编辑者可以发送编辑与在线状态。工作流进度只允许项目所属账号订阅，业务事件由服务端发送。
+- In JWT mode, the user is identified from the login token and any user ID in the URL is ignored. Unauthorized joins are rejected at handshake. Tokens, account status, and resource permissions are rechecked when sending or receiving application frames.
+- Canvas rooms are limited to valid workspace members. Viewers can only receive; owners and editors can send edits and presence updates. Workflow progress rooms allow subscriptions only from the project's owning account, and business events are emitted exclusively by the server.
 
-## 退化策略
+## Degradation Strategy
 
-WS 连接断开时前端**不阻塞**编辑——本地照常改本地 doc，只是不同步。重连后
-不主动 reconcile（MVP 接受偏差）。
+When the WebSocket connection drops, the frontend does **not** block editing—local edits continue against the local document without syncing. On reconnect, no active reconciliation is performed (the MVP accepts divergence).
 
 ---
 
-## CRDT 模式（已移除）
+## CRDT Mode (Removed)
 
-早期 Vue 前端曾通过 `VITE_COLLAB_MODE=yjs` 连接独立的 y-websocket 服务做字段级 CRDT 合并。当前 React 前端和 Go 后端都不包含 yjs 模式，只提供上面的 JSON 广播协议和团队工作事件。
+Earlier Vue frontends supported `VITE_COLLAB_MODE=yjs` to connect to an independent `y-websocket` service for field-level CRDT merging. Neither the current React frontend nor the Go backend includes `yjs` mode; only the JSON broadcast protocol and Team Work events above are provided.

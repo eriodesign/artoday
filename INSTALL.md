@@ -1,36 +1,36 @@
-# Install Artoday locally · 本机安装
+# Install Artoday locally
 
-[中文步骤](#中文步骤) · [AI installation](#ai-installation) · [Maintenance](#maintenance)
+**English** · [简体中文](docs/zh-CN/INSTALL.md)
 
-## 中文步骤
+[Quick steps](#quick-steps) · [AI installation](#ai-installation) · [Local development](#local-development) · [Maintenance](#maintenance)
 
-这是单机体验版。首次下载和构建需要联网，无需模型密钥。Windows 可选择 [Docker Compose](README.zh-CN.md#直接使用-docker-compose)，或在 WSL2 的 Linux 文件系统中尝试安装脚本。
+## Quick steps
 
-1. 下载仓库，在根目录打开终端。安装器需要 macOS 或 Linux、Python 3.9+ 和普通用户权限。直接使用 Docker Compose 无需 Python。
-2. 执行 `./install.sh auto`。本机依赖齐全时会直接运行，否则尝试正在运行的 Docker 和 Compose v2。只想用本机模式时运行 `./install.sh`。若下载的脚本没有执行权限，可用 `sh install.sh auto`。
-3. 打开终端显示的登录地址。通常是 `http://127.0.0.1:5173/login`，端口被其他程序占用时会另选。用本机文本编辑器打开隐藏文件 `.artoday/.env`，查看 `ADMIN_EMAIL` 和 `ADMIN_PASSWORD`（文件底部也预留了模型密钥配置项的注释）。请勿发送该文件或截图。
-4. 留意终端最后的**状态与缺失项清单**：首次安装未填密钥时处于演示模式，安装器会明确列出缺少的模型密钥、按当前配置仍缺失的生成能力（如视频、配音、媒体工具）以及未启用的可选功能（邮件注册、R2 云存储）。随时可用 `./install.sh status` 或 `./install.sh doctor` 再次查看。真实生成需要配置密钥并重启（`./install.sh stop && ./install.sh`），可能产生费用。
+This is a single-machine local installation. The first download and build require internet access, with no model keys needed. On Windows, use [Docker Compose](README.md#direct-docker-compose) or try the installer script inside the Linux filesystem under WSL2.
 
-| 操作 | 命令 |
+1. Download or clone the repository and open a terminal in the repository root. The installer requires macOS or Linux, Python 3.9+, and regular user privileges. Using Docker Compose directly does not require Python.
+2. Run `./install.sh auto`. It runs natively when local dependencies are present; otherwise it falls back to a running Docker engine with Compose v2. Run `./install.sh` if you only want native mode. If the downloaded script does not have execute permission, run `sh install.sh auto`.
+3. Open the login URL printed in the terminal. It is usually `http://127.0.0.1:5173/login`, or another free port if 5173 is already in use. Open the hidden file `.artoday/.env` in a local text editor to read `ADMIN_EMAIL` and `ADMIN_PASSWORD` (commented placeholders for model keys are also included at the bottom of the file). Never share this file or screenshots of it.
+4. Review the **status and missing-items checklist** printed at the end: on a fresh install without keys, Artoday starts in demo mode, and the installer clearly lists missing model keys, generation capabilities still unavailable under the current setup (such as video, voiceover, or media tools), and disabled optional features (email sign-up, R2 cloud storage). You can run `./install.sh status` or `./install.sh doctor` at any time to check again. Live generation requires configuring keys and restarting (`./install.sh stop && ./install.sh`), and may incur charges.
+
+| Action | Command |
 | --- | --- |
-| 检查本机依赖、Docker 与当前配置缺失项 | `./install.sh doctor` |
-| 首次指定 Docker 模式 | `./install.sh docker` |
-| 本机开发，前端热更新 | `./install.sh dev` |
-| 查看登录地址、服务状态与未配置项 | `./install.sh status` |
-| 待任务完成后停止 | `./install.sh stop` |
-| 重新启动原来的实例 | `./install.sh` |
-| 已停止、备份并更新源码后重新构建和启动 | `./install.sh update` |
+| Check native dependencies, Docker, and unconfigured items | `./install.sh doctor` |
+| Select Docker mode for a fresh installation | `./install.sh docker` |
+| Run native development mode with frontend hot reload | `./install.sh dev` |
+| Show login URL, service status, and unconfigured items | `./install.sh status` |
+| Stop services after active jobs finish | `./install.sh stop` |
+| Resume an existing instance | `./install.sh` |
+| Rebuild and start after stopping, backing up, and updating source | `./install.sh update` |
 
-本机模式需要 Go 1.24+、Node.js 22.13+、npm、MySQL 8 服务端和客户端、Redis 6+（或 Valkey）、FFmpeg 和 ffprobe。安装器会逐项列出检测到的路径、实际版本和缺失项，并给出安装/升级建议，不会自行提权安装系统软件。安装好软件即可，无需启动系统数据库。首次构建较慢，可在终端查看分步进度。本机运行日志在 `.artoday/install.log`。
+Native mode requires Go 1.24+, Node.js 22.13+, npm, MySQL 8 server and client, Redis 6+ (or Valkey), FFmpeg, and ffprobe. The installer lists each detected path, actual version, and missing requirement along with install/upgrade suggestions, and never elevates privileges to install system software. You only need the binaries installed—no need to start system database services. The first build takes a while; watch the terminal for step-by-step progress. Local runtime logs are stored in `.artoday/install.log`.
 
-Docker 常见排查：
-- 提示 `docker.raw.sock: connection refused` 或 `Cannot connect to the Docker daemon`：请先打开 Docker Desktop 完成首次引导，等左下角显示 **Engine running**，或在终端确认 `docker info` 正常（使用 Colima/OrbStack 时先检查 `docker context ls`）。
-- 拉镜像报 `Get "https://registry-1.docker.io/v2/": EOF`（即使系统已开代理/TUN）：检查 **Docker Desktop → Settings → Resources → Proxies** 是否残留过期手动代理 IP，并在 **Settings → Docker Engine** 清理失效的 `registry-mirrors` 后重启 Docker。
-- 构建阶段报 `load metadata ...: 401 Unauthorized`：通常是过期 Docker Hub 登录态（先 `docker logout`），或旧版 Docker Compose（如 `v2.2.x`）的 BuildKit 鉴权缺陷——升级 Docker Desktop，或先手动 `docker pull golang:1.24-alpine alpine:3.21 node:24-alpine nginx:alpine` 后再执行构建。
+Common Docker troubleshooting:
+- `docker.raw.sock: connection refused` or `Cannot connect to the Docker daemon`: Open Docker Desktop and complete first-run setup until the bottom-left indicator shows **Engine running**, or verify `docker info` succeeds in the terminal (if using Colima or OrbStack, check `docker context ls` first).
+- Image pulls fail with `Get "https://registry-1.docker.io/v2/": EOF` (even when a system proxy/TUN is enabled): Check **Docker Desktop → Settings → Resources → Proxies** for stale manual proxy IPs, remove broken `registry-mirrors` entries under **Settings → Docker Engine**, and restart Docker.
+- Build fails with `load metadata ...: 401 Unauthorized`: Usually caused by an expired Docker Hub login (run `docker logout` first) or a BuildKit auth bug in older Docker Compose versions (such as `v2.2.x`). Upgrade Docker Desktop, or pull the base images manually with `for image in golang:1.24-alpine alpine:3.21 node:24-alpine nginx:alpine; do docker pull "$image" || break; done` before rebuilding.
 
-始终在同一目录用同一方式管理。不要删除 `.artoday`、更换 `APP_KEY` 或切换到手动 Compose。备份时先停止，保存整个 `.artoday`，Docker 模式还要备份对应的数据库、缓存、文件和密钥卷。更新源码前检查发布说明。模型配置参考 [providers.md](docs/providers.md)，安装器使用 `.artoday/.env`。修改后停止并重新启动，已创建账号的密码不会随文件改变。
-
-开发模式沿用本机安装器的数据库和密钥。已有预览服务时，等任务完成后执行 `./install.sh stop`，再运行 `./install.sh dev`。修改 Go 代码后，停止并重新执行开发命令。要用最新代码预览编译版，停止后运行 `./install.sh update`。Docker 用户请在另一个目录开发。
+Always manage an instance from the same directory using the same method. See [Local development](#local-development) and [Maintenance](#maintenance) below for dev mode, backups, updates, and [provider settings](docs/providers.md).
 
 ## AI installation
 

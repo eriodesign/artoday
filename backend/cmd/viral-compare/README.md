@@ -1,16 +1,18 @@
-# 复核视频模型实测数据
+# Auditing Video Model Benchmark Data
 
-在 `backend` 目录运行。需要 Go、FFmpeg 和 ffprobe。只读取本地文件，不会调用生成服务。
+> **English** · [简体中文](../../../docs/zh-CN/viral-compare.md)
+
+Run from the `backend` directory. Requires Go, FFmpeg, and ffprobe. Reads local files only and never calls any generation service.
 
 ```sh
 go run ./cmd/viral-compare source.mp4 candidate-a.mp4 candidate-b.mp4 > comparison.jsonl
 ```
 
-每个文件返回一行 JSON，第一行为原片。请把不同原片分别运行。时间单位均为秒。
+Outputs one JSON line per file, with the source video on the first line. Run different source videos separately. All times are in seconds.
 
-- 文档页的色块取自 `full_track.quiet`，总计取自 `full_track.quiet_s`。对完整的第一条音轨解码，包含片头片尾，保留编解码器补齐的采样。音频时长 `full_track.duration` 可能和视频 `duration` 略有差异。
-- 对照播放器时间时优先使用 `playback_track`，缺省时沿用 `full_track`。当按播放时间戳对齐的音轨与解码音轨或视频长度相差至少 40 毫秒时，工具额外输出这一组数据。它补齐音轨晚起、提前结束的空白并截去画面结束后的声音，使用相同的低音量算法，保留原有文档数据。
-- 对 8 kHz 单声道有符号 16 位音频，每 160 个采样计算一次均方值，向下取整。忽略末尾不足 20 毫秒的采样。将 N 个均方值升序排列，取从 0 开始的第 `floor(0.9 × N)` 项作为 P90。连续至少 12 帧（240 毫秒）严格低于 `floor(P90 / 126)`（约低 21 dB）才计入。
-- `full_track.audio` 为 `none`（无音轨）、`silent`（完整帧能量全为零）或 `insufficient`（没有完整帧或阈值取整后为零）时，合计为 `null`。有效混音为 `mixed`，有音频但没有达标区间时，合计为 0。
-- `detected_cuts` 是各片独立检测到的镜头起点，含 0。`reference_windows` 在所有成片上使用原片切点，按各自帧率定位，短片仅比较重叠部分。窗口中的 `signals` 沿用工作台逐镜分析，使用各镜自己的 P90、约 20 dB 降幅和 120 毫秒下限。请勿将窗口合计用于文档页的整轨对照。
-- 背景音乐会覆盖部分停顿，镜头移动和额外切点也会造成画面运动峰值。语气、口音、人物动作和嘴形仍需结合原片回放判断。
+- Documentation page color blocks come from `full_track.quiet`, and totals come from `full_track.quiet_s`. The entire first audio track is decoded, including intro and outro, preserving codec-padded samples. The audio duration `full_track.duration` may differ slightly from the video `duration`.
+- Prefer `playback_track` when matching player timestamps, falling back to `full_track` when absent. The tool emits this extra group whenever the playback-timestamp-aligned audio track differs from the decoded audio track or the video duration by at least 40 ms. It pads silence for late-starting or early-ending audio, trims audio after the video ends, applies the same low-volume algorithm, and preserves the original documentation dataset.
+- On 8 kHz mono signed 16-bit audio, compute the mean-square value every 160 samples and floor it to an integer. Ignore trailing samples shorter than 20 ms. Sort the N mean-square values in ascending order and take the 0-based `floor(0.9 × N)` element as P90. Only runs of at least 12 consecutive frames (240 ms) strictly below `floor(P90 / 126)` (about 21 dB quieter) are counted.
+- When `full_track.audio` is `none` (no audio track), `silent` (all complete frames have zero energy), or `insufficient` (no complete frames or the floored threshold is zero), the total is `null`. Valid mixed audio is `mixed`; when audio is present with no qualifying intervals, the total is `0`.
+- `detected_cuts` lists shot start times detected independently for each clip, including `0`. `reference_windows` uses the source clip's cut points across all rendered clips, mapped by each clip's frame rate, comparing only the overlapping portion for shorter clips. The `signals` in each window match the studio's per-shot analysis, using each shot's own P90, an approximately 20 dB drop, and a 120 ms minimum duration. Do not use window totals for the documentation page's full-track comparison.
+- Background music can mask some pauses, and camera motion or extra cuts can also cause visual motion spikes. Tone, accent, character motion, and lip sync still require judging against playback of the source video.

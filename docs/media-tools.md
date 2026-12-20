@@ -1,49 +1,51 @@
-# Creator 媒体工具
+# Creator Media Tools
 
-## 启用顺序
+> **English** · [简体中文](zh-CN/media-tools.md)
 
-1. 确认 Creator 使用的算汐 API Key 已开通所需工具及通用图像模型。在 Creator 服务端配置 `RUST_AI_BASE_URL`。在 Creator BM 的 /bm/engine 设置平台专用密钥，生产环境启用 CREDITS_MODE=enforce。用户购买和使用积分。不要把供应商密钥写到前端或路由配置。
-2. 部署 Creator 后端时按项目迁移流程执行 `2026_12_13_000042_media_routes.sql`，创建 `ai_media_routes`，保留已有模型、积分、任务和素材。没有配置行的操作使用内置推荐值。
-3. 进入 BM 的「媒体工具」页面 `/bm/media-tools`，刷新目录后选择操作、主备模型、分辨率、每次美元上限和适用的补充指令。载入推荐值后需要保存才会生效。改动记录在管理日志中。
-4. 用普通账户进入「应用中心 → 媒体工具」页面 `/apps/tools`，上传自有或已获授权的素材，在「开始处理」按钮查看自动更新的预计积分，点击一次提交。任务中心查看结果。先用测试密钥验证正常、停用、超限、失败退款和素材归属，再开放工具。
+## Activation Order
 
-## 路由规则
+1. Confirm that the SuanXi API key used by Creator has the required tools and general image models enabled. Configure `RUST_AI_BASE_URL` on the Creator backend. Set the platform-dedicated key in Creator BM at `/bm/engine`, and enable `CREDITS_MODE=enforce` in production. Users purchase and spend credits. Never place provider keys in frontend code or route configuration.
+2. When deploying the Creator backend, run `2026_12_13_000042_media_routes.sql` through the project migration workflow to create `ai_media_routes` while preserving existing models, credits, jobs, and assets. Operations without a configured row use built-in recommended defaults.
+3. Open BM's **Media Tools** page (`/bm/media-tools`), refresh the catalog, and configure each operation's primary and fallback models, resolution, per-run USD cap, and applicable supplementary instructions. Loading recommended values does not take effect until saved. Changes are logged in the admin audit log.
+4. Sign in with a regular account, go to **App Center → Media Tools** (`/apps/tools`), upload owned or authorized assets, check the auto-updating estimated credits on the **Start Processing** button, and click once to submit. View outputs in the Task Center. First test normal runs, disabled routes, over-cap rejections, failure refunds, and asset ownership with a test key before opening the tools.
 
-BM 只配置媒体工作台的 12 个图片工具和 4 个视频工具。工作台按平台密钥列出可用工具和分辨率。管理员使用相同的平台目录，未配置平台密钥时可用服务端 `RUST_AI_CATALOG_KEY` 预览只读目录。只读密钥不参与用户生成。算汐改价或调整权限后可以手动刷新 BM 目录，用户端缓存有效期最长约 5 分钟。算汐仍会在请求时校验权限与费用。
+## Routing Rules
 
-| 用途 | 推荐起点 | 可以调整的内容 |
+BM configures only the 12 image tools and 4 video tools in the Media Tools workbench. The workbench lists available tools and resolutions based on the platform key. Administrators use the same platform catalog; when no platform key is configured, the server's `RUST_AI_CATALOG_KEY` can preview a read-only catalog. Read-only keys never participate in user generations. After SuanXi changes pricing or permissions, the BM catalog can be refreshed manually; client-side caches remain valid for up to about 5 minutes. SuanXi still checks permissions and fees at request time.
+
+| Purpose | Recommended Starting Point | Configurable Options |
 | --- | --- | --- |
-| 透明抠图、白底、纯色背景、主图标准化 | 专用抠图模型 | 背景色、方图边长、留白在本地处理。无透明度或全空前景会报错 |
-| 高清增强、去水印、清除文字 | 对应原生模型 | 超分可选已开档位。去水印也能改为生成模型，需选择分辨率 |
-| 精准消除、局部重绘 | Eraser、FLUX Fill | 涂抹白色选区。重绘需指令。选区外使用原始像素 |
-| 虚拟试衣 | Bria，备用 Nano Banana | 先传人物，再传 1–3 张不同的服饰图 |
-| 图片翻译 | GPT Image Flare | 可改用原生翻译。选择目标语言，检查包装文字和商标 |
-| 商品场景 | Seedream Flash，备用 Nano Banana | 补充场景与保真指令 |
-| 视频增强、去水印、换背景、消除 | 对应原生视频模型 | 每次一条 MP4，可选背景图或指定消除对象。普通非分片视频上限 20 MiB，向上取整，最低 3 秒 |
+| Cutout, White Background, Solid Background, Standardize | Dedicated cutout model | Background color, square side length, and padding are processed locally. Missing transparency or a completely empty foreground returns an error |
+| HD Upscale, Remove Watermark, Remove Text | Corresponding native models | Upscale lets you pick enabled tiers. Remove Watermark can also switch to a generative model, which requires choosing a resolution |
+| Erase, Inpaint | Eraser, FLUX Fill | Paint a white selection mask. Inpaint requires instructions. Pixels outside the mask use the original pixels |
+| Virtual Try-On | Bria, fallback Nano Banana | Upload the person photo first, then 1–3 distinct garment images |
+| Image Translation | GPT Image Flare | Can switch to a native translation model. Select the target language and verify packaging text and trademarks |
+| Product Scene | Seedream Flash, fallback Nano Banana | Add scene and fidelity instructions |
+| Video Enhance, Remove Watermark, Swap Background, Erase | Corresponding native video models | One MP4 per run, with optional background image or target erase object. Standard non-chunked video cap is 20 MiB; billed duration rounds up with a 3-second minimum |
 
-- 工作台操作用 `args.media_tool` 请求专用路由。应用、画布和模板的 `market_app` 只标记来源。历史数据库里保留的应用路由不会出现在 BM，也不参与报价。
-- 应用跟随节点。指定模型优先，其次为个人节点设置、个人类别设置、平台节点设置、平台类别设置，最后交给引擎。BM 的「模型与价格」显示默认调用模型和来源。「模型与节点默认值」用于调整平台设置。
-- 选择模型 ID 可跟随授权渠道顺序，选择具体 code 可锁定线路。需要固定主备顺序时填两个不同的 code。退役、未授权、禁用、只提供公开参考价及不满足档位、参考图数量或预算的线路会被排除。专用工具不出现在通用生图选择器。
-- 单次限额为美元，0 表示不另设上限。图片按一次输出，视频按整条收费。可用主备按较高者预留。工作台确认时将每项报价上限写入任务，执行时重新检查，提交算汐时再带微美元上限。预估后涨价导致无可用线路时，重新询价并确认。
-- 仅在没有可用主线路或收到符合条件的失败终态时才考虑备用线路。遇到审核拒绝、权限错误、取消或超时不重复提交。主线路成功只按实际金额结算。供应商账单与内部积分分别核对。
-- 普通批处理最多 12 张原图。图片使用 PNG、JPEG 或 WebP，单个文件最多 20 MiB。多张大图合计还受网关及反向代理的请求体大小限制。操作中切换工具会清空当前表单。
+- Workbench operations request dedicated routes via `args.media_tool`. `market_app` on apps, canvases, and templates only tags origin. Legacy app routes retained in the database do not appear in BM and do not participate in quoting.
+- Apps follow node configuration. An explicitly specified model takes priority, followed by personal node settings, personal category settings, platform node settings, platform category settings, and finally the engine. BM's **Models and pricing** shows the default invoked model and its source; **Model & Node Defaults** adjusts platform settings.
+- Choosing a model ID follows authorized channel priority order; choosing a specific `code` pins the route. To pin primary and fallback order, enter two different `code` values. Retired, unauthorized, disabled, public-reference-price-only routes, and routes not meeting tier, reference-image count, or budget requirements are excluded. Dedicated tools do not appear in the general image-model picker.
+- The per-run cap is in USD, where `0` means no additional cap. Images are billed per output and videos per full clip. Among eligible primary and fallback routes, the higher quote is reserved. Workbench confirmation writes each item's quoted cap into the job, rechecks it during execution, and sends the micro-USD cap when submitting to SuanXi. If a price increase after quoting leaves no eligible route, re-quote and confirm again.
+- The fallback route is considered only when no primary route is available or an eligible terminal failure occurs. Policy rejections, permission errors, cancellations, and timeouts are never resubmitted. When the primary route succeeds, settlement uses only the actual cost. Provider invoices and internal credits are reconciled separately.
+- Standard batch processing supports up to 12 source images. Images must be PNG, JPEG, or WebP, up to 20 MiB per file. Combined sizes of multiple large images are also subject to gateway and reverse-proxy request body limits. Switching tools mid-operation clears the current form.
 
-## 验收记录
+## Acceptance Record
 
-在隔离的 MySQL 和 Redis 环境中，使用模拟上游线路和存储验证了全部 16 项工具的任务链路。覆盖 3.1 秒视频按 4 秒计费、预算下调拒绝、主线路失败退款、备用成功结算和审核拒绝停止。模拟结果用于验证程序逻辑。真实画质、延迟、上游计费和供应商可用性应单独验证。
+In an isolated MySQL and Redis environment, the job pipelines for all 16 tools were verified using simulated upstream routes and storage. Coverage included 3.1-second video billed as 4 seconds, rejection after lowering the budget, primary-route failure refunds, fallback success settlement, and halting on policy rejection. Simulated results validate program logic only. Real image quality, latency, upstream billing, and provider availability must be verified separately.
 
-## 部署初始化
+## Deployment Initialization
 
-在后端目录运行 `go run ./cmd/media-init`，按照执行生成任务的平台账户报价校验推荐配置和现有启用的路由。未配置平台密钥时，只读目录仅用于预览。核对价格、模型代码及授权后，使用 `go run ./cmd/media-init -apply` 在一个事务中写入缺失项和部署日志。已有配置含已停用项均保留。新建工具使用目录中的模型 ID，默认单次上限为 0。已有配置需要通过 BM 单独修改。0 仅关闭路由的额外限额，仍需核对用户确认的报价和可用积分。
+Run `go run ./cmd/media-init` in the backend directory to validate recommended settings and existing enabled routes against quotes for the platform account executing generations. Without a platform key configured, the read-only catalog is used for preview only. After checking prices, model codes, and authorizations, run `go run ./cmd/media-init -apply` to write missing entries and a deployment log in a single transaction. Existing entries—including disabled ones—are preserved. Newly created tools use model IDs from the catalog with a default per-run cap of `0`. Existing entries must be edited individually in BM. Setting `0` only disables the route's extra cap; user-confirmed quotes and available credits are still verified.
 
-## 媒体工作台输出比例
+## Media Workbench Output Aspect Ratios
 
-每个 `media:*` 处理节点的 `args.output_aspect` 默认值为 `original`，批量图片逐项读取原图尺寸。可选 `1:1`、`3:4`、`4:3`、`9:16`、`16:9`、`4:5`、`5:4`、`2:3`、`3:2`。主图标准化使用输出长边和留白。生成线路按支持的画幅请求，结果再等比适配目标画幅，必要时补边。透明抠图保留透明边。视频处理需要服务进程能调用 ffprobe 和带 libx264 的 ffmpeg，画幅一致时直接保留原视频流，转换时尺寸按偶数像素取整。
+Each `media:*` processing node defaults `args.output_aspect` to `original`, reading each source image's dimensions individually in batches. Supported options are `1:1`, `3:4`, `4:3`, `9:16`, `16:9`, `4:5`, `5:4`, `2:3`, and `3:2`. Standardize uses output long edge and padding. Generative routes request a supported aspect ratio and proportionally fit the output into the target aspect ratio, padding edges when needed. Cutout preserves transparent padding. Video processing requires the service process to call `ffprobe` and `ffmpeg` with `libx264`; matching aspect ratios pass through the original video stream directly, and conversions round dimensions to even pixel counts.
 
-工作台直接读取工具目录的 unit_prices。图片按单价乘张数，虚拟试衣默认按一张服饰图算，视频展示最低 3 秒起价。超过 3 秒的视频在读取时长或切换分辨率时使用 dry_run 获取 estimate.credits 和 estimate.total_usd。选区只在提交时上传，不参与计价。提交时以当前报价的 total_usd 设置 max_cost_usd，价格上涨后需重新确认。
+The workbench reads `unit_prices` directly from the tool catalog. Images multiply unit price by image count, Virtual Try-On defaults to one garment image, and videos display the 3-second minimum starting price. Videos longer than 3 seconds call `dry_run` when reading duration or changing resolution to obtain `estimate.credits` and `estimate.total_usd`. Selection masks are uploaded only on submission and do not affect pricing. Submission sets `max_cost_usd` to the current quote's `total_usd`; if prices rise, reconfirmation is required.
 
-上游默认地址为 `https://api.suanxi.app`。可用 `RUST_AI_BASE_URL` 覆盖，客户端统一添加 `/v1`。目录、账户报价和实际生成共用同一上游。
+The default upstream URL is `https://api.suanxi.app`. It can be overridden with `RUST_AI_BASE_URL`, and the client uniformly appends `/v1`. Catalog lookups, account quoting, and actual generations all share the same upstream.
 
-### 应用与原图画幅
+### Apps and Original Image Aspect Ratios
 
-有原图的应用默认跟随原图（`aspect_ratio: auto`，逐图编辑也兼容省略该字段），文生图默认 3:4。逐图编辑按每张原图计算，多参考图生成按首张参考图计算。原地编辑遇到模型不支持的比例时，先临时补边，再按结果分辨率去除对应边缘。指定其他画幅时可能补边或重新构图。跟随原图保留宽高比，不保证模型输出的像素位置、细节或分辨率完全不变。
+Apps with source images default to matching the source image (`aspect_ratio: auto`; per-image editing also accepts omitting this field), while text-to-image defaults to `3:4`. Per-image edits compute per source image, and multi-reference generations compute from the first reference image. When an in-place edit encounters an aspect ratio unsupported by the model, temporary padding is applied first and the corresponding edges are removed at the output resolution. Specifying another aspect ratio may pad or recompose the image. Matching the original image preserves aspect ratio without guaranteeing identical pixel alignment, fine details, or resolution in the model output.
