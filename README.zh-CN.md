@@ -73,7 +73,7 @@ cd artoday
 <details>
 <summary>不用 Docker，直接在本机运行</summary>
 
-准备 Go 1.24+、Node.js 22+ 和 npm、MySQL 8 服务端及客户端、Redis 7+、FFmpeg 和 ffprobe。先执行 `./install.sh doctor` 检查环境，再执行 `./install.sh` 完成全新安装。安装器会单独启动本机数据库服务。
+准备 Go 1.24+、Node.js 22.13+ 和 npm、MySQL 8 服务端及客户端、Redis 7+、FFmpeg 和 ffprobe。先执行 `./install.sh doctor` 检查环境，再执行 `./install.sh` 完成全新安装。安装器会单独启动本机数据库服务。
 
 </details>
 
