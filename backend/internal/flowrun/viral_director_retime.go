@@ -223,6 +223,14 @@ func retimePose(ctx context.Context, source []byte, c clipInfo, cut timedCut, fp
 		}
 	}
 	ratio := cut.keep / float64(cut.frames)
+	// Derive both ends from the same clock. Rounding each duration
+	// independently can move a join or the last sample past the cut.
+	boundary := func(frame int) float64 {
+		if frame == cut.frames {
+			return cut.start + cut.keep
+		}
+		return cut.start + ratio*float64(frame)
+	}
 	// Coalesce unedited runs. An unmodified shot never requires a fresh
 	// input or audio boundary if nothing changes on either side.
 	var parts []timedCut
@@ -231,8 +239,8 @@ func retimePose(ctx context.Context, source []byte, c clipInfo, cut timedCut, fp
 			return
 		}
 		part := cut
-		part.start += ratio * float64(from)
-		part.keep = ratio * float64(to-from)
+		part.start = boundary(from)
+		part.keep = boundary(to) - part.start
 		part.frames = frames
 		parts = append(parts, part)
 	}
@@ -244,8 +252,8 @@ func retimePose(ctx context.Context, source []byte, c clipInfo, cut timedCut, fp
 		if last-first >= 2*fps {
 			shot := cut
 			shot.frames = last - first
-			shot.start += float64(first) * ratio
-			shot.keep = float64(shot.frames) * ratio
+			shot.start = boundary(first)
+			shot.keep = boundary(last) - shot.start
 			pivot, offset := poseAnchor(a[first:last], b[first:last], shot, fps)
 			if pivot != 0 {
 				pivot = quietPivot(ctx, c, shot, pivot, offset, fps)

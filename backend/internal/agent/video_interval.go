@@ -287,16 +287,29 @@ func encodeVideoInterval(ctx context.Context, src, path string, r *videoInterval
 	packetBudget := int(math.Ceil(seconds)) * audioRate / aacFrame
 	samples := min(frames*(audioRate/fps), (packetBudget-1)*aacFrame)
 	args := []string{"-nostdin", "-v", "error", "-xerror", "-y", "-protocol_whitelist", "file",
-		"-ss", fmt.Sprintf("%.6f", r.start), "-i", src, "-t", fmt.Sprintf("%.6f", seconds),
-		"-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "-1", "-map_chapters", "-1",
+		"-ss", fmt.Sprintf("%.6f", r.start), "-i", src}
+	// Some FFmpeg builds can stall on apad when a seek leaves no audio
+	// packets at all. Supply a finite silence source for known quiet tails.
+	audio := "0:a:0?"
+	if info.HasAudio && info.AudioEnd > 0 && r.start >= info.AudioEnd {
+		args = append(args, "-f", "lavfi", "-i", fmt.Sprintf("anullsrc=r=%d:cl=stereo:d=%.6f", audioRate, seconds))
+		audio = "1:a:0"
+	}
+	args = append(args, "-t", fmt.Sprintf("%.6f", seconds),
+		"-map", "0:v:0", "-map", audio, "-map_metadata", "-1", "-map_chapters", "-1",
 		"-vf", "fps=30:start_time=0:round=down,tpad=stop_mode=clone:stop_duration=0.2,scale='min(iw,1920)':'min(ih,1920)':force_original_aspect_ratio=decrease:force_divisible_by=2",
-		"-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"}
+		"-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p")
 	if info.HasAudio {
 		args = append(args, "-af", fmt.Sprintf("aresample=%d:async=1:first_pts=0,apad=whole_len=%d,atrim=end_sample=%d", audioRate, samples, samples),
 			"-c:a", "aac", "-b:a", "128k")
 	}
 	args = append(args, "-movflags", "+faststart", path)
-	if err := exec.CommandContext(ctx, "ffmpeg", args...).Run(); err != nil {
+	encodeCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	if err := exec.CommandContext(encodeCtx, "ffmpeg", args...).Run(); err != nil {
+		if encodeCtx.Err() != nil {
+			return empty, encodeCtx.Err()
+		}
 		return empty, errVideoIntervalCut
 	}
 	cut, err := videoanalysis.Probe(ctx, path)
