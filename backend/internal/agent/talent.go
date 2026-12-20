@@ -13,8 +13,8 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 模特库（talent）：多视图身份包。参考图带 TalentID 时，服务端在这里加载身份描述并检查授权——
-// 停用 / 授权过期的模特不能再用于生成（运行中途过期也会在下一步被拦下）。
+// For each reference with a TalentID, load its multi-view identity and verify consent.
+// Recheck every step so expiry or deactivation also blocks runs in progress.
 
 // ErrTalentUnavailable means the talent is missing, not owned, disabled or its consent expired.
 var ErrTalentUnavailable = errors.New("模特不可用：已停用、授权已过期或不存在")
@@ -80,8 +80,8 @@ func (e *Engine) prepareRefs(ctx context.Context, userID int64, req *StreamReque
 // references in one group are the same person.
 func TalentGroup(id int64) string { return "talent:" + pubid.Encode(id) }
 
-// 视图名的约定（生成多视图、识别头部角度、挑选参考都用同一套）：
-// left / right 指脸朝向画面的左边 / 右边。
+// Generation, pose recognition and reference selection share the following view naming convention.
+// Left and right describe the direction a face points on screen.
 var poseFallback = map[string][]string{
 	"front":         {"front", "3q_left", "3q_right"},
 	"3q_left":       {"3q_left", "profile_left", "front"},
@@ -210,7 +210,7 @@ func TalentViewLimit(args map[string]any) int {
 // front plus views matching the target photo's head pose, and the identity text
 // for raw prompts ({n} templates). Refuses disabled / expired talents.
 func (e *Engine) toolTalentPack(ctx context.Context, stream *AGUIStream, req *StreamRequest, userID int64, apiKey, tcID string, args map[string]any) (map[string]any, error) {
-	tid := pubid.FromAny(args["talent_id"]) // 对外 id（画布 / 流程图里）或旧的数字
+	tid := pubid.FromAny(args["talent_id"]) // Public ID from a canvas or graph, or a legacy numeric ID
 	if tid <= 0 {
 		return nil, errors.New("请选择模特")
 	}
@@ -245,7 +245,7 @@ func (e *Engine) toolTalentPack(ctx context.Context, stream *AGUIStream, req *St
 	names := make([]string, len(picked))
 	labels := make([]string, len(picked))
 	for i, v := range picked {
-		// 私有文件给浏览器的链接要带签名（落到画布上直接显示）；引擎读文件时会去掉查询串
+		// Sign private URLs for browser display. The engine strips the query before reading the file.
 		images[i], remotes[i], sizes[i], names[i], labels[i] = e.Storage.SignPrivateURL(v.URL), v.Remote, [2]int{v.W, v.H}, v.View, firstNonEmpty(viewLabel(v.View), v.View)
 	}
 	return map[string]any{

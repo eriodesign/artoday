@@ -112,7 +112,7 @@ func TestResolveFromListPriorityAndDynamicActivation(t *testing.T) {
 	if ts.Active[0].Skill.ID.Int64() != 2 || ts.Active[0].Reason != "slash" {
 		t.Fatalf("expected user skill #2 to win /main-set slash, got id=%d reason=%s", ts.Active[0].Skill.ID.Int64(), ts.Active[0].Reason)
 	}
-	// Manual skill should NOT auto-activate even though its trigger matches "主图"
+	// A manual skill stays inactive even if its main-image trigger matches.
 	for _, a := range ts.Active {
 		if a.Skill.ID.Int64() == 5 {
 			t.Fatalf("manual skill must not auto-activate")

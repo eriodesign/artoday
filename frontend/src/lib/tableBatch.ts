@@ -5,12 +5,15 @@ import type { TemplateShape } from '@/lib/templateApp'
 import type { ParamSpec } from '@/lib/opNodes'
 
 /**
- * 表格批量（CLAUDE.md §35 T2）：一行一个商品——每行自己的图、文案、平台……
- * 从 Excel 复制粘贴（制表符分隔）或上传 CSV；列按表头自动对上表单项，对不上的手动选。
- * 单张图与多图组均可逐行覆盖，留空继承表单。
+ * Batch one product per spreadsheet row. Accept pasted Excel TSV or uploaded CSV, match headers
+ * automatically and allow manual mapping. Override individual photos or groups per row and inherit the
+ * form when blank.
  */
 
-/** 解析 CSV / TSV：支持引号、引号里的逗号和换行、"" 转义；有制表符就按 Excel 粘贴处理 */
+/**
+ * Parse quoted CSV or TSV, including embedded commas, newlines and escaped double quotes. Tabs indicate
+ * pasted spreadsheet data.
+ */
 export function parseTable(text: string): string[][] {
   const src = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n')
   const firstLine = src.split('\n', 1)[0] ?? ''
@@ -58,7 +61,10 @@ export type BatchTarget =
   | { id: string; kind: 'text'; label: string; ref: string }
   | { id: string; kind: 'field'; label: string; ref: string; spec: ParamSpec }
 
-/** 能按行填的表单项：批量上传框、要填的文本、露出的参数（模型 / 模特除外：整批统一） */
+/**
+ * Allow per-row overrides for batch uploads, text and exposed settings. Share the model and talent across
+ * the batch.
+ */
 export function batchTargets(shape: TemplateShape): BatchTarget[] {
   return [
     ...shape.slots
@@ -87,11 +93,11 @@ export function batchTargets(shape: TemplateShape): BatchTarget[] {
 
 const norm = (s: string) => s.toLowerCase().replace(/[\s_（）()·:：*]/g, '')
 
-/** 表头自动对应：名称一样（忽略空格括号）或包含 */
+/** Match headers exactly or by inclusion after ignoring spaces and parentheses. */
 export function autoMap(headers: string[], targets: BatchTarget[]): Record<string, number> {
   const out: Record<string, number> = {}
   const used = new Set<number>()
-  // 优先匹配所有完整表头，避免短名称抢占另一字段的专用列。
+  // Match all full headers first so short names cannot claim another field's dedicated column.
   for (const t of targets) {
     const i = headers.findIndex((h, j) => !used.has(j) && norm(h) === norm(t.label))
     if (i >= 0) {
@@ -120,7 +126,7 @@ export function autoMap(headers: string[], targets: BatchTarget[]): Record<strin
   return out
 }
 
-/** 一格的值 → 参数值；不合法返回 error */
+/** Convert a cell to a parameter or return an error for invalid values. */
 export function cellToArg(spec: ParamSpec, raw: string): { value?: any; error?: string } {
   const v = raw.trim()
   if (!v) return {}
@@ -140,7 +146,7 @@ export function cellToArg(spec: ParamSpec, raw: string): { value?: any; error?: 
 
 export interface BatchRow {
   index: number
-  /** 每个批量上传框：文件名或链接 */
+  /** Filename or link for each batch upload slot. */
   images: Record<string, string>
   overrides: Record<string, Record<string, any>>
   errors: string[]
@@ -192,7 +198,7 @@ export function validateBatchFields(rows: BatchRow[], shape: TemplateShape, grap
   }
 }
 
-/** 下载一份表头就是表单项的 CSV 模板（Excel 打开不乱码：带 BOM） */
+/** Download a CSV template with form field headers and a BOM for Excel. */
 export function templateCsv(recipe: Recipe, targets: BatchTarget[]) {
   const head = targets.map((t) => t.label)
   const sample = targets.map((t) => (t.kind !== 'slot' ? '' : t.mode === 'multi' ? '正面.jpg | 侧面.jpg' : '商品1.jpg'))
@@ -205,7 +211,7 @@ export function templateCsv(recipe: Recipe, targets: BatchTarget[]) {
   window.setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
-/** 文件名对文件：忽略大小写和路径 */
+/** Match files by basename without case sensitivity. */
 export function matchFile(files: File[], name: string): File | undefined {
   const base = name.split(/[\\/]/).pop()!.toLowerCase()
   return (
@@ -230,7 +236,7 @@ export function mergeBatchFiles(current: File[], added: File[]) {
   return [...files.values()]
 }
 
-/** 主图按行必填，参考图和参考组留空时继承整组。 */
+/** Require a primary image per row. Blank references inherit the entire reference group. */
 export function rowSlots(shape: TemplateShape, mapping: Record<string, number>, rows: BatchRow[], shared: string[]) {
   const keys: string[] = []
   for (const slot of shape.slots) {
@@ -246,7 +252,7 @@ export function rowSlots(shape: TemplateShape, mapping: Record<string, number>, 
   return keys
 }
 
-// 每批按勾选顺序展开，不跨行拼接参考图。只有多图时才需要额外的分组信息。
+// Expand each batch in selection order without mixing references across rows. Only multi-image inputs need extra grouping.
 export function batchBindings(
   graph: ServerGraph,
   rows: BatchRow[],
@@ -276,7 +282,7 @@ export function batchBindings(
   return { graph: { ...graph, slots }, bindings }
 }
 
-/** 对比实际继承的值，独立设置的行不受表单母版变化影响。 */
+/** Compare effective inherited values so independent rows remain stable when the master form changes. */
 export function batchSignature(
   row: BatchRow,
   graph: ServerGraph,

@@ -10,10 +10,10 @@ import (
 	"creator-backend/internal/rustai"
 )
 
-// 换模特（锁定商品）：商品图里的模特换成另一个人，头发（假发）/ 服装等商品一个像素都不能变。
-// 1. 视觉模型写出商品的精确描述（缓存到节点参数，重跑复用）；
-// 2. 并行：改图换人（提示词逐条要求商品不变）+ 原图上把商品单独放到纯色幕布（锁定遮罩，缓存复用）；
-// 3. 遮罩收缩、羽化后把原图的商品像素贴回结果——商品主体就是原图本身，只有交界处（发际线、贴脸发丝）由模型过渡。
+// Swap the person while preserving the original pixels of the wig, garment or other product.
+// 1. Cache a detailed product description from the vision model on the node.
+// 2. Request the identity edit and isolate the product on a solid backdrop for a reusable mask.
+// 3. Erode and feather the mask, then restore the original pixels. Only the edges need blending.
 
 type keepTarget struct {
 	zh       string
@@ -42,8 +42,8 @@ func keepSpecPrompt(k keepTarget) string {
 Return JSON only: {"spec":"one dense English paragraph"}`, k.en, k.preserve)
 }
 
-// swapPrompt 把换模特写成「原图上的局部修改」而不是「换一个人重新拍」：
-// 模型重画构图（换姿势、换背景）后，原图的商品像素就贴不回去了。
+// swapPrompt requests a local edit to keep the original camera angle, pose and background.
+// A reframed result would no longer align with the product pixels.
 func swapPrompt(k keepTarget, desc, spec string, faces int, strict bool) string {
 	var b strings.Builder
 	if strict {
@@ -63,7 +63,7 @@ func swapPrompt(k keepTarget, desc, spec string, faces int, strict bool) string 
 	return b.String()
 }
 
-// faceLine names the references that show the new model; several views of one 模特库 talent are one person.
+// faceLine groups reference views of the replacement person by talent profile.
 func faceLine(first, n int) string {
 	if n == 1 {
 		return fmt.Sprintf("Image %d shows the new model — use that person's face and identity.", first)
@@ -71,7 +71,7 @@ func faceLine(first, n int) string {
 	return fmt.Sprintf("Images %d–%d show the new model: the SAME person from different angles, not several people — use that face and identity.", first, first+n-1)
 }
 
-// fillPrompt：图 1 是商品留在原位、其余是纯色幕布的图，模型只需要把幕布区域补成新模特 + 原背景
+// fillPrompt keeps the product in place in image one. Fill only the backdrop with the new person and original setting.
 func fillPrompt(k keepTarget, desc, screen string, faces int, strict bool) string {
 	col := "green"
 	if screen == "blue" {
@@ -92,7 +92,7 @@ func fillPrompt(k keepTarget, desc, screen string, faces int, strict bool) strin
 	return b.String()
 }
 
-// alignedThreshold：结果和原图在商品区域里的对齐度（归一化互相关）低于它，说明模型重画了构图
+// alignedThreshold is the minimum normalized cross-correlation in the product region for a matching composition.
 const alignedThreshold = 0.6
 
 func (e *Engine) toolModelSwap(ctx context.Context, stream *AGUIStream, req *StreamRequest, userID int64, apiKey, tcID string, args map[string]any) (map[string]any, error) {
@@ -118,7 +118,7 @@ func (e *Engine) toolModelSwap(ctx context.Context, stream *AGUIStream, req *Str
 	}
 	faceRefs := e.resolveRefList(req, args["reference_images"])
 	if strArg(args, "model_desc") == "" && strArg(args, "instruction") == "" {
-		// A 模特库 talent brings the identity text the library keeps for that person.
+		// Use the identity description stored with the talent profile.
 		for _, p := range refPeople(req, faceRefs) {
 			if p.identity != "" {
 				desc = "the model shown in the reference images (" + strings.TrimSpace(p.identity) + ")"
@@ -140,13 +140,13 @@ func (e *Engine) toolModelSwap(ctx context.Context, stream *AGUIStream, req *Str
 	}
 	var cost float64
 
-	// 1. 锁定遮罩：原图上把商品单独放到纯色幕布再抠出来（这类「只保留 X」的编辑，模型会保持原构图）
+	// 1. Isolate the product against a solid color in the original composition to build the lock mask.
 	maskURL := strArg(args, "lock_mask_url")
 	screen := e.Storage.ScreenColorFor(src.URL)
 	note := ""
 	if lock && maskURL == "" && w > 0 && h > 0 {
 		stream.ToolCallProgress(tcID, fmt.Sprintf("正在从原图里取出%s…", keep.zh), 12)
-		// 抠出来的商品要和原图对得上才能当遮罩；引擎偶尔会丢掉参考图画一张无关的图，这时再试一次
+		// Verify alignment before accepting the mask. Retry once if the reference appears to have been dropped.
 		for attempt := 0; attempt < 2 && maskURL == ""; attempt++ {
 			imgs, _, c, err := e.generateEdit(ctx, userID, req.ProjectID.Int64(), apiKey, rustai.ImageRequest{
 				Model: model, Prompt: cutoutPrompt(screen, keep.lock, ""), AspectRatio: aspect, Resolution: resolution, N: 1,
@@ -169,7 +169,7 @@ func (e *Engine) toolModelSwap(ctx context.Context, stream *AGUIStream, req *Str
 
 	spec := strArg(args, "keep_spec")
 	if spec == "" && maskURL == "" && boolArg(args, "analyze", true) {
-		// 没有像素锁定时，靠精确描述约束商品
+		// Use the detailed product description when pixel locking is unavailable.
 		stream.ToolCallProgress(tcID, fmt.Sprintf("正在记录%s细节…", keep.zh), 20)
 		if thumb, err := e.visionImage(src, 1024); err == nil {
 			obj, c, err := e.visionJSON(ctx, apiKey, e.qaModel(req, args), keepSpecPrompt(keep), []string{thumb})
@@ -186,7 +186,7 @@ func (e *Engine) toolModelSwap(ctx context.Context, stream *AGUIStream, req *Str
 			refImgs = append(refImgs, in)
 		}
 	}
-	// 2. 生成：有遮罩时给模型「商品留在原位、其余是幕布」的图，让它只填幕布区域（新模特的脸 / 皮肤 + 原背景）
+	// 2. With a mask, fill the solid area around the fixed product with the new face, skin and original background.
 	var screenImg string
 	if maskURL != "" {
 		if sf, err := e.Storage.OnScreen(src.URL, maskURL, w, h, screen, "masks"); err == nil {
@@ -221,7 +221,7 @@ func (e *Engine) toolModelSwap(ctx context.Context, stream *AGUIStream, req *Str
 		return nil, err
 	}
 	if maskURL == "" {
-		// 没有遮罩时至少保证结果是在原图上改的（姿势、构图对得上），不是一张无关的新图
+		// Without a mask, check that the result still matches the source pose and framing.
 		score, _ := e.Storage.Alignment(src.URL, img.Local, "")
 		if score < 0.25 {
 			stream.ToolCallProgress(tcID, "模型改动了构图，正在按原构图重新生成…", 72)
@@ -237,7 +237,7 @@ func (e *Engine) toolModelSwap(ctx context.Context, stream *AGUIStream, req *Str
 		}
 	}
 
-	// 3. 构图对得上才把原图商品像素贴回；模型重画了就按更严格的要求重来一次
+	// 3. Restore product pixels only after alignment. Retry a changed composition once with stricter instructions.
 	locked := false
 	if maskURL != "" {
 		score, _ := e.Storage.Alignment(src.URL, img.Local, maskURL)
@@ -267,7 +267,7 @@ func (e *Engine) toolModelSwap(ctx context.Context, stream *AGUIStream, req *Str
 	result := e.imageResult("model_swap", imgs, prompt, desc, usedModel, aspect, resolution, cost, refIDs(append([]resolvedRef{src}, faceRefs...)))
 	result["mode"], result["mode_label"] = "model_swap", "换模特"
 	result["locked"] = locked
-	// 写回节点参数，重跑时不再重复描述和抠遮罩
+	// Persist the description and mask on the node for reuse.
 	result["cache"] = map[string]any{"keep_spec": spec, "lock_mask_url": maskURL}
 	if locked {
 		result["summary"] = fmt.Sprintf("%s已锁定为原图像素，只换了模特", keep.zh)
@@ -280,12 +280,12 @@ func (e *Engine) toolModelSwap(ctx context.Context, stream *AGUIStream, req *Str
 
 var swapIntentRe = regexp.MustCompile(`(换|換|替换|替換)(一个|一個|个|個|成|为|為)?[^，。,.]{0,10}(模特|人物|model)|(换|換)(个|個)人|model swap`)
 
-// modelSwapIntent: 用户要换模特（而不是把某张图的属性迁移过来）
+// modelSwapIntent detects a person replacement as distinct from transferring a reference attribute.
 func modelSwapIntent(text string) bool {
 	return swapIntentRe.MatchString(strings.ToLower(text))
 }
 
-// inferKeep 从用户的话里判断要锁定的商品
+// inferKeep identifies the product the user wants to preserve.
 func inferKeep(text string) string {
 	hair := strings.ContainsAny(text, "发髮") || strings.Contains(strings.ToLower(text), "wig")
 	cloth := strings.Contains(text, "衣") || strings.Contains(text, "服") || strings.Contains(text, "裙") || strings.Contains(text, "裤")

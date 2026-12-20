@@ -9,8 +9,8 @@ import { ENGINE_NAME } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
 /**
- * 顶栏（设计稿 .banner）：65px、底部细线，三栏网格——左品牌 / 中间导航或标题 / 右操作。
- * 平台页面、访客首页、画布页共用这一条。
+ * Shared 65 px header for the workspace, guest home page and canvas. A three-column grid places the
+ * brand, navigation or title and actions above a divider.
  */
 export function Banner({ left, center, right, className }: { left: ReactNode; center?: ReactNode; right?: ReactNode; className?: string }) {
   return (
@@ -27,7 +27,7 @@ export function Banner({ left, center, right, className }: { left: ReactNode; ce
   )
 }
 
-/** 主题切换（设计稿 .btn.icon.flat，太阳图标） */
+/** Theme switch with a sun icon. */
 export function ThemeToggle({ className }: { className?: string }) {
   const theme = useThemeStore((s) => s.resolved)
   const toggle = useThemeStore((s) => s.toggle)
@@ -52,10 +52,7 @@ function initials(name?: string | null, email?: string | null) {
   return src.slice(0, 1)
 }
 
-/**
- * 账户（设计稿顶栏右侧的 YL 小标签）：点开是积分面板 + 账户操作。
- * 顶栏不再单独放积分按钮，积分、引擎状态都在这里。
- */
+/** The account menu groups credit details, service status and account actions in the header. */
 export function AccountMenu({ onEngineSettings, onBrandPresets }: { onEngineSettings: () => void; onBrandPresets: () => void }) {
   const navigate = useNavigate()
   const user = useAuthStore((s) => s.user)

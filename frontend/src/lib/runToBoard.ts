@@ -14,9 +14,9 @@ import type { FlowItem, FlowRun, FlowValue } from '@/api/flows'
 import type { BoardDoc, BoardElement, GenerationOp, ImageElement, OpElement, OpInput, TextElement, VideoElement } from '@/types/board'
 
 /**
- * 应用结果「在画布中打开」：把这一张的整条流程（服务端每一步的参数和产出）落成画布上的节点链，
- * 节点状态是「已运行」、签名和当前输入一致，所以打开后不会重跑；改哪一步就只重跑那一步和下游（App → Workflow 模式）。
- * 画布文档只由前端解析（CLAUDE.md §8），所以在这里生成，不放在后端。
+ * Rebuild a completed app item as a chain of canvas nodes with its server settings and outputs. Match
+ * current input signatures so opening does not rerun the workflow. Later edits invalidate only affected
+ * steps and dependents. The frontend owns the canvas document format.
  */
 
 const STEP = 820
@@ -30,7 +30,10 @@ const OP_OF_TOOL: Record<string, GenerationOp> = {
   storyboard: 'storyboard', prompt_template: 'text', generate_text: 'text', analyze_image: 'analyze', analyze_video: 'analyze', talent_pack: 'talent', qa_check: 'qa',
 }
 
-/** 新建画布并写入这一张的流程，返回画布地址（定位到最终成品，`?focus=`） */
+/**
+ * Create a canvas containing the item's workflow and return a URL with ?focus= pointing to its final
+ * result.
+ */
 export async function openItemInCanvas(run: FlowRun, item: FlowItem, editFilm = false, words?: SpeechCheckWord[]): Promise<string> {
   const doc = buildBoardDoc(run, item, { editFilm, words })
   const editor = editFilm && doc.elements.find(el => el.kind === 'op' && el.args.delivery_edit)
@@ -131,7 +134,7 @@ export function buildBoardDoc(run: Pick<FlowRun, 'graph'> & Partial<Pick<FlowRun
     }
   }
 
-  // 外部输入（原图）放在最左边
+  // Place external inputs in the leftmost column.
   const slotEls: Record<string, string[]> = {}
   let sy = 0
   const keys = new Set([...(run.graph.slots ?? []).map((slot) => slot.key), ...Object.keys(item.inputs ?? {})])
@@ -155,7 +158,7 @@ export function buildBoardDoc(run: Pick<FlowRun, 'graph'> & Partial<Pick<FlowRun
     })
   }
 
-  // 按依赖深度分列，同一列从上往下排
+  // Assign columns by dependency depth and stack each column vertically.
   const nodes = run.graph.nodes
   const deps = (ref: string) => nodes.find((n) => n.ref === ref)?.inputs?.filter((i) => i.from.startsWith('node:')).map((i) => i.from.slice(5)) ?? []
   const depth: Record<string, number> = {}
@@ -168,10 +171,10 @@ export function buildBoardDoc(run: Pick<FlowRun, 'graph'> & Partial<Pick<FlowRun
     return d
   }
   nodes.forEach((n) => depthOf(n.ref))
-  // 视口优先显示最新的元素。长链放不下时先看到成品及其生成节点。
+  // Prioritize recent elements in the viewport. For long chains show the final result and its node first.
   const finals = new Set((run.graph.outputs?.final ?? '').split(',').map((s) => s.trim()))
   const steps = new Map((item.steps ?? []).map((s) => [s.ref, s]))
-  // 列宽按这一列产出最多的节点算（模特身份包一次产出多张视图），避免压到下一列
+  // Size each column for its widest output batch, such as multiple talent views, to prevent overlap.
   const maxDepth = Math.max(0, ...Object.values(depth))
   const colX: number[] = []
   let cx = 0
@@ -210,7 +213,7 @@ export function buildBoardDoc(run: Pick<FlowRun, 'graph'> & Partial<Pick<FlowRun
       addMedia(el, n.args?.design_copy, n.name)
       return el.id
     })
-    // 文本节点（模板 / 文案）只有文字产出
+    // Template and copy nodes produce only text.
     if (!outputs.length && step?.text) {
       const el = mediaEl({ kind: 'text', text: step.text }, x + OP_W + 40, y, 'text', n.tool)
       el.createdAt = createdAt
@@ -230,7 +233,7 @@ export function buildBoardDoc(run: Pick<FlowRun, 'graph'> & Partial<Pick<FlowRun
     })
   }
 
-  // 连接：服务端参数名换回端口
+  // Convert server argument names back to ports.
   for (const n of nodes) {
     const op = ops.find((o) => o.id === opIds[n.ref])!
     op.inputs = boardInputs({ ...n, args: op.args }, slotEls, opIds, outsOf)

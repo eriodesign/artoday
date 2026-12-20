@@ -40,7 +40,7 @@
   --color-board-dot: rgb(var(--c-board-dot));
   --color-error-red: rgb(var(--c-error-red));
   --color-success-green: rgb(var(--c-success-green));
-  /* Artoday（Cape 设计稿 Artoday · Design Workspace）：base / sheet / panel / line / ink / mute / faint + 强调色 */
+  /* Artoday surface, border, text and accent tokens. */
   --color-sheet: rgb(var(--c-editor-surface));
   --color-panel: rgb(var(--c-editor-surface-2));
   --color-line: rgb(var(--c-editor-border));
@@ -53,7 +53,7 @@
   --color-ready: rgb(var(--c-ready));
   --color-wire: rgb(var(--c-wire));
   --color-onyx: rgb(var(--c-onyx));
-  /* 2026-12-11 设计稿更新：表单字段 / 凹槽底 / 字段细线 / 焦点（引用条左线） */
+  /* Form fields, recessed surfaces, field borders and focus accents. */
   --color-field: rgb(var(--c-field));
   --color-recess: rgb(var(--c-recess));
   --color-field-line: rgb(var(--c-field-line));
@@ -86,7 +86,7 @@
   --radius-3xl: 12px;
   --radius-pill: 32px;
 
-  /* 英文默认字体 --font-sans (Google Sans / Product Sans)，代码与等宽数据 --font-mono (Roboto Mono) */
+  /* Use --font-sans for Latin text and --font-mono for code and fixed-width data. */
   --font-sans: "Google Sans", "Product Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-display: var(--font-sans);
   --font-mono: "Roboto Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -136,12 +136,12 @@
 
 @layer utilities {
   /*
- * Artoday Design Tokens（Cape：Artoday · Design Workspace，浅色 / 深色两套）。
- * Triplet RGB format allows Tailwind alpha modifiers: rgb(var(--c-xxx) / <alpha>).
- */
+   * Artoday light and dark design tokens. RGB triplets support Tailwind alpha modifiers with
+   * rgb(var(--c-xxx) / <alpha>).
+   */
   :root,
   [data-theme='light'] {
-    /* Artoday 浅色：米白纸面 + 橄榄墨，强调色是荧光青柠（--c-lime），选中 / 焦点用深橄榄（--c-mark） */
+    /* The light theme uses warm paper, olive ink, lime actions and dark olive focus rings. */
     --c-ink: 32 35 28;
     --c-muted: 96 100 86;
     --c-slate: 96 100 86;
@@ -171,16 +171,16 @@
     --c-editor-muted: 96 100 86;     /* --mute */
     --c-faint: 118 121 109;
 
-    --c-lime: 211 243 70;            /* --vio（设计稿变量名，颜色是青柠） */
+    --c-lime: 211 243 70;            /* Legacy --vio token maps to lime. */
     --c-lime-ink: 32 39 18;
     --c-mark: 66 85 20;
     --c-hot: 170 79 46;
     --c-ready: 82 103 53;
     --c-wire: 153 99 65;
-    --c-onyx: 32 39 26;              /* --black：深色实心按钮 */
+    --c-onyx: 32 39 26;              /* Use --black for solid dark buttons. */
     --c-inverse: 247 247 237;
-    --c-field: 252 252 248;          /* 输入框、上传区、字段值 */
-    --c-recess: 248 248 243;         /* 提交条、示例图底、智能体活动卡 */
+    --c-field: 252 252 248;          /* Inputs, upload areas and field values. */
+    --c-recess: 248 248 243;         /* Submission bars, sample backgrounds and agent activity cards. */
     --c-field-line: 221 223 213;
     --c-focus: 77 99 33;
 
@@ -189,7 +189,7 @@
     --c-warn: 170 79 46;
     --c-canvas-dot: 173 179 163;
 
-    /* 主操作 = 青柠实心 + 墨色字；选中描边 / 焦点用 mark */
+    /* Use dark text on solid lime for primary actions and mark for selection or focus. */
     --c-brand: 211 243 70;
     --c-brand-foreground: 32 39 18;
     --c-brand-soft: 238 238 231;
@@ -311,7 +311,10 @@
     outline: none;
     box-shadow: none;
   }
-  /* Tab 使用控件内部的底色，不改变尺寸或向邻近控件绘制外圈。保留系统高对比模式。 */
+  /*
+   * Show keyboard focus within control bounds to prevent layout shifts and overlap. Respect system high
+   * contrast.
+   */
   @media (forced-colors: none) {
     :focus-visible { outline: none !important; }
     :where(button, a, summary, select, [tabindex]:not([tabindex="-1"])):focus-visible:not([contenteditable], input, textarea) {
@@ -324,7 +327,7 @@
       outline-offset: -2px;
     }
   }
-  /* 设计稿的线性图标是 1.65 线宽 */
+  /* Line icons use a 1.65 stroke width. */
   svg.lucide { stroke-width: 1.65px; }
   input[type='checkbox']:not(.switch) {
     appearance: none;
@@ -507,7 +510,7 @@
   background-size: 16px 16px;
 }
 
-/* ── 设计画布（Studio Board） ── */
+/* Studio board. */
 .studio-board {
   background-color: rgb(var(--c-board));
 }
@@ -536,14 +539,14 @@
 .studio-panel {
   background: rgb(var(--c-editor-surface));
 }
-/* 浮在画布上的条和面板（设计稿 .dock）：纸面 + 1px 细线，6px 圆角，不加投影 */
+/* Floating canvas controls use a paper surface, 1 px border and 6 px radius without shadows. */
 .studio-float {
   background: rgb(var(--c-editor-surface));
   border: 1px solid rgb(var(--c-editor-border));
   box-shadow: none;
 }
 
-/* 输入框内联引用 */
+/* Inline composer references. */
 .ref-editor { outline: none; cursor: text; }
 .ref-editor[data-empty='true']::before {
   content: attr(data-placeholder);
@@ -581,8 +584,10 @@
 }
 .ref-chip-missing { opacity: 0.5; text-decoration: line-through; }
 
-/* ── 「正在生成」的状态（Artoday）：不再用彩色流动渐变，统一成青柠 / 深橄榄 ──
- * 旧类名保留（.g-flow / .g-text / .g-ring / .g-shimmer-text / .g-aurora），含义改成设计稿的样子，避免漏改的地方出现彩虹色。 */
+/*
+ * Keep the legacy generation classes and use the shared lime and dark olive palette across loading
+ * states.
+ */
 :root { --g-flow: linear-gradient(90deg, rgb(var(--c-lime)), rgb(var(--c-lime))); }
 @keyframes ad-bar-move { 0% { background-position: 0 0; } 100% { background-position: 24px 0; } }
 .g-flow {
@@ -599,14 +604,14 @@
 .g-shimmer-text { color: rgb(var(--c-editor-muted)); animation: ad-pulse-text 1.6s ease-in-out infinite; }
 .g-aurora { position: relative; }
 
-/* 生成中占位：设计稿的斜纹（.placeholder.busy） */
+/* Diagonal stripes for active generation placeholders. */
 .studio-shimmer, .ad-stripes {
   background-color: rgb(var(--c-editor-surface));
   background-image: repeating-linear-gradient(130deg, rgb(var(--c-editor-surface-2)) 0 6px, rgb(var(--c-editor-surface)) 6px 12px);
   animation: none;
 }
 
-/* 等宽数据（设计稿 .mono）：11px、字距 .02em、等宽数字 */
+/* Use 11 px monospaced text, .02em tracking and tabular figures. */
 .mono {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -615,31 +620,31 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 画布点阵（设计稿 .canvas）：17px 间距的小圆点 */
+/* Space canvas dots 17 px apart. */
 .ad-dots {
   background-color: rgb(var(--c-board));
   background-image: radial-gradient(circle, rgb(var(--c-board-dot)) 0.8px, transparent 1.1px);
   background-size: 17px 17px;
 }
 
-/* 输入框的「按键」投影（设计稿 .prompt / .btn.key） */
+/* Keyboard-style shadow for composer keys. */
 .ad-key { box-shadow: 0 4px 0 color-mix(in srgb, rgb(var(--c-editor-border)) 74%, transparent); }
 .ad-key-sm { box-shadow: 0 2px 0 rgb(var(--c-editor-border)); }
 .ad-modal-shadow { box-shadow: 0 20px 80px rgb(10 15 9 / 0.5); }
 
-/* 智能体「思考中」的 3×3 像素点（设计稿 .pixels） */
+/* Animate a 3 × 3 pixel grid while the agent is thinking. */
 .ad-pixels { display: inline-grid; grid-template-columns: repeat(3, 4px); gap: 2px; color: rgb(var(--c-mark)); flex: none; }
 .ad-pixels i { width: 4px; height: 4px; background: currentColor; border-radius: 0.5px; opacity: calc(0.28 + var(--v) * 0.08); }
 .ad-pixels.is-live i { animation: ad-pixel 1.2s ease-in-out infinite; animation-delay: calc(var(--v) * 90ms); }
 @keyframes ad-pixel { 0%, 100% { opacity: 0.28; } 50% { opacity: 1; } }
 
-/* 运行进度条（设计稿 .run-bars） */
+/* Segmented progress indicators. */
 .ad-run-bars { display: flex; gap: 4px; }
 .ad-run-bars i { height: 3px; flex: 1; background: rgb(var(--c-editor-border)); border-radius: 2px; }
 .ad-run-bars i.ok { background: rgb(var(--c-ready)); }
 .ad-run-bars i.doing { background: rgb(var(--c-lime)); }
 
-/* 端口与连线共用类型色，缩放后保持线宽。 */
+/* Share type colors between ports and edges and maintain stroke width during zoom. */
 .studio-board .react-flow__edge-path {
   stroke: var(--wire-color, rgb(var(--c-mark)));
   stroke-width: 1.6;
@@ -656,7 +661,7 @@
   stroke-width: 2.5;
 }
 .studio-board .react-flow__edge.edge-faint .react-flow__edge-path { stroke-opacity: 0.35; stroke-dasharray: 3 4; }
-/* 只有明确失败才用错误色：上次运行失败的节点，它的输入线 */
+/* Use error colors only for edges entering a node whose last run failed. */
 .studio-board .react-flow__edge.edge-error .react-flow__edge-path { stroke: rgb(var(--c-hot)); }
 @keyframes edge-dash { to { stroke-dashoffset: -18; } }
 .studio-board .react-flow__connection-path { stroke: rgb(var(--c-mark)); stroke-width: 1.75; }
@@ -669,7 +674,9 @@
 }
 .board-handle.board-handle-text { border-color: rgb(var(--c-wire)) !important; }
 .board-handle:hover, .react-flow__handle.connectingto { background: rgb(var(--c-lime)) !important; border-color: rgb(var(--c-mark)) !important; }
-/* 连接点的可点范围：屏幕上至少约 28px，画布缩得越小越大（--board-zoom 由 BoardCanvas 随视口写入），最大 64px */
+/*
+ * Aim for a 28 px screen target by expanding hit areas as BoardCanvas reduces --board-zoom. Cap at 64 px.
+ */
 .board-handle::before {
   content: '';
   position: absolute;
@@ -684,7 +691,7 @@
 .board-handle-ghost { opacity: 0 !important; pointer-events: none !important; }
 .react-flow__node:not(:hover):not(.selected) .board-handle-reveal { opacity: 0; }
 
-/* 透明区域棋盘格（图层缩略图、抠图预览、无底色色块） */
+/* Checkerboard for transparent layer previews, cutouts and color swatches. */
 .studio-checker {
   background-color: rgb(var(--c-editor-surface-2));
   background-image:
@@ -703,9 +710,10 @@
     linear-gradient(-45deg, transparent 75%, rgb(255 255 255 / 0.07) 75%);
 }
 
-/* ── 平台页面（Artoday）──
- * 米白底 + 纸面卡片 + 1px 细线；彩色只给照片、青柠主操作和状态。
- * 旧类名保留（.flow-page / .flow-card / .glass），含义是普通纸面，避免漏改的地方变透明。 */
+/*
+ * Artoday pages use warm backgrounds and paper cards with 1 px borders. Reserve color for photos, actions
+ * and status. Keep legacy flow and glass classes opaque.
+ */
 .flow-page { background-color: rgb(var(--c-editor-bg)); }
 .glass,
 .flow-card {
@@ -716,16 +724,16 @@
 .flow-lift { transition: border-color 140ms ease; }
 .flow-lift:hover { border-color: rgb(var(--c-mark)); }
 .flow-eyebrow { font-size: 12px; color: rgb(var(--c-editor-muted)); }
-/* 照片的对位角标（印样的裁切线）：放在照片容器里，四个角各一个 */
+/* Position one crop mark in each corner of the photo container. */
 .reg-mark { position: absolute; width: 12px; height: 12px; border: 0 solid rgb(var(--c-editor-text) / 0.85); pointer-events: none; }
 .reg-mark.tl { left: -10px; top: -10px; border-left-width: 1px; border-top-width: 1px; }
 .reg-mark.tr { right: -10px; top: -10px; border-right-width: 1px; border-top-width: 1px; }
 .reg-mark.bl { left: -10px; bottom: -10px; border-left-width: 1px; border-bottom-width: 1px; }
 .reg-mark.br { right: -10px; bottom: -10px; border-right-width: 1px; border-bottom-width: 1px; }
-/* 照片缩略图：极淡的描边，让中灰背景的照片和中灰页面分开 */
+/* Use a subtle border to distinguish gray thumbnails from similar backgrounds. */
 .photo-edge { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06); }
 
-/* 作品视图的来源关系（界面打磨 C1 / C3）：淡虚线；选中相关元素时加深 */
+/* Use faint dashed provenance edges and increase contrast for related selections. */
 .studio-board .react-flow__edge-path.edge-rel { stroke: rgb(var(--c-editor-muted) / 0.55); stroke-width: 1.25; stroke-dasharray: 4 5; }
 .studio-board .react-flow__edge-path.edge-rel-active { stroke: rgb(var(--c-mark)); stroke-opacity: 0.9; stroke-dasharray: none; stroke-width: 1.5; }
 .studio-board .react-flow__node.rel-dim { opacity: 0.32; transition: opacity 160ms ease; }
@@ -739,7 +747,7 @@
 }
 .studio-board .react-flow__node.rel-result { outline: 1px solid rgb(var(--c-mark) / 0.55); outline-offset: 3px; }
 
-/* 拖线经过节点的端口行：整行高亮、圆点放大（松手就连到这一行，界面打磨 E） */
+/* Highlight the whole port row and enlarge its dot while dragging a compatible connection over it. */
 .studio-board .port-row.port-row-hot { background: rgb(var(--c-lime) / 0.22); }
 .studio-board .port-row.port-row-hot .board-handle { background: rgb(var(--c-lime)) !important; border-color: rgb(var(--c-mark)) !important; transform: translate(-50%, -50%) scale(1.5); box-shadow: 0 0 0 6px rgb(var(--c-lime) / 0.3); }
 

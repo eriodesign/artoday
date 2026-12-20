@@ -13,9 +13,9 @@ import (
 	"creator-backend/internal/rustai"
 )
 
-// 服务端运行的积分：建运行时按估价（EstimateGraph）预留整次运行，每一步完成按实际花费从这份预留里结算，
-// 运行结束（完成 / 失败 / 取消 / 达到上限 / 中断）把剩下的退回。运行里的工具调用不再按次预留（billing.MarkCovered）。
-// 继续 / 重跑时按剩下的工作重新预留。enforce 模式下可用积分不够：建运行直接拒绝，运行中某一步预留不够就停在这一步（status budget）。
+// Reserve the EstimateGraph total when creating a run and settle each completed step against that hold.
+// Release the remainder on every terminal path. Mark covered tools to prevent duplicate holds.
+// Reserve only unfinished work on retry. In enforce mode reject an unfunded start or pause at the first underfunded step.
 
 func runRef(runID int64, title string) billing.Ref {
 	return billing.Ref{Type: "flow_run", Key: strconv.FormatInt(runID, 10), Label: firstNonEmpty(title, "流程运行")}

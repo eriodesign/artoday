@@ -41,7 +41,7 @@ const copy = (text: string, what = '已复制') =>
     .then(() => toast.success(what))
     .catch(() => toast.error('复制失败，请手动选中复制'))
 
-/** 代码块（设计稿 .faux-code）+ 复制按钮 */
+/** Code block with a copy button. */
 export function CodeBlock({ children }: { children: string }) {
   return (
     <div className="group relative">
@@ -59,8 +59,8 @@ export function CodeBlock({ children }: { children: string }) {
 }
 
 /**
- * 开放 API（设计稿「路由补充 16」，CLAUDE.md §35 T3）：给技术同事接 ERP / 上架系统用。
- * 左边 API 密钥（只在创建时显示一次，只能调 /api/v1）和已启用 API 的应用；右边回调签名和调用示例。
+ * The public API page lists one-time keys scoped to /api/v1 and enabled apps on the left, with webhook
+ * signing and request examples on the right.
  */
 export default function ApiSettingsView() {
   const navigate = useNavigate()
@@ -95,7 +95,7 @@ export default function ApiSettingsView() {
     if (!useRecipeStore.getState().loaded) void useRecipeStore.getState().load()
   }, [])
 
-  // 常用但还没启用 API 的应用：列两三个，点「启用」去介绍页
+  // Suggest a few frequently used apps that can enable API access from their overview.
   const suggestions = useMemo(() => {
     const on = new Set(apps.map((a) => a.app_id))
     return HOME_APPS.filter((id) => !on.has(id))

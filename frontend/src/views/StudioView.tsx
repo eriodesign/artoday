@@ -40,7 +40,7 @@ const EngineSettingsDialog = lazy(async () => ({ default: (await import('@/compo
 
 const AUTOSAVE_MS = 1500
 
-// 开发环境暴露 store，方便浏览器自动化与调试
+// Expose the store in development for browser automation and debugging.
 if (import.meta.env.DEV) {
   Object.assign(window as any, { __board: useBoardStore, __studio: useStudioStore, __studioUi: useStudioUi, __actions: studioActions, __recipes: allRecipes(useRecipeStore.getState().mine) })
 }
@@ -100,7 +100,7 @@ export default function StudioView() {
   useEffect(() => {
     void useEngineStore.getState().load()
     void useSkillsStore.getState().load(false, true)
-    // 窄屏右侧面板是盖在画布上的浮层：默认收起，点右侧窄条再打开
+    // Collapse the overlay sidebar on narrow screens until its edge tab is activated.
     useStudioUi.getState().setPanelOpen(window.innerWidth >= 1024 && useCanvasPrefs.getState().assistant)
   }, [])
 
@@ -108,7 +108,7 @@ export default function StudioView() {
     if (!pid) return
     let cancelled = false
     setLoadError(null)
-    // ?focus=<元素 id>：定位链接（右键「复制定位链接」、运行结果「在画布中打开」）总是打开画布视图，不进流程网格
+    // Open ?focus=<element id> links in canvas view for copied element links and app results.
     const focusId = new URLSearchParams(window.location.search).get('focus')
     if (focusId) try { sessionStorage.setItem('artoday.flowView.' + pid, 'board') } catch { /* optional preference */ }
     useStudioStore.getState().detach()
@@ -130,12 +130,12 @@ export default function StudioView() {
         if (useBoardStore.getState().teamRole === 'viewer') return
         const st = useStudioStore.getState()
         const userId = useAuthStore.getState().user?.id
-        try { if (userId) localStorage.setItem(lastProjectKey(userId), pid) } catch { /* 无痕模式 */ }
+        try { if (userId) localStorage.setItem(lastProjectKey(userId), pid) } catch { /* Private browsing. */ }
         st.hydrate(useBoardStore.getState().chat)
         const pending = st.consumeLaunch()
         const launch = pending?.projectId && pending.projectId !== pid ? null : pending
         useSkillsStore.getState().setSelectedIds(launch?.skillIds ?? [])
-        // 首页创建的项目只使用同一个请求中的素材，独立的模板入口沿用原有导入逻辑。
+        // Use only assets from the same home creation request. Independent recipe launches retain their import behavior.
         const ui = useStudioUi.getState()
         const recipeId = launch?.home ? null : ui.pendingRecipe
         const imported = launch?.home ? launch.home.imported : ui.pendingImport
@@ -145,12 +145,12 @@ export default function StudioView() {
         ui.setPendingTalentIds([])
         const go = async () => {
           if (cancelled) return
-          // 附图 / 导入的商品图排一行（选中状态，下面的指令会把它们当作参考）
+          // Place attachments and imported product images in a selected row so the initial instruction uses them as references.
           const imageIds = imported ? placeImported(imported).imageIds : []
           const labels: string[] = []
           const recipe = recipeId ? allRecipes(useRecipeStore.getState().mine).find((x) => x.id === recipeId) : undefined
           if (recipe) {
-            // 带「模特参考」区的应用：模特视图也放上画布，和商品图一起带进表单（表单按模特标记分到模特区）
+            // For apps with a talent slot, add the views to the canvas and pass them alongside product photos. The form routes them by their talent marker.
             const people: string[] = []
             if (recipe.marketForm && talentIds[0] && hasModelZone(recipe.id)) {
               if (!useTalentStore.getState().list.length) await useTalentStore.getState().load().catch(() => {})
@@ -162,7 +162,7 @@ export default function StudioView() {
               }
             }
             const opIds = studioActions.applyRecipe(recipe, { inputIds: [...imageIds, ...people] })
-            // 模板里有「模特」步骤：直接选上这位模特，不另外摆视图
+            // When the recipe has a talent step, set its person directly without placing separate views.
             const b = useBoardStore.getState()
             if (talentIds[0]) for (const id of opIds) {
               const op = b.get(id)
@@ -178,7 +178,7 @@ export default function StudioView() {
           }
           if (launch?.home && talentIds.length) {
             const board = useBoardStore.getState()
-            // 素材按导入顺序传递，模特视图自带 character 角色。
+            // Pass assets in import order. Talent views already have the character role.
             const views = board.elements.filter(el => el.kind === 'image' && el.meta?.talent && talentIds.includes(el.meta.talent.id))
             const ids = [...new Set([...board.selectedIds, ...views.map(el => el.id)])]
             board.setSelection(ids)
@@ -200,7 +200,7 @@ export default function StudioView() {
             void st.send(!launch.home && labels.length ? `${launch.prompt}\n\n模特：${labels.map((l) => `@${l}`).join(' ')}` : launch.prompt)
           }
         }
-        // 首页请求在画布数据就绪后立即交接，首帧由 BoardCanvas 读取 focusRequest。
+        // Hand off the home request when the canvas data is ready. BoardCanvas reads focusRequest on the first frame.
         if (launch?.home || !(recipeId || imported || talentIds.length)) return go()
         window.setTimeout(() => void go(), 400)
       })
@@ -223,7 +223,7 @@ export default function StudioView() {
     }
   }, [pid, retry])
 
-  // 慢请求期间合并后续修改，失败后降低重试频率。
+  // Coalesce edits while a save is pending and back off after failures.
   useEffect(() => {
     if (!dirty || saving || conflict || loadedProject !== pid || loading) return
     const timer = window.setTimeout(() => {
@@ -234,7 +234,7 @@ export default function StudioView() {
   }, [dirty, saving, conflict, saveFailed, loadedProject, loading, pid])
 
   useEffect(() => {
-    // 本地备份独立于网络请求。持续编辑时最多每 500ms 记录一次。
+    // Back up locally at most every 500 ms during continuous editing, independently of network requests.
     let timer: number | undefined
     const unsubscribe = useBoardStore.subscribe((s, prev) => {
       if (!s.dirty || timer !== undefined || (s.elements === prev.elements && s.chat === prev.chat && s.viewport === prev.viewport && s.dirty === prev.dirty)) return

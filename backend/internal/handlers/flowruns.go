@@ -18,7 +18,7 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 服务端流程运行接口（应用 / 模特库生成）。前端 2 秒轮询 GET /api/flow-runs/{id}。
+// Clients poll GET /api/flow-runs/{id} every two seconds for app and talent jobs.
 
 func (a *App) flowsReady(w http.ResponseWriter) bool {
 	if a.Flows == nil {
@@ -39,7 +39,7 @@ func (a *App) flowErr(w http.ResponseWriter, err error) {
 	httpx.Error(w, err.Error(), http.StatusUnprocessableEntity)
 }
 
-// CreateFlowRun: POST /api/flow-runs（dry_run=true 只返回估算）
+// CreateFlowRun handles POST /api/flow-runs. A dry run returns only the estimate.
 func (a *App) CreateFlowRun(w http.ResponseWriter, r *http.Request) {
 	if !a.flowsReady(w) {
 		return
@@ -182,7 +182,7 @@ func (a *App) ListFlowRuns(w http.ResponseWriter, r *http.Request) {
 	}
 	if app := r.URL.Query().Get("app_id"); app != "" {
 		q += ` AND app_id=?`
-		args = append(args, flowrun.InternalAppID(app)) // "talent:<对外 id>" → 库里的 "talent:17"
+		args = append(args, flowrun.InternalAppID(app)) // Resolve talent:<public ID> to an internal reference such as talent:17.
 	}
 	rows, err := a.DB.QueryContext(r.Context(), q+` ORDER BY id DESC LIMIT `+strconv.Itoa(limit), args...)
 	if err != nil {
@@ -191,7 +191,7 @@ func (a *App) ListFlowRuns(w http.ResponseWriter, r *http.Request) {
 	}
 	defer rows.Close()
 	out := []map[string]any{}
-	var keys []string // 积分账本的 ref_key 是内部运行 id
+	var keys []string // The ledger's ref_key contains the internal run ID.
 	var ids []int64
 	hasQueued := false
 	for rows.Next() {
@@ -328,7 +328,7 @@ func (a *App) GetFlowRun(w http.ResponseWriter, r *http.Request) {
 	_ = json.Unmarshal(graphJSON, &g)
 	nodes := make([]map[string]any, 0, len(g.Nodes))
 	for _, n := range g.Nodes {
-		flowrun.PublicTalentIDs(n.Args) // 节点参数里的 talent_id → 对外 id（g 和 nodes 共用同一个 map）
+		flowrun.PublicTalentIDs(n.Args) // Convert node talent_id values to public IDs. g and nodes share a map.
 		node := map[string]any{"ref": n.Ref, "tool": n.Tool, "name": n.Name, "args": n.Args}
 		if app == "viral-video" {
 			node["estimated_seconds"] = n.EstimatedSeconds()
@@ -483,7 +483,7 @@ func (a *App) GetFlowRun(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, payload)
 }
 
-// queuePos: 排队中的运行前面还有几个（1 = 下一个开始）；不在排队时为 0
+// queuePos is one for the next queued run and zero outside the queue.
 func queuePos(a *App, r *http.Request, uid, id int64, status string) int {
 	if status != "queued" {
 		return 0

@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Several views of one 模特库 talent are one person in every market binding.
+// Treat all views of one talent as a single person in every app binding.
 func TestTalentViewsAreOnePersonInMarketBindings(t *testing.T) {
 	amara := func(view string) refPerson {
 		return refPerson{"talent:abc", view, "Woman in her early 30s, oval face."}

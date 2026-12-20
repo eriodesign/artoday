@@ -68,7 +68,7 @@ func (a *App) talentServable(r *http.Request, id int64) bool {
 }
 
 // SignPrivateURLs re-signs private talent links that lost their signature (e.g. canvases saved
-// before the 模特 node signed its outputs). Only talents the caller can use are signed.
+// before the talent node signed its outputs). Only talents the caller can use are signed.
 func (a *App) SignPrivateURLs(w http.ResponseWriter, r *http.Request) {
 	uid := httpx.UserID(r)
 	var body struct {

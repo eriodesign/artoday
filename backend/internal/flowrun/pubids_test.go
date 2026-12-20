@@ -38,7 +38,7 @@ func TestPublicAppIDAndTalentIDs(t *testing.T) {
 	}
 }
 
-// 模特 id：画布 / 流程图里是对外 id，旧文档里是数字——两种都要能解析；私有文件的对外 id 目录和旧的数字目录都能做输入。
+// Resolve both public and legacy numeric talent IDs in documents and private storage paths.
 func TestServiceTalentIDsHashAndLegacy(t *testing.T) {
 	env := newEnv(t)
 	ctx := context.Background()
@@ -61,7 +61,7 @@ func TestServiceTalentIDsHashAndLegacy(t *testing.T) {
 	_, _ = env.db.Exec(`INSERT INTO ai_talent_assets (talent_id, user_id, kind, view, url, width, height, is_canonical, status) VALUES (?,?,'image','front',?,90,120,1,'approved')`, tid, env.uid, front.URL)
 	hash := pubid.Encode(tid)
 
-	// 工具参数：对外 id 和旧数字都能解析，结果里的 talent_id / group 是对外 id
+	// Tool inputs accept both encodings. Return public IDs in talent_id and group.
 	for _, arg := range []any{hash, float64(tid), fmt.Sprint(tid)} {
 		res, err := env.eng.RunHeadless(ctx, env.uid, "", nil, "talent_pack", map[string]any{"talent_id": arg}, nil)
 		if err != nil {
@@ -74,7 +74,7 @@ func TestServiceTalentIDsHashAndLegacy(t *testing.T) {
 	if _, err := env.eng.RunHeadless(ctx, env.uid, "", nil, "talent_pack", map[string]any{"talent_id": pubid.Encode(foreign)}, nil); err == nil {
 		t.Fatal("another user's talent must be refused")
 	}
-	// 参考图上的 talent_id（JSON 里是对外 id 或数字）
+	// References may encode talent_id as a public ID or a number.
 	for _, raw := range []string{`"` + hash + `"`, fmt.Sprint(tid)} {
 		var refs []agent.Reference
 		if err := json.Unmarshal([]byte(`[{"id":"r1","label":"图1","kind":"image","url":"`+front.URL+`","talent_id":`+raw+`}]`), &refs); err != nil {
@@ -92,7 +92,7 @@ func TestServiceTalentIDsHashAndLegacy(t *testing.T) {
 		t.Fatal("reference to another user's talent must be refused")
 	}
 
-	// 私有文件输入：对外 id 目录和旧的数字目录都认；别人的模特不认
+	// Allow both directory conventions for owned talent only.
 	for _, u := range []string{fmt.Sprintf("/storage/private/talents/%s/a.png", hash), fmt.Sprintf("/storage/private/talents/%d/a.png", tid)} {
 		if err := env.svc.checkRef(ctx, env.uid, u); err != nil {
 			t.Fatalf("checkRef(%s): %v", u, err)
@@ -104,7 +104,7 @@ func TestServiceTalentIDsHashAndLegacy(t *testing.T) {
 		}
 	}
 
-	// 建运行：客户端发对外 id → 库里存内部 id；结果里的 talent_id 是对外 id
+	// Convert public input to internal storage at creation and return a public talent_id.
 	g := Graph{Version: 1, Nodes: []Node{{Ref: "pack", Tool: "talent_pack", Args: map[string]any{"talent_id": hash}}}, Outputs: map[string]string{"final": "node:pack"}}
 	id, _, err := env.svc.Create(ctx, env.uid, &CreateRequest{AppID: "talent:" + hash, Title: "pack", Graph: g, Meta: map[string]any{"talent_id": hash}})
 	if err != nil {

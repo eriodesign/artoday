@@ -41,7 +41,7 @@ func TestRounding(t *testing.T) {
 	}
 }
 
-// 用本机数据库（没有就跳过）；每个测试建一个真实用户，结束删掉它的全部账本数据。
+// Skip without a local database. Each test creates a user and cleans up its ledger.
 func ledgerEnv(t *testing.T, balance float64) (*Service, int64, *sql.DB) {
 	t.Helper()
 	cfg := config.Load()
@@ -112,18 +112,18 @@ func TestReserveSettleRefundsDifference(t *testing.T) {
 	if usage != 5 {
 		t.Fatalf("usage record %v", usage)
 	}
-	// 结算超过预留：多出来的直接从余额扣，不退
+	// Charge the excess when settlement exceeds the hold.
 	h2, _ := s.Reserve(ctx, uid, ref, 5)
 	out, _ = s.Finish(ctx, uid, h2, 7.2, true, nil)
 	if out.Charged != 8 || out.Refunded != 0 || out.Balance != 87 || out.Available != 87 {
 		t.Fatalf("overrun %+v", out)
 	}
-	// 预估免费、实际有花费：直接结算
+	// Settle directly if a free estimate incurs a cost.
 	out, _ = s.Finish(ctx, uid, Hold{Ref: ref}, 0.5, true, nil)
 	if out == nil || out.Reserved != 0 || out.Charged != 1 || out.Balance != 86 {
 		t.Fatalf("direct charge %+v", out)
 	}
-	// 分页
+	// Pagination
 	page, _ := s.Entries(ctx, uid, 2, 0)
 	older, _ := s.Entries(ctx, uid, 50, page[1].ID.Int64())
 	if len(page) != 2 || len(older) != 4 || older[0].ID >= page[1].ID {
@@ -192,14 +192,14 @@ func TestRefHoldsAndEnsureHeld(t *testing.T) {
 	if _, err := s.ReserveRef(ctx, uid, ref, 8); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.ReserveRef(ctx, uid, ref, 1); err != nil { // 合并进同一份预留
+	if _, err := s.ReserveRef(ctx, uid, ref, 1); err != nil { // Extend the existing reservation.
 		t.Fatal(err)
 	}
 	if err := s.SettleRef(ctx, uid, ref, 4.5, &Usage{Kind: "image_gen", Label: "组图换模特 · 补画 · 结算"}); err != nil {
 		t.Fatal(err)
 	}
 	s.Mode = ModeEnforce
-	// 实际 4.5 扣 5，剩余预留 4。下一步需要 4.5 时再预留 1。
+	// Charging 4.5 rounds up to 5 and leaves 4 reserved. A second 4.5 estimate needs one more credit.
 	if err := s.EnsureHeld(ctx, uid, ref, 4.5); err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +214,7 @@ func TestRefHoldsAndEnsureHeld(t *testing.T) {
 	if tot.Reserved != 10 || tot.Charged != 5 || tot.Refunded != 5 || tot.Held != 0 {
 		t.Fatalf("totals %+v", tot)
 	}
-	// 结束后才到的结算（例如预留已被超时退回）：直接扣，仍记在这个运行名下
+	// Attribute late settlements to the completed run even after releasing its hold.
 	if err := s.SettleRef(ctx, uid, ref, 1, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -257,7 +257,7 @@ func TestSweepStaleReservations(t *testing.T) {
 	if rows[0].Kind != "refund" || rows[0].Label != "生成图像 · 超时退回" {
 		t.Fatalf("sweep row %+v", rows[0])
 	}
-	// 迟到的结算（工具在预留被退回之后才完成）：直接扣
+	// Charge a tool directly if its hold expired before completion.
 	out, _ := s.Finish(ctx, uid, stale, 2, true, nil)
 	if out.Charged != 2 || out.Balance != 48 || out.Available != 43 {
 		t.Fatalf("late finish %+v", out)
@@ -267,7 +267,7 @@ func TestSweepStaleReservations(t *testing.T) {
 func TestGrant(t *testing.T) {
 	s, uid, _ := ledgerEnv(t, 0)
 	ctx := context.Background()
-	s.Mode = ModeOff // 发放在任何模式下都有效
+	s.Mode = ModeOff // Grants apply in all modes.
 	snap, err := s.Grant(ctx, uid, 500, "首充赠送")
 	if err != nil || snap.Balance != 500 || snap.Available != 500 {
 		t.Fatalf("grant %+v %v", snap, err)
@@ -295,7 +295,7 @@ func TestPublicRefID(t *testing.T) {
 	}{
 		{"flow_run", key("42"), id(42), pubid.Encode(42)},
 		{"tool_call", key("tc_1"), sql.NullInt64{}, "tc_1"},
-		{"tool_call", key("123"), id(123), "123"}, // 工具调用 id 不是数据库 id
+		{"tool_call", key("123"), id(123), "123"}, // Tool call IDs are independent of database IDs.
 		{"chat", key("chat_9"), sql.NullInt64{}, "chat_9"},
 		{"node_run", sql.NullString{}, id(7), pubid.Encode(7)},
 		{"admin", sql.NullString{}, sql.NullInt64{}, ""},

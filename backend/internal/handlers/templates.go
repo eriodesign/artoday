@@ -90,7 +90,7 @@ func (a *App) CreateTemplate(w http.ResponseWriter, r *http.Request) {
 	if len(wjBytes) == 0 || string(wjBytes) == "null" {
 		wjBytes = []byte(`{"nodes":[],"edges":[]}`)
 	}
-	// 仅管理员可发布全站公开模板，防止普通用户向全站「我的应用」注入公开 board_recipe
+	// Only admins can publish site-wide templates so a user cannot inject a public board_recipe into everyone's apps.
 	isPub := 0
 	if b, ok := body["is_public"].(bool); ok && b && a.isNodeAdmin(r) {
 		isPub = 1
@@ -112,7 +112,7 @@ func (a *App) CreateTemplate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id, _ := res.LastInsertId()
-	// 第一版（版本历史从这里开始，CLAUDE.md §35 T4）
+	// Start the version history here.
 	if _, err := a.recordTemplateVersion(r.Context(), tx, id, uid, name, string(wjBytes), firstNonEmptyStr(strAny(body["note"]), "第一次保存")); err != nil {
 		httpx.Error(w, "保存模板版本失败，请稍后重试", http.StatusInternalServerError)
 		return
@@ -124,7 +124,7 @@ func (a *App) CreateTemplate(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, map[string]any{"id": pubid.Of(id), "name": name, "category": cat, "version": 1}, http.StatusCreated)
 }
 
-// DeleteTemplate 只允许作者删除自己的模板（内置模板 id 为负数，不在表里），并级联清理版本、共享授权与开放 API 规格。
+// DeleteTemplate allows only the author to delete a stored template and removes its versions, grants and API spec. Built-ins have negative IDs and no rows.
 func (a *App) DeleteTemplate(w http.ResponseWriter, r *http.Request) {
 	uid := httpx.UserID(r)
 	id := httpx.PathInt64(r, "id")

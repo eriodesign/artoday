@@ -4,9 +4,8 @@ import { boundsOf, type Rect } from '@/lib/boardLayout'
 import type { BoardElement, FrameElement, TextElement, TextFont, TextStyle } from '@/types/board'
 
 /**
- * 图层编辑的公共逻辑：设计文字样式、变换（旋转 / 翻转 / 不透明度）、对齐分布、
- * 以及把一组图层按画布上的样子合成为一张 PNG（合并图层 / 导出画板）。
- * 画布渲染（BoardNodes）和合成导出共用同一套样式换算，保证所见即所得。
+ * Share text styling, transforms, layout and PNG composition between BoardNodes and exports to keep
+ * merged layers and artboards visually consistent.
  */
 
 export const FONT_STACKS: Record<TextFont, string> = {
@@ -44,7 +43,7 @@ export function textStyleOf(el: TextElement): TextStyle {
   return el.style ?? defaultTextStyle(false)
 }
 
-/** 设计文字在画布上的 CSS（和合成导出用同一套参数） */
+/** Canvas text CSS shares parameters with the compositor. */
 export function textCss(s: TextStyle): CSSProperties {
   return {
     fontFamily: FONT_STACKS[s.font] ?? FONT_STACKS.sans,
@@ -71,7 +70,7 @@ export function layerFilter(el: BoardElement): string | undefined {
   return `brightness(${percent(brightness)}) contrast(${percent(contrast)}) saturate(${percent(saturation)})`
 }
 
-/** 旋转 / 翻转对应的 CSS transform（围绕元素中心） */
+/** Rotate and flip about the element center. */
 export function transformCss(el: BoardElement): string | undefined {
   const parts: string[] = []
   if (el.rotation) parts.push(`rotate(${el.rotation}deg)`)
@@ -96,7 +95,7 @@ export function layerName(el: BoardElement, opTitle?: string): string {
 
 export type AlignMode = 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom'
 
-/** 对齐：单个元素时相对所在画板（没有画板就不动），多个时相对选区包围盒 */
+/** Align one item to its artboard when available. Align multiple items to the selection bounds. */
 export function alignPatches(els: BoardElement[], mode: AlignMode, container?: Rect | null): Record<string, Partial<BoardElement>> {
   const b = container ?? boundsOf(els)
   if (!b) return {}
@@ -114,7 +113,7 @@ export function alignPatches(els: BoardElement[], mode: AlignMode, container?: R
   return out
 }
 
-/** 等距分布：保持首尾两个元素不动，中间的间距相等 */
+/** Keep the outer two elements fixed and equalize interior gaps. */
 export function distributePatches(els: BoardElement[], axis: 'h' | 'v'): Record<string, Partial<BoardElement>> {
   if (els.length < 3) return {}
   const sorted = [...els].sort((a, b) => (axis === 'h' ? a.x - b.x : a.y - b.y))
@@ -133,8 +132,8 @@ export function distributePatches(els: BoardElement[], axis: 'h' | 'v'): Record<
 }
 
 /**
- * 元素是否属于画板：中心点在画板内、且不比画板大太多。
- * 不要求完全落在画板内——拆出的文字图层为了避免换行会比识别框略宽，可能超出画板边缘（导出时按画板裁切）。
+ * Assign layers whose centers fall inside the artboard if their size is reasonable. Detected text may
+ * extend slightly past the edge to prevent wrapping. Clip at export.
  */
 export function inFrame(el: Rect & { id?: string }, f: Rect & { memberIds?: string[] }): boolean {
   if (f.memberIds) return !!el.id && f.memberIds.includes(el.id)
@@ -143,14 +142,14 @@ export function inFrame(el: Rect & { id?: string }, f: Rect & { memberIds?: stri
   return cx >= f.x && cx <= f.x + f.w && cy >= f.y && cy <= f.y + f.h && el.w <= f.w * 1.25 && el.h <= f.h * 1.25
 }
 
-/** 画板里的图层（按画布图层顺序） */
+/** Return artboard contents in canvas layer order. */
 export function elementsInFrame(frame: Rect & { id: string }, elements: BoardElement[]): BoardElement[] {
   return elements.filter((c) => c.id !== frame.id && c.kind !== 'frame' && c.kind !== 'op' && c.kind !== 'film' && c.kind !== 'pending' && inFrame(c, frame))
 }
 
 /**
- * 每个非画板图层所属的编组或画板（编组 memberIds 优先，其次按从顶到底的画板几何归属）。
- * 用于统一图层面板、画布渲染、锁定与隐藏继承。
+ * Resolve parents by explicit group membership first and then artboard geometry from top to bottom. Share
+ * this mapping across Layers, rendering and inherited locks and visibility.
  */
 const ownerMapCache = new WeakMap<BoardElement[], Map<string, FrameElement>>()
 
@@ -196,7 +195,7 @@ export function descendantIdsOf(frameId: string, owners: Map<string, FrameElemen
   return out
 }
 
-/** 旋转后的外接矩形（合成导出时用，避免旋转图层的角被裁掉） */
+/** Compute rotated bounds to keep corners visible in composite exports. */
 export function rotatedRect(e: BoardElement): Rect {
   if (!e.rotation) return e
   const a = (e.rotation * Math.PI) / 180
@@ -227,7 +226,7 @@ function loadVideoPoster(url: string): Promise<HTMLVideoElement> {
   })
 }
 
-/** 按 CSS 的换行规则把文字折成多行（中文逐字、英文按词） */
+/** Follow CSS wrapping rules for Chinese characters and English words. */
 function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number, spacing: number): string[] {
   const out: string[] = []
   const width = (s: string) => ctx.measureText(s).width + spacing * s.length
@@ -271,7 +270,7 @@ function drawText(ctx: CanvasRenderingContext2D, el: TextElement) {
     const x = s.align === 'center' ? (el.w - w) / 2 : s.align === 'right' ? el.w - w : 0
     const y = lh * i + lh / 2
     if (s.stroke) {
-      // 和画布一致：CSS 描边宽 w 居中于字形轮廓、填充盖住内侧一半，外露 w/2；canvas 先描边后填充，lineWidth = w 外露同样是 w/2
+      // Match CSS by stroking before filling. For lineWidth w the fill covers the inner half, leaving w/2 visible.
       ctx.strokeStyle = s.stroke
       ctx.lineWidth = Math.max(1, s.fontSize / 28)
       ctx.lineJoin = 'round'
@@ -283,14 +282,14 @@ function drawText(ctx: CanvasRenderingContext2D, el: TextElement) {
   ctx.restore()
 }
 
-/** 画布四舍五入到逻辑像素时，保留原图的像素尺寸。 */
+/** Keep native image dimensions when canvas coordinates round to logical pixels. */
 export function layerPixels(el: BoardElement) {
   if (el.kind !== 'image' || el.rotation || !el.naturalW || !el.naturalH) return
   if (Math.abs(el.w * el.naturalH / el.naturalW - el.h) > 1) return
   return { w: el.naturalW, h: el.naturalH }
 }
 
-/** 导出时的像素倍率，总尺寸不超过 maxSide。 */
+/** Choose the export scale so neither side exceeds maxSide. */
 function exportScale(els: BoardElement[], box: Rect, maxSide: number): number {
   let scale = 1
   for (const e of els) {
@@ -301,8 +300,8 @@ function exportScale(els: BoardElement[], box: Rect, maxSide: number): number {
 }
 
 /**
- * 把图层按画布上的位置、顺序、旋转、翻转、不透明度合成为 PNG。
- * clip 给定时只导出这个区域（画板导出），background 为底色（空 = 透明）。
+ * Composite layers into a PNG using canvas position, order, rotation, flips and opacity. clip limits the
+ * export area. Omit background for transparency.
  */
 export async function composeLayers(
   els: BoardElement[],
@@ -336,7 +335,7 @@ export async function composeLayers(
     ctx.translate(-e.w / 2, -e.h / 2)
     const src = sources[i]
     if (src && (e.kind === 'image' || e.kind === 'video')) {
-      // 和画布一致：object-cover
+      // Match object-cover on the canvas.
       const nw = src instanceof HTMLVideoElement ? src.videoWidth : src.naturalWidth
       const nh = src instanceof HTMLVideoElement ? src.videoHeight : src.naturalHeight
       // Don't resample the edges of an unmodified 1200×800 layer just because the board shows it at 520×347.

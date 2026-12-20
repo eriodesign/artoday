@@ -8,7 +8,7 @@ import { AppShell } from '@/components/AppShell'
 import HomeView from '@/views/HomeView'
 import { useAuthStore } from '@/stores/auth'
 
-// 草稿随登录页切换保留，返回访客首页时取消自动提交。
+// Keep drafts across login routes and cancel automatic submission when returning to the guest home page.
 export function HomeRoute() {
   const token = useAuthStore((s) => s.token)
   const initialized = useAuthStore((s) => s.initialized)
@@ -34,7 +34,7 @@ export function HomeRoute() {
     try {
       last = localStorage.getItem(lastProjectKey(userId))
     } catch {
-      /* 浏览器未开放存储 */
+      /* Browser storage is unavailable. */
     }
     if (!last || !/^[a-zA-Z0-9_-]+$/.test(last)) {
       setOpening(false)

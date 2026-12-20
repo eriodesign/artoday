@@ -11,8 +11,8 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 遮罩与合成节点：确定性的本地像素处理，不调用引擎、不花额度。
-// 和生图节点自由组合，就能搭出「换模特 / 换背景但商品像素不变」这类精确流程，每一步的中间结果都在画布上。
+// Mask and composite nodes run locally and consume no model credits.
+// Combine them with generation nodes to retain product pixels and expose each intermediate image on the board.
 
 var pixelOpTitles = map[string]string{
 	"key_mask":        "幕布转遮罩",
@@ -53,7 +53,7 @@ func (e *Engine) toolPixelOp(ctx context.Context, stream *AGUIStream, req *Strea
 		op          = "mask"
 		srcs        []resolvedRef
 		summary     string
-		transparent bool // 结果带透明通道（抠图、透明底色）：画布上不加底色
+		transparent bool // Keep cutouts and transparent fills transparent on the board.
 	)
 	switch name {
 	case "key_mask":
@@ -166,7 +166,7 @@ func (e *Engine) toolPixelOp(ctx context.Context, stream *AGUIStream, req *Strea
 			maskURL = m.URL
 			srcs = append(srcs, m)
 		}
-		// 对齐校验：叠加图（例如原图）和底图（例如生成结果）在遮罩区域对不上时贴回去会错位，直接报错
+		// Reject misaligned images before compositing to prevent a visible offset inside the mask.
 		if minAlign := floatArg(args, "align_min", 0); minAlign > 0 {
 			score, err := e.Storage.Alignment(base.URL, over.URL, maskURL)
 			if err != nil {
@@ -177,7 +177,7 @@ func (e *Engine) toolPixelOp(ctx context.Context, stream *AGUIStream, req *Strea
 			}
 			summary = fmt.Sprintf("对齐度 %.2f（阈值 %.2f）", score, minAlign)
 		}
-		// 只做对齐校验（例如棚拍重光后检查发型有没有被改形状）：通过就原样返回底图
+		// In check-only mode, return the original base after validating alignment, for example after relighting.
 		if boolArg(args, "check_only", false) {
 			img, err := e.Storage.LoadImage(base.URL)
 			if err != nil {
@@ -235,7 +235,7 @@ func (e *Engine) toolPixelOp(ctx context.Context, stream *AGUIStream, req *Strea
 			return nil, err
 		}
 		srcs, op = []resolvedRef{src}, "composite"
-		// fill 写成百分比（85）也认
+		// Accept a percentage such as 85 for fill.
 		fill := floatArg(args, "fill", 0.85)
 		if fill > 1 {
 			fill /= 100

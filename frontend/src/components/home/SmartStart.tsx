@@ -131,7 +131,7 @@ interface Attachment extends Partial<ViralVideoRef> {
   kind: 'image' | 'video'
   preview: string
   name: string
-  /** local = 访客附的图（只在浏览器里，登录后再上传） */
+  /** Guest images stay local to the browser until login. */
   status: 'local' | 'uploading' | 'done' | 'error'
 }
 
@@ -159,7 +159,7 @@ function storeRecent(key: string, list: RecentInput[]) {
 
 const shortName = (s: string) => (s.length > 16 ? `${s.slice(0, 16)}…` : s)
 
-/** 输入框里的工具按钮（设计稿 .tool-trigger）：31px 高、透明，悬停面板色 */
+/** A transparent 31 px input toolbar button with a panel-colored hover state. */
 function ToolTrigger({
   icon,
   label,
@@ -190,7 +190,7 @@ function ToolTrigger({
   )
 }
 
-/** 图像 / 视频方式的规格（设计稿 15 / 16 .mode-fields）：带标签的小下拉 */
+/** Compact labeled selects for image and video settings. */
 function ModeField({
   label,
   value,
@@ -219,7 +219,7 @@ function ModeFields({ mode }: { mode: StudioMode }) {
   const prefs = useStudioStore((s) => s.prefs)
   const setPrefs = useStudioStore((s) => s.setPrefs)
   const models = useEngineStore((s) => s.models)
-  // 画幅 / 清晰度随所选模型变化；没选模型时按引擎默认模型的能力（访客没有模型目录，用通用能力）
+  // Use the selected or default model's ratios and resolutions. Guests without a catalog get generic options.
   const icaps = sharedImageCaps(
     prefs.imageModels.length
       ? prefs.imageModels.map((c) => findModel(models, c))
@@ -287,11 +287,9 @@ function ModeFields({ mode }: { mode: StudioMode }) {
 }
 
 /**
- * 首页输入框（设计稿 01 / 15 / 16，「智能开始」）：
- * - 写需求、附图（点、拖、粘贴）、粘贴商品链接、选模特、插入提示词；智能体 / 图像 / 视频三种方式，图像和视频带规格；
- * - 边输入边识别（本地规则，不花钱）：规格、商品链接、提到的模特，推荐最合适的应用，并说清素材够不够、跑一次大约多少积分；
- * - 回车 / 开始 = 新建画布交给智能体（附图、链接里的商品图、模特视图都会放到画布上作为参考）。
- * 访客（`guest`）也能写和附图，按开始时草稿存起来、跳转登录（`onRequireAuth`）；登录后首页读回草稿并接着发送。
+ * The home composer accepts a brief, uploaded or pasted images, links, talent and saved prompts in agent,
+ * image or video mode. Local rules suggest apps, missing assets and costs. Start opens a canvas with the
+ * references. Save guest drafts before sign-in and resume afterwards.
  */
 export function SmartStart({
   guest,
@@ -300,7 +298,7 @@ export function SmartStart({
 }: {
   guest?: boolean
   onRequireAuth?: (reason: 'submit' | 'library', draft: GuestDraft) => void
-  /** 页面上的「从应用开始」卡片把需求填进输入框 */
+  /** An app starter card can fill in the brief. */
   seed?: { text: string; n: number } | null
 }) {
   const navigate = useNavigate()
@@ -347,13 +345,13 @@ export function SmartStart({
       try {
         if (text) sessionStorage.setItem(textKey, text)
         else sessionStorage.removeItem(textKey)
-      } catch { /* 无法使用会话存储时，仅保留内存草稿 */ }
+      } catch { /* Keep the draft in memory when session storage is unavailable. */ }
     }
     const timer = window.setTimeout(() => pendingDraft.current?.(), 250)
     return () => window.clearTimeout(timer)
   }, [textKey, text])
   const [atts, setAtts] = useState<Attachment[]>([])
-  // 选中的模特和文字一起存进草稿：刷新页面后文字恢复了、模特却没了，会按「没有模特」去推荐和运行
+  // Save the selected talent with the text so recommendations and runs retain the correct references after reload.
   const talentKey = textKey && textKey + '.talents'
   const [picked, setPicked] = useState<string[]>(() => {
     try {
@@ -366,9 +364,9 @@ export function SmartStart({
     try {
       if (picked.length) sessionStorage.setItem(talentKey, JSON.stringify(picked))
       else sessionStorage.removeItem(talentKey)
-    } catch { /* 无法使用会话存储时，仅保留内存草稿 */ }
+    } catch { /* Keep the draft in memory when session storage is unavailable. */ }
   }, [talentKey, picked])
-  // 草稿里的模特后来被停用 / 删除：去掉，不要提交时才报「请重新选择可用的模特」
+  // Drop deleted or inactive talent from restored drafts before submission.
   useEffect(() => {
     if (!talentsLoaded) return
     setPicked((p) => {
@@ -433,7 +431,7 @@ export function SmartStart({
     )
   }
 
-  // 草稿：访客刷新后恢复；登录后读回访客草稿（图片上传到素材库），按过「开始」的接着发送
+  // Restore guest drafts after refresh, upload images on login and resume submissions that were started.
   useEffect(() => {
     if (!guest && !useRecipeStore.getState().loaded) void useRecipeStore.getState().load()
     const d = loadDraft()
@@ -459,7 +457,7 @@ export function SmartStart({
         if (d.autoSubmit) setAutoPending(true)
       }
     }
-    // 预览用的本地链接在离开首页时释放
+    // Revoke local preview URLs when leaving the home page.
     return () =>
       attsRef.current.forEach((a) => {
         if (a.preview.startsWith('blob:')) URL.revokeObjectURL(a.preview)
@@ -467,7 +465,7 @@ export function SmartStart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // 访客：草稿随写随存（不自动发送；按「开始」时才标记 autoSubmit）
+  // Continuously save guest drafts and set autoSubmit only on Start.
   useEffect(() => {
     if (!guest) return
     const t = window.setTimeout(() => {
@@ -529,7 +527,7 @@ export function SmartStart({
     images: atts.filter((a) => a.status === 'local').map((a) => ({ name: a.name, dataUrl: a.preview })),
     autoSubmit,
   })
-  /** 访客要用需要登录的功能：草稿存好，交给页面跳转登录 */
+  /** Save the guest draft before redirecting to sign-in for a restricted action. */
   const needAuth = (reason: 'submit' | 'library') => {
     const d = draftNow(reason === 'submit' && (!!trimmed || atts.length > 0))
     saveDraft(d)
@@ -607,7 +605,10 @@ export function SmartStart({
     setDismissed((d) => (d.includes(id) ? d : [...d, id]))
   }
 
-  /** 附图 / 参考视频 + 链接里的商品图或社媒参考视频（有链接就先导入；导入失败抛出，留在首页） */
+  /**
+   * Collect attachments and import product or social video links first. Keep the user on the page if an
+   * import fails.
+   */
   const collectImages = async (): Promise<{
     images: LinkImport['images']
     viralVideo?: ViralVideoRef
@@ -739,7 +740,7 @@ export function SmartStart({
     setBusy(null)
   }
 
-  // 开始：新画布交给智能体（或图像 / 视频方式）；附图和链接里的商品图放到画布上作为参考
+  // Open a canvas in the chosen mode and place attachments and imported product images as references.
   const start = async () => {
     if (guest) {
       needAuth('submit')
@@ -770,7 +771,7 @@ export function SmartStart({
       })
       remember()
       pendingDraft.current = null
-      try { if (textKey) { sessionStorage.removeItem(textKey); sessionStorage.removeItem(textKey + '.talents') } } catch { /* 无痕模式 */ }
+      try { if (textKey) { sessionStorage.removeItem(textKey); sessionStorage.removeItem(textKey + '.talents') } } catch { /* Private browsing. */ }
       navigate(`/projects/${proj.id}`)
     } catch (err: any) {
       starting.current = false
@@ -778,7 +779,7 @@ export function SmartStart({
     }
   }
 
-  // 登录后接着发送：等草稿里的图传完、识别结果跟上输入（模特库加载完，最多等 2.5 秒）
+  // On login, wait for draft uploads and allow up to 2.5 seconds for detection and the talent library to catch up.
   useEffect(() => {
     if (!autoPending) return
     const t = window.setTimeout(() => setAutoTimedOut(true), 2500)
@@ -810,7 +811,7 @@ export function SmartStart({
         intent.params,
         talentIds[0], front,
       )
-      // 带「模特参考」区的应用：模特区放这位模特的身份包（假发试戴上面已经放了正面）
+      // Fill the talent reference slot with the selected identity pack. Wig try-on already has a front view above.
       if (talentIds[0] && r.marketForm && !hasWigModel && hasModelZone(r.id)) {
         const people = talentZoneValues(r.id, await getTalent(talentIds[0]))
         if (people) Object.assign(values, people)
@@ -818,7 +819,7 @@ export function SmartStart({
       useStudioUi.getState().setPendingForm({ recipeId: r.id, values: values as Record<string, FlowValue[]>, overrides })
       remember()
       pendingDraft.current = null
-      try { if (textKey) { sessionStorage.removeItem(textKey); sessionStorage.removeItem(textKey + '.talents') } } catch { /* 无痕模式 */ }
+      try { if (textKey) { sessionStorage.removeItem(textKey); sessionStorage.removeItem(textKey + '.talents') } } catch { /* Private browsing. */ }
       navigate(`/apps/t/${encodeURIComponent(r.id)}`)
     } catch (err: any) {
       fail(err, '打开表单失败')
@@ -1312,7 +1313,7 @@ export function SmartStart({
   )
 }
 
-/** 一条推荐（和「从应用开始」同一种卡）：示例条 + 名字 / 积分 + 为什么推荐 / 还缺什么 + 操作 */
+/** Recommendation card with a sample, title, credits, rationale, missing inputs and an action. */
 function SuggestionRow({
   s,
   busy,

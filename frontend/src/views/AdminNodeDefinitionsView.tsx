@@ -198,7 +198,7 @@ export default function AdminNodeDefinitionsView({ embedded = false }: { embedde
   }, [nodes, query])
 
   const draft = useMemo(() => tryParseJson(jsonText), [jsonText])
-  // 复制 / 新建时 selectedType 还不在列表里：只在它是持久化节点时同步 JSON，不能用默认选中节点覆盖草稿（CLAUDE.md §19.1）
+  // New or duplicated nodes may be absent from the list. Sync JSON only for a persisted selection so the default node cannot overwrite a draft.
   const persistedSelected = nodes.find((node) => node.type === selectedType)
   const selected = persistedSelected ?? (draft?.type === selectedType ? draft : nodes[0])
 
@@ -521,7 +521,10 @@ export default function AdminNodeDefinitionsView({ embedded = false }: { embedde
   )
 }
 
-/** 端口列表（设计稿 17 输入端口）：一行一个端口——图标、名称、等宽 key、必填 / 选填；点「编辑」展开改 key / 名称 / 类型 */
+/**
+ * Show an icon, name, monospaced key and requirement per port. Expand Edit to change the key, label and
+ * type.
+ */
 function PortList({ title, ports, onAdd, onPatch, onRemove }: {
   title: string
   ports: PortSpec[]

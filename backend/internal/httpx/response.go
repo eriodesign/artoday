@@ -22,7 +22,7 @@ func WithUserID(ctx context.Context, uid int64) context.Context {
 	return context.WithValue(ctx, ctxUserID, uid)
 }
 
-// AuthedUserID：只有真的登录过（JWT / mock / API 密钥校验后放进上下文）才返回；不像 UserID 那样退回 1。
+// AuthedUserID returns only a verified JWT, mock or API key identity from context. UserID can fall back to 1.
 func AuthedUserID(r *http.Request) (int64, bool) {
 	v, ok := r.Context().Value(ctxUserID).(int64)
 	return v, ok && v > 0

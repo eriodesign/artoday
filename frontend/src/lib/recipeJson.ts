@@ -1,8 +1,8 @@
 import { isRecipe, recipeConnectionError, type Recipe } from '@/lib/recipes'
 
-// 应用 / 画布流程的 JSON（CLAUDE.md §35 T4）：导出后可以在别的账号「导入应用」，或在画布里导入成节点
+// Export app and workflow JSON for another account or import it as canvas nodes.
 
-/** 下载一个应用的 JSON（流程 + 表单配置），可以在别的账号「导入应用」 */
+/** Download the workflow and form settings as app JSON for import under another account. */
 export function downloadRecipeJson(recipe: Recipe) {
   const { id: _id, templateId: _t, builtin: _b, ...body } = recipe
   const blob = new Blob([JSON.stringify({ format: 'creator.app', version: 1, app: body }, null, 2)], { type: 'application/json' })
@@ -13,7 +13,7 @@ export function downloadRecipeJson(recipe: Recipe) {
   window.setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 
-/** 解析导入的 JSON：接受 {format:'creator.app', app} 或直接的 Recipe */
+/** Accept the creator.app envelope or a raw Recipe. */
 export function parseRecipeJson(text: string): Recipe | null {
   try {
     const raw = JSON.parse(text)

@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils'
 
-/** 开关（影棚）：小号胶囊，开 = 墨黑。label / description 放在右侧 */
+/** Compact pill switch with a dark active state and label and description on the right. */
 export function Switch({ checked, onChange, label, description, disabled, className }: {
   checked: boolean
   onChange: (v: boolean) => void
@@ -31,7 +31,7 @@ export function Switch({ checked, onChange, label, description, disabled, classN
   )
 }
 
-/** 勾选框：原生 checkbox（样式在 global.css）+ 文字 */
+/** Native checkbox styled in global.css with an adjacent label. */
 export function Check({ checked, onChange, label, description, className }: {
   checked: boolean
   onChange: (v: boolean) => void

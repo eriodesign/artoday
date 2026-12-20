@@ -60,7 +60,7 @@ export function useBatchBaseline(appId: string, signatures: string[]) {
   return { matches, save, baseline, ready: !!user && current.length > 0, failed }
 }
 
-// 逐个读取，避免整批文件同时进入内存。再次选择同名文件时依据实际内容比较。
+// Read files sequentially to limit memory use. Compare content when the same filename is selected again.
 export function useFileDigests(files: File[]) {
   const [result, setResult] = useState<{ files: File[]; digests?: Map<File, string> }>()
   useEffect(() => {

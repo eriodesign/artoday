@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { APP_NAME } from '@/lib/brand'
 import { cn } from '@/lib/utils'
 
-/** 品牌标（设计稿 .brandmark）：28px 青柠方块里的 A 形标 */
+/** A-shaped mark inside a 28 px lime square. */
 export function BrandMark({ size = 28, className }: { size?: number; className?: string }) {
   return (
     <span
@@ -17,7 +17,7 @@ export function BrandMark({ size = 28, className }: { size?: number; className?:
   )
 }
 
-/** 字标（设计稿 .brand）：标 + 26px / 730 字重、-0.075em 字距的 Artoday */
+/** Artoday wordmark with 26 px type, weight 730 and -0.075em tracking. */
 export function Brand({ to = '/', size = 'md', className }: { to?: string | null; size?: 'md' | 'sm'; className?: string }) {
   const body = (
     <>
@@ -29,7 +29,7 @@ export function Brand({ to = '/', size = 'md', className }: { to?: string | null
   return to ? <Link to={to} className={cls} aria-label={`${APP_NAME} 首页`}>{body}</Link> : <span className={cls}>{body}</span>
 }
 
-/** 智能体标（设计稿 .agent-mark）：深色方块里的青柠四芒星 */
+/** Agent mark with a lime four-point star on a dark square. */
 export function AgentMark({ className }: { className?: string }) {
   return (
     <span className={cn('grid size-6 shrink-0 place-items-center rounded-sm bg-onyx text-lime', className)}>

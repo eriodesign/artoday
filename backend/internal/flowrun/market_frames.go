@@ -116,7 +116,7 @@ func validateFrameGraph(req *CreateRequest, id string, spec marketSpec, f map[st
 			default:
 				return errors.New("分镜参考方式无效")
 			}
-			// A character from 模特库 is one person shown in up to four views (model_1, model_2…).
+			// A character can have up to four views under model_1, model_2 and related slots.
 			keys := []string{zone + "_1"}
 			if first := req.Bindings[zone+"_1"]; len(first) == 1 && talentPerson(zone, first[0]) != "" {
 				for j := 2; j <= maxTalentViews; j++ {

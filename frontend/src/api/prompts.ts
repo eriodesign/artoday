@@ -1,7 +1,7 @@
 import { LOCALES, type Locale } from '@/i18n'
 import http from '@/lib/http'
 
-/** 个人提示词库（CLAUDE.md §29）：保存常用提示词，在输入框、节点和模板表单里一键插入 */
+/** Save personal prompts for one-click insertion into inputs, nodes and template forms. */
 export interface SavedPrompt {
   id: string
   title: string

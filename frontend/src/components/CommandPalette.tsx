@@ -16,7 +16,10 @@ import { useTalentStore } from '@/stores/talents'
 import { useThemeStore } from '@/stores/theme'
 import type { Project } from '@/types/project'
 
-/** ⌘K（顶栏搜索框也打开它）：搜模特、项目、应用和最近的运行，或直接新建 */
+/**
+ * Open with Command-K or the header search field to find talent, projects, apps and recent runs or start
+ * a project.
+ */
 export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const navigate = useNavigate()
   const t = useT()

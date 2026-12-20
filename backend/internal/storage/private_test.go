@@ -66,7 +66,7 @@ func TestPrivateURLSigning(t *testing.T) {
 
 func TestNormalizeImageForEngineCompactsLargeImages(t *testing.T) {
 	s := New(t.TempDir(), 40<<20)
-	// 2400×3200 不透明噪声 PNG（几 MB）→ 缩到最长边 2048 的 JPEG
+	// Convert a large opaque 2400 × 3200 noise PNG to JPEG with a 2048 px long edge.
 	big := image.NewNRGBA(image.Rect(0, 0, 2400, 3200))
 	for i := range big.Pix {
 		big.Pix[i] = uint8((i * 7919) % 251)
@@ -89,7 +89,7 @@ func TestNormalizeImageForEngineCompactsLargeImages(t *testing.T) {
 	if cfg.Height != 2048 || cfg.Width != 1536 {
 		t.Fatalf("should be scaled to 2048 max side, got %dx%d", cfg.Width, cfg.Height)
 	}
-	// 小的透明 PNG 原样保留
+	// Preserve small transparent PNGs as supplied.
 	small := image.NewNRGBA(image.Rect(0, 0, 40, 40))
 	buf.Reset()
 	_ = png.Encode(&buf, small)

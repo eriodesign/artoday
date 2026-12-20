@@ -24,11 +24,14 @@ import { cn } from '@/lib/utils'
 import { useEngineStore } from '@/stores/engine'
 import { useTalentStore } from '@/stores/talents'
 
-/** 设计稿 .field（2026-12-11 更新）：字段底 + 字段细线、5px 圆角、13px / 500；表单里的紧凑字段 36px */
+/**
+ * Field background and border with a 5 px radius, 13 px type at weight 500 and 36 px height for compact
+ * forms.
+ */
 export const fieldCls = 'w-full rounded-md border border-field-line bg-field px-2 text-[13px] font-medium text-editor-text outline-none transition-colors focus:border-mark disabled:opacity-50'
 export const textareaCls = 'w-full resize-y rounded-md border border-field-line bg-field px-2.5 py-2 text-[13px] leading-[1.55] text-editor-text outline-none transition-colors placeholder:text-faint focus:border-mark'
 
-/** 原生下拉，样式是设计稿的 .field.fieldvalue（右边小箭头） */
+/** Native select styled like a field with a right-side arrow. */
 export function FieldSelect({ value, onChange, options, className, disabled, ...rest }: {
   value: string
   onChange: (v: string) => void
@@ -53,7 +56,7 @@ export function FieldSelect({ value, onChange, options, className, disabled, ...
   )
 }
 
-/** 模特字段（设计稿 08 组图换模特「模特 Amara ▾」）：字段样式的按钮，点开是选择模特弹窗 */
+/** A field-style button that opens the talent picker. */
 export function TalentField({ value, onChange, className, previewFront }: {
   value?: string | number
   onChange: (id: string) => void
@@ -83,8 +86,8 @@ export function TalentField({ value, onChange, className, previewFront }: {
 }
 
 /**
- * 一个参数的控件（和画布节点卡片同一份规格）。表单里统一成字段：分段 / 下拉都画成下拉（设计稿的 switch-fields），
- * 提示词是整行的文本框；`wide` 时分段选项不多的保留分段按钮（应用编辑器里改默认值用）。
+ * Share the canvas parameter spec. Forms render options as selects and prompts as full-width text areas.
+ * In wide mode, keep short segmented controls for editing app defaults.
  */
 export function FormParam({ spec, value, args, onChange }: { spec: ParamSpec; value: any; args: Record<string, any>; onChange: (v: any) => void }) {
   const models = useEngineStore((s) => s.models)
@@ -135,7 +138,7 @@ export function FormParam({ spec, value, args, onChange }: { spec: ParamSpec; va
   }
 }
 
-/** 上传区里的小缩略图（可移除）：最多显示 6 张，其余 +N */
+/** Show up to six removable upload thumbnails and an overflow count. */
 function SlotThumbs({ values, onRemove, max = 6 }: { values: FlowValue[]; onRemove: (i: number) => void; max?: number }) {
   const shown = values.slice(0, max)
   return (
@@ -163,8 +166,8 @@ export function slotDesc(slot: TemplateSlot) {
 }
 
 /**
- * 素材插槽（设计稿 .form-block + .upload-zone）：标题 + 必填 / 选填，上传区里是已放入的缩略图（或「添加 xx」），右边 上传 / 素材库。
- * 拖入文件也行；`exampleTag` 时标题写「示例已填入」。
+ * An asset slot includes its label, requirement, previews and upload or library actions. Accept file
+ * drops and use exampleTag to mark sample content.
  */
 export function SlotBlock({ slot, values, uploading, onAdd, onRemove, onPick, onText, exampleTag, extra, moreActions, title: heading, desc }: {
   slot: TemplateSlot
@@ -176,11 +179,11 @@ export function SlotBlock({ slot, values, uploading, onAdd, onRemove, onPick, on
   onText?: (text: string) => void
   exampleTag?: boolean
   extra?: ReactNode
-  /** 和「选择图片 / 素材库」并排的按钮（模特区的「模特库」） */
+  /** Optional action next to the image picker and library, such as the talent library. */
   moreActions?: ReactNode
-  /** 上传区里的标题，不传按已添加张数写 */
+  /** Upload area title. Defaults to the number of items added. */
   title?: string
-  /** 标题下的说明，不传按张数上限写 */
+  /** Subtitle. Defaults to the item limit. */
   desc?: string
 }) {
   const ref = useRef<HTMLInputElement>(null)
@@ -224,7 +227,7 @@ export function SlotBlock({ slot, values, uploading, onAdd, onRemove, onPick, on
   )
 }
 
-/** 从商品链接导入（设计稿表单面板头部的「从链接导入」）：抓商品页的图，放进第一个图片上传框 */
+/** Import product page images into the first image upload slot. */
 export function LinkImportButton({ onImages, disabled }: { onImages: (vals: FlowValue[], title: string) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false)
   const [url, setUrl] = useState('')

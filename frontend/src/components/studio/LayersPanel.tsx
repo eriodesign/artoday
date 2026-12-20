@@ -19,7 +19,7 @@ import { layerDisplayName as displayName, layerMatches } from '@/lib/layerSearch
 import { cn } from '@/lib/utils'
 import type { BoardElement, FrameElement, TextElement, TextFont, TextStyle } from '@/types/board'
 
-/** 色板：不含紫色系 */
+/** Color palette excluding purple hues. */
 const SWATCHES = ['#1C1917', '#FFFFFF', '#78716C', '#DC2626', '#F59E0B', '#16A34A', '#0D9488', '#0284C7', '#1D4ED8']
 
 const FRAME_PRESETS: Array<{ label: string; w: number; h: number }> = [
@@ -46,7 +46,7 @@ function KindIcon({ el }: { el: BoardElement }) {
 
 type Led = 'ready' | 'working' | 'error' | null
 
-/** 图层状态灯：仅在生成中（青柠）或失败（赭红）时显示，保持静态图层列表清爽克制 */
+/** Show a lime indicator while generating and a rust indicator on failure. Omit it for inactive layers. */
 function ledOf(el: BoardElement, index: FlowIndex): Led {
   if (el.kind === 'pending') return el.status === 'error' ? 'error' : 'working'
   if (el.kind === 'op') return el.status === 'running' ? 'working' : el.status === 'error' ? 'error' : null
@@ -275,7 +275,7 @@ function LayerRow({
   )
 }
 
-/** 数字输入：失焦或回车时提交 */
+/** Commit numeric input on blur or Enter. */
 function Num({ label, value, onCommit, step = 1, suffix, min, max }: {
   label: string
   value: number
@@ -445,7 +445,7 @@ function FrameProps({ el }: { el: FrameElement }) {
   )
 }
 
-/** 图层属性（位置尺寸、变换、不透明度、文字样式、画板）：右侧「属性」面板里用 */
+/** Layer settings for position, size, transforms, opacity, text and artboards in the Properties panel. */
 export function LayerProperties({ sel }: { sel: BoardElement[] }) {
   const ids = sel.map((e) => e.id)
   const one = sel.length === 1 ? sel[0] : null
@@ -498,8 +498,8 @@ export function LayerProperties({ sel }: { sel: BoardElement[] }) {
 }
 
 /**
- * 图层列表（设计稿 .layer-list，画布页左侧栏）：从上到下 = 图层从顶到底；画板是文件夹，里面的图层缩进。
- * 节点、素材和中间结果共用同一套排序。拖动排序、双击改名、悬停出现锁定 / 隐藏。
+ * List layers from top to bottom with indented artboard contents. Nodes, assets and intermediate results
+ * share one stacking order. Drag to reorder, double-click to rename and hover to lock or hide.
  */
 const ROW_HEIGHT = 38
 const OVERSCAN = 6
@@ -673,7 +673,7 @@ export function LayerTree({ onPick }: { onPick?: () => void }) {
         onScroll={(e) => {
           const el = e.currentTarget
           const input = el.querySelector('input')
-          // 双击改名期间滚出可视区，卸载前先提交。
+          // Commit a pending rename before scrolling unmounts the row.
           if (input && document.activeElement === input) {
             const rowTop = input.parentElement!.offsetTop
             if (rowTop + ROW_HEIGHT < el.scrollTop || rowTop > el.scrollTop + el.clientHeight) input.blur()

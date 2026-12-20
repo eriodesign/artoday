@@ -1,10 +1,10 @@
 // Command credits grants (or deducts) credits and shows a user's ledger.
 //
-//	go run ./cmd/credits -user 2 -grant 500 -note "首充赠送"
-//	go run ./cmd/credits -user someone@example.com -grant -20 -note "冲正"
-//	go run ./cmd/credits -user 2            # 只看余额和最近流水
+//	go run ./cmd/credits -user 2 -grant 500 -note "First purchase bonus"
+//	go run ./cmd/credits -user someone@example.com -grant -20 -note "Correction"
+//	go run ./cmd/credits -user 2            # Show balance and recent entries only
 //
-// 发放或扣减的积分数量均按绝对值向上取整。读 backend/.env 的数据库配置，先跑一遍迁移（重跑安全）。
+// Round the magnitude of each credit adjustment up. Read backend/.env and run pending migrations first.
 package main
 
 import (
@@ -33,7 +33,7 @@ func main() {
 	}
 
 	cfg := config.Load()
-	pubid.SetKey(cfg.AppKey) // 账本里的流程运行 ref 显示成对外 id；-user 也认对外 id
+	pubid.SetKey(cfg.AppKey) // Show public run IDs in the ledger and accept public IDs for -user.
 	conn, err := db.Open(cfg)
 	if err != nil {
 		fail("数据库连接失败：%v", err)
@@ -87,7 +87,7 @@ func findUser(ctx context.Context, conn *sql.DB, v string) (int64, string, error
 	var id int64
 	var email string
 	var err error
-	if n, ok := pubid.Parse(v); ok { // 内部数字 id 或接口里的对外 id
+	if n, ok := pubid.Parse(v); ok { // Accept either an internal number or a public API ID.
 		err = conn.QueryRowContext(ctx, `SELECT id, email FROM users WHERE id=?`, n).Scan(&id, &email)
 	} else {
 		err = conn.QueryRowContext(ctx, `SELECT id, email FROM users WHERE email=?`, v).Scan(&id, &email)

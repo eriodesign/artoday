@@ -1,10 +1,10 @@
 /**
- * 收藏夹导入按钮（CLAUDE.md §28）：淘宝 / 天猫 / 京东 / 1688 会拦截服务端抓页面，所以让用户在自己已登录的商品页上点书签：
- * 脚本在页面里收集商品图链接和标题（不读 cookie、不发任何请求），打开 Creator 的 /import 页；
- * 服务端只下载这些图片（防 SSRF，CDN 缩略图升级成原图，去重）。数据放在 URL 的 # 后面，不经过任何服务器日志。
+ * For sites that block server fetching, the bookmarklet reads image URLs and a title from the signed-in
+ * page without reading cookies or issuing requests. Pass them in the /import fragment to keep them out of
+ * server logs. The server validates, upgrades and deduplicates only those images.
  */
 
-// 这段脚本在别的网站上执行：保持 ES5、无依赖、不访问 cookie / storage
+// Keep this cross-site script dependency-free and ES5-compatible. Never read cookies or storage.
 function collector(origin: string) {
   var seen: Record<string, 1> = {}
   var list: string[] = []
@@ -50,7 +50,7 @@ function collector(origin: string) {
     var u = im.getAttribute('data-src') || im.getAttribute('data-ks-lazyload') || im.getAttribute('data-lazy-img') || im.getAttribute('data-original') || im.currentSrc || im.src
     if (!u) continue
     var r = im.getBoundingClientRect()
-    // 懒加载的图真身还是 1×1 占位：按显示尺寸也算大图
+    // Count large displayed images even when lazy loading still shows a 1 × 1 placeholder.
     var big = (im.naturalWidth || 0) >= 300 || (im.naturalHeight || 0) >= 300 || r.width >= 200 || r.height >= 200
     var tiny = r.width > 0 && r.width < 24 && r.height < 24
     if (big || (cdn.test(u) && !tiny)) add(u)
@@ -62,7 +62,7 @@ function collector(origin: string) {
   window.open(origin + '/import#' + encodeURIComponent(JSON.stringify(payload)), '_blank')
 }
 
-/** javascript: 书签代码（React 19 不允许在 href 里写 javascript:，用 ref.setAttribute 设置） */
+/** Set the javascript: bookmarklet through ref.setAttribute because React 19 blocks the scheme in href. */
 export function bookmarkletHref(origin = location.origin) {
   return `javascript:(${collector.toString()})(${JSON.stringify(origin)});void 0`
 }
@@ -76,7 +76,7 @@ export interface ImportPayload {
 
 const STASH = 'creator.importPayload'
 
-/** 读 /import#… 的数据；登录跳转会丢掉 #，先存进 sessionStorage */
+/** Read the /import fragment into sessionStorage before login redirects can discard it. */
 export function readImportPayload(): ImportPayload | null {
   try {
     const raw = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : sessionStorage.getItem(STASH)

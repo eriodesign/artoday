@@ -84,7 +84,7 @@ function timelineStep(total: number) {
   const steps = [0.5, 1, 2, 4, 5, 10, 15, 30, 60, 120, 300]
   return steps.find(s => s >= total / 11) ?? 600
 }
-// 换镜头时换一个 <img>：复用同一个元素的话，新图加载完之前一直显示上一个镜头的画面，核对首帧时会看错
+// Replace the image element when changing shots so the old first frame cannot remain visible while the new one loads.
 function StageImage({ src, alt, onSize }: { src?: string; alt: string; onSize?: (w: number, h: number) => void }) {
   const t = useT()
   const [loaded, setLoaded] = useState(false)

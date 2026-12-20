@@ -1,4 +1,4 @@
-// Package mediatools binds Creator operations to an account's live Suanxi catalog.
+// Package mediatools binds Creator operations to an account's live SuanXi catalog.
 package mediatools
 
 import (

@@ -231,12 +231,12 @@ function Sources({ recipe, back, created }: { recipe?: Recipe; back: () => void;
   const [slot, setSlot] = useState('')
   const [batchKey, setBatchKey] = useState('')
   const [batch, setBatch] = useState<string[]>([])
-  // 正在从素材库给哪个输入选（没有模板时 = 剪辑片段）
+  // Track which input the library is filling. Without a template this is an editing clip.
   const [library, setLibrary] = useState<string | null>(null)
   const primary = recipe?.inputs.find(i => i.key === batchKey)
   const file = useRef<HTMLInputElement>(null)
   const sources = visibleElements(elements).filter(e => e.kind === 'image' || e.kind === 'video' || e.kind === 'text')
-  // 分镜短片从一句创意开始：写进分镜节点，没写就不能开始
+  // A storyboard short requires an idea in the storyboard node before it can start.
   const story = recipe?.id === 'story_film'
   const [idea, setIdea] = useState('')
   const [shots, setShots] = useState(3)
@@ -268,7 +268,7 @@ function Sources({ recipe, back, created }: { recipe?: Recipe; back: () => void;
   function apply() {
     if (!canAdd || invalid || busy) return
     const story_ = story && recipe ? { ...recipe, nodes: recipe.nodes.map(n => n.tool === 'storyboard' ? { ...n, args: { ...n.args, brief: idea.trim(), shots } } : n) } : recipe
-    // 可选输入没选：去掉它的连线（否则节点会一直「待连接」）
+    // Remove links for unused optional inputs so the node can leave its waiting state.
     const empty = new Set(recipe?.inputs.filter(i => i.optional && i.key !== batchKey && !mapping[i.key]).map(i => 'in:' + i.key))
     const used = story_ && empty.size ? {
       ...story_, inputs: story_.inputs.filter(i => !empty.has('in:' + i.key)),
@@ -327,7 +327,7 @@ function Sources({ recipe, back, created }: { recipe?: Recipe; back: () => void;
           if (file.current) { file.current.accept = input.kind + '/*'; file.current.click() }
         }}><Upload />{t('上传')}</Button>}
         {input.kind !== 'text' && <Button variant="outline" disabled={busy} onClick={() => setLibrary(input.key)}><FolderOpen />{t('素材库')}</Button>}
-        {/* 角色参考可以直接用模特库的模特（正面放到画布上并绑定到这里） */}
+        {/* Place the library front view on the canvas and connect it as the character reference. */}
         {input.person && batchKey !== input.key && <TalentBoardButton disabled={busy} views={['front']}
           onAdded={ids => setMapping(m => ({ ...m, [input.key]: ids[0] }))} />}
         {batchKey === input.key && <div className="grid max-h-64 w-full grid-cols-3 gap-2 overflow-y-auto px-1 py-2 sm:grid-cols-5">

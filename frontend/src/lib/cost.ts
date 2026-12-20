@@ -7,14 +7,14 @@ import { OP_BY_TOOL, fixedVideoReference, isStale, needsRun, resolvedPortIds, up
 import type { BoardElement, OpElement } from '@/types/board'
 
 /**
- * 运行前的费用预估（CLAUDE.md §26「费用透明」）：节点「运行」按钮、选中工具条的一键操作、输入框发送、流程「运行全部」、
- * 智能体的执行前确认都用这一份。价格来自引擎模型目录（每次调用的标价）；没指定模型时按偏好设置 / 引擎默认模型算。
- * 这是预估：实际按引擎结算，结果卡片和节点上显示实际花费。
+ * Share the pre-run estimate across node actions, selection tools, the composer, full workflows and agent
+ * confirmations. Use catalog pricing for the selected, preferred or default model. Show settled costs on
+ * result cards and nodes.
  */
 
 type Modality = 'image' | 'video' | 'text' | 'vision'
 
-/** 目录里没有价格时的保守估计（每次调用） */
+/** Conservative per-call estimate when the catalog omits a price. */
 const FALLBACK: Record<Modality, number> = { image: 0.045, video: 0.98, text: 0.01, vision: 0.01 }
 
 function defaultModel(models: ModelOption[], modality: Modality): ModelOption | undefined {
@@ -23,7 +23,7 @@ function defaultModel(models: ModelOption[], modality: Modality): ModelOption | 
   return findModel(models, code) ?? models.find((m) => m.modality === modality && m.isDefault)
 }
 
-/** 一次调用的价格 */
+/** Price of one call. */
 export function callPrice(modality: Modality, code?: string, models = useEngineStore.getState().models, resolution?: string, seconds=5, references=0, refVideoSeconds=0): number {
   const list=models.filter(m=>m.modality===modality || (modality==='vision' && m.modality==='text' && m.vision))
   const m = findModel(list, code) ?? defaultModel(list, modality)
@@ -33,15 +33,15 @@ export function callPrice(modality: Modality, code?: string, models = useEngineS
 
 export interface Cost {
   usd: number
-  /** 模型调用次数（0 = 本地处理，不花钱） */
+  /** Number of model calls. Zero denotes free local processing. */
   calls: number
 }
 
 const ZERO: Cost = { usd: 0, calls: 0 }
 
 /**
- * 一个工具调用一次（items = 批量端口上的素材张数）要花多少。
- * firstRun：参考迁移 / 换模特第一次要多做一次分析（之后缓存在节点参数里）。
+ * Estimate one tool invocation for the given batch size. The first reference transfer or person
+ * replacement includes an analysis that is then cached in node parameters.
  */
 export function estimateTool(tool: string, args: Record<string, any>, items = 1, firstRun = true): Cost {
   const spec = OP_BY_TOOL[tool]
@@ -72,7 +72,7 @@ export function estimateTool(tool: string, args: Record<string, any>, items = 1,
     }
     case 'edit_image': {
       if (args.mode === 'model_swap') {
-        // 第一次：识别商品 + 抠遮罩 + 补画（两次改图）；关闭像素锁定或遮罩缓存后只补画一次
+        // The first run identifies the product, extracts a mask and fills the image. A cached mask or disabled pixel lock leaves only the fill edit.
         const singlePass = args.lock === false || !!args.lock_mask_url || !firstRun
         usd = (img() * (singlePass ? 1 : 2) + (args.keep_spec ? 0 : vis())) * n; calls = (singlePass ? 1 : 2) * n
       } else { usd = img() * n; calls = n }
@@ -101,7 +101,7 @@ export function estimateTool(tool: string, args: Record<string, any>, items = 1,
       usd = txt() + img() * shots; calls = shots + 1; break
     }
     case 'detail_page': {
-      // 生成前确认文案：第一次只规划文案；已有确认过的文案时只出图（屏数以文案为准）
+      // Copy approval initially plans text only. Once approved, render images for the planned section count.
       if (args.confirm_plan && !args.plan) { usd = txt(); calls = 1; break }
       const planned = Array.isArray(args.plan?.screens) ? args.plan.screens.length : 0
       const screens = planned || Math.max(1, Number(args.screens) || 5)
@@ -127,8 +127,8 @@ export function estimateTool(tool: string, args: Record<string, any>, items = 1,
 }
 
 /**
- * 和后端 agent/video_lines.go 一致：没有首帧时，只能图生视频的模型（WaveSpeed 线路、映射到它的默认模型）
- * 会换成能文生视频的同家族模型，估价也按换后的模型算。
+ * Mirror agent/video_lines.go. Without a first frame, quote the same text-to-video model selected by the
+ * backend for image-only video routes.
  */
 export function textVideoModel(models: ModelOption[], code?: string): string | undefined {
   const video = models.filter((m) => m.modality === 'video')
@@ -139,7 +139,7 @@ export function textVideoModel(models: ModelOption[], code?: string): string | u
   return (usable.find((m) => family(m) === family(current)) ?? usable[0])?.code ?? code
 }
 
-/** 一个节点运行一次：批量端口按连入的素材张数算 */
+/** Estimate one node run using the number of connected items on batch ports. */
 export function estimateOp(op: OpElement, getEl: GetEl): Cost {
   const spec = OP_BY_TOOL[op.tool]
   if (!spec) return ZERO
@@ -163,7 +163,7 @@ export function estimateOp(op: OpElement, getEl: GetEl): Cost {
   return { usd: billableUsd(unit.usd) * items, calls: unit.calls * items }
 }
 
-/** 运行这个节点（会连带跑需要跑的上游）一共要花多少；ups = 连带的上游步数 */
+/** Estimate the total with required upstream steps and return their count in ups. */
 export function estimateOpRun(op: OpElement, getEl: GetEl): Cost & { ups: number } {
   const seen = new Set<string>()
   let usd = 0
@@ -184,7 +184,10 @@ export function estimateOpRun(op: OpElement, getEl: GetEl): Cost & { ups: number
   return { usd, calls, ups }
 }
 
-/** 流程「运行全部」：只算需要跑的节点（没成功过 / 改过参数 / 没产出），已是最新的不重跑 */
+/**
+ * Run All charges only steps that have never succeeded, have changed parameters or lack outputs. Skip
+ * current steps.
+ */
 export function estimateFlow(elements: BoardElement[], targets?: Set<string>): Cost & { toRun: OpElement[]; upToDate: number } {
   const byId = new Map(elements.map((e) => [e.id, e]))
   const getEl: GetEl = (x) => byId.get(x)
@@ -198,7 +201,7 @@ export function estimateFlow(elements: BoardElement[], targets?: Set<string>): C
   return { usd, calls, toRun, upToDate: ops.length - pending.length }
 }
 
-/** 「≈ 5 积分」；本地处理返回「免费」 */
+/** Format approximate credits or show Free for local processing. */
 export function costLabel(c: Cost, prefix = '≈ '): string {
   if (!Number.isFinite(c.usd)) return '待估价'
   if (c.calls === 0) return '免费'

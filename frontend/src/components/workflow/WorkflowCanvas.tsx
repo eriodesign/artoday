@@ -297,8 +297,8 @@ function WorkflowCanvasInner() {
   }, [selectedStoreIds])
 
   useEffect(() => {
-    // 保留 React Flow 已测量的节点身份；只 patch 实际变化的字段。
-    // 拖拽事务期间不要回写 position —— store 里那条还是旧坐标，会和正在拖的位置打架。
+    // Preserve measured React Flow node identities and patch only changed fields.
+    // Avoid writing positions during drag. The store still has the previous coordinates.
     const prev = rfNodesRef.current
     const prevByKey = new Map(prev.map((node) => [node.id, node]))
     const selected = new Set(selectedIds)
@@ -341,9 +341,9 @@ function WorkflowCanvasInner() {
       }
     })
 
-    // 守卫：所有元素都是同一身份且数量未变 → 跳过 setRfNodes。
-    // 否则状态心跳 (auto-run / runNode 改 status) 每次都会让 ReactFlow 收到一个
-    // "新"的 nodes prop —— 即使内容完全相同 —— 触发其内部把节点当成"未 init"。
+    // Skip setRfNodes when all identities and the length match.
+    // Otherwise every status heartbeat from auto-run or runNode would pass React Flow
+    // a fresh nodes array, causing it to mark unchanged nodes as uninitialized.
     const allUnchanged = next.length === prev.length && next.every((node, index) => node === prev[index])
     if (allUnchanged) return
 

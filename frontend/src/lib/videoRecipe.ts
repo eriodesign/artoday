@@ -80,7 +80,7 @@ export function videoRecipe(base: Omit<Recipe, 'nodes'>, shots: VideoShot[], t: 
   return { ...base, nodes }
 }
 
-// 走秀的人可以来自模特库（建档照穿的不是要卖的衣服），所以服装另给一张：给了就换上它
+// A runway subject may wear different clothes in their profile. Apply the separate garment reference when provided.
 const LOOKBOOK_FRAME = 'Single opening frame. Image 1 is the model: keep that exact face, body and identity. '
   + 'If a second reference image is given, it is the garment: dress the model in exactly that garment (same cut, fit, colour, fabric texture, print and details) instead of the clothing in image 1. No text overlays. '
 

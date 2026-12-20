@@ -17,8 +17,8 @@ import { cn } from '@/lib/utils'
 import type { BoardElement, OpElement } from '@/types/board'
 
 /**
- * 多模型对比（CLAUDE.md §35 T5）：同一个节点、同样的输入和参数，挑 2–4 个模型各跑一次，
- * 并排看效果、实际花费、耗时；「用这个」把节点的模型换成它，并选用这张作为下游的输入。产出都留在画布上。
+ * Run the same node with identical inputs across two to four models. Compare results, cost and time.
+ * Choosing a result updates the node and its downstream input while retaining all outputs.
  */
 export function ModelCompareDialog() {
   const opId = useStudioUi((s) => s.modelCompareOp)

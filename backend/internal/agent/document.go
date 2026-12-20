@@ -23,10 +23,10 @@ import (
 	xdraw "golang.org/x/image/draw"
 )
 
-// compose_document（演示文稿 / 图文文档）：一次文本模型调用（有商品 / 品牌图时用视觉模型，最多 3 张缩略图）
-// 规划可编辑的 PPT 或 Word 式文档——标题、主题色、每页版式、要点、演讲备注 / 段落——
-// 再给需要配图的页 / 节各生成一张图（并发 3，图里不放任何文字，文字留在 items 里保持可编辑）。
-// 配图失败只让那一页没有图，不影响整份文档。规划写回节点参数（cache.plan），重跑只花配图的钱。
+// compose_document plans a presentation or document in one call. Use vision for up to three product or brand thumbnails.
+// Keep the title, palette, page layouts, key points, notes and paragraphs editable.
+// Generate one text-free illustration per selected section, up to three at a time. Keep text in items.
+// An image failure affects only its page. Save cache.plan so retries pay only for illustrations.
 
 type docSlide struct {
 	Layout      string   `json:"layout"`
@@ -66,7 +66,7 @@ type docStyle struct {
 	font         string
 }
 
-// 默认色板都不含紫色系
+// Default palettes exclude purple.
 var docStyles = map[string]docStyle{
 	"business":  {"商务", "business", "clean corporate look: confident and trustworthy, generous whitespace, navy and slate with one warm accent, crisp professional photography", []string{"#0F172A", "#1E3A5F", "#F59E0B", "#F8FAFC"}, "modern_sans"},
 	"minimal":   {"极简", "minimal", "minimal look: lots of negative space, neutral greys with a single accent colour, simple objects, soft diffused light, calm and precise", []string{"#121212", "#6B6B67", "#E0E0DC", "#0EA5E9"}, "modern_sans"},
@@ -181,7 +181,7 @@ func docMaxItems(format string) int {
 }
 
 // docLayoutKey normalises a layout written by the planner or by a person editing
-// the plan ("COVER", "image left", "封面"…); unknown layouts come back as written.
+// the plan (including localized cover and image layouts). Preserve unknown layouts verbatim.
 func docLayoutKey(layout string) string {
 	l := strings.ToLower(strings.TrimSpace(layout))
 	l = strings.NewReplacer(" ", "_", "-", "_").Replace(l)
@@ -516,8 +516,8 @@ func (e *Engine) toolComposeDocument(ctx context.Context, stream *AGUIStream, re
 
 	planOnly := boolArg(args, "plan_only", false)
 
-	// 规划：节点里缓存的规划（可手改、或「生成前确认文案」确认过的）在输入没变时原样使用，
-	// 不再重新规划；页数 / 节数以规划为准
+	// Reuse an edited or approved cached plan while inputs are unchanged.
+	// The plan determines the final page or section count.
 	key := docPlanKey(brief, format, style, language, n, refs)
 	var cost float64
 	plan, cached := docPlanFrom(args["plan"], format, style, docMaxItems(format))
@@ -555,7 +555,7 @@ func (e *Engine) toolComposeDocument(ctx context.Context, stream *AGUIStream, re
 	}
 
 	if planOnly {
-		// 生成前确认文案：只交出规划（可编辑），不出图；确认后带着 cache 里的 plan / plan_key 再正常运行
+		// For approval, return the editable plan first. Resume with the cached plan and plan_key after confirmation.
 		count := len(plan.Slides)
 		if format == "doc" {
 			count = len(plan.Sections)
@@ -677,7 +677,7 @@ func (e *Engine) toolComposeDocument(ctx context.Context, stream *AGUIStream, re
 		wg.Wait()
 	}
 
-	// 组装：每页 / 每节带自己的配图（没有配图的就没有 image_url），images 按页序
+	// Keep illustrations in page order. Omit image_url on sections without an image.
 	byItem := map[int]persistedImage{}
 	usedModel := ""
 	var firstErr error
@@ -765,7 +765,7 @@ func (e *Engine) toolComposeDocument(ctx context.Context, stream *AGUIStream, re
 		result["url"], result["width"], result["height"] = locals[0], sizes[0][0], sizes[0][1]
 	}
 	if !mock && !cached {
-		// 规划写回节点参数：重跑（换模型、某张配图失败）不再重新规划；改了主题 / 页数 / 风格 / 语言 / 参考图会自动重新规划
+		// Reuse the plan on retry. Invalidate it when the topic, length, style, language or references change.
 		if raw, err := json.Marshal(plan); err == nil {
 			result["cache"] = map[string]any{"plan": string(raw), "plan_key": key}
 		}

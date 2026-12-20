@@ -36,7 +36,7 @@ button.prop-switch { display:flex; align-items:center; justify-content:space-bet
 .prop-switch[aria-checked=true] > span { background:rgb(var(--c-mark)) }
 .prop-switch[aria-checked=true] > span::before { transform:translateX(16px) }
 
-/* 在白色表单和浮层中用描边标示选项。 */
+/* Outline options on white forms and overlays. */
 :is(.studio-assistant, .image-sheet-form, .ratio-popover) .prop-choice .prop-options { background: transparent; padding: 0 }
 :is(.studio-assistant, .image-sheet-form, .ratio-popover) .prop-choice[data-widget=segmented] .prop-options { gap: 4px }
 :is(.studio-assistant, .image-sheet-form, .ratio-popover) .prop-choice label > span {

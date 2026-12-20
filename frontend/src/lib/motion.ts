@@ -6,7 +6,7 @@ export function reducedMotion() {
   return !!query?.matches || (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-reduce-motion'))
 }
 
-/** 动画时长：减弱动态效果时为 0（直接跳到目标） */
+/** Use zero duration to jump to the target when reduced motion is enabled. */
 export function motionMs(ms: number) {
   return reducedMotion() ? 0 : ms
 }

@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// 服务端后台运行（应用 / 模特库生成）：不经过浏览器 SSE，直接调用工具，进度交给回调。
-// 和画布节点一样按参数严格执行（Surface board、Source node），所以同一个流程在画布和应用里结果一致。
+// Server jobs call tools directly and send progress to a callback without browser SSE.
+// Use the same board surface and node source as the canvas so app runs honor the exact parameters.
 
 // The offline simulator produces tinted source images. Never present them as
 // completed market work through the canvas or a persisted flow.

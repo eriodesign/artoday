@@ -12,8 +12,8 @@ import (
 	"sort"
 )
 
-// 切图（确定性像素处理，不调用引擎、不花额度）：把一张长图（详情页、长海报）按顺序切成几段。
-// 长图可等分、按固定高度或留白分隔。四宫格和九宫格从左到右逐行输出。
+// Slice a long image, product page or poster in order using local pixel operations at no credit cost.
+// Split evenly, by fixed height or at whitespace. Read 2 × 2 and 3 × 3 grids from left to right, row by row.
 
 // SliceOptions controls SliceImage.
 type SliceOptions struct {
@@ -42,7 +42,7 @@ const (
 	sliceMinCount  = 2
 	sliceMinSize   = 200
 	sliceMaxSize   = 4000
-	sliceMaxPixels = 40_000_000 // 和拼接长图同一个上限
+	sliceMaxPixels = 40_000_000 // Use the same limit as image stitching.
 )
 
 // normalize clamps the options to their documented ranges.
@@ -132,7 +132,7 @@ func measureLines(img *image.NRGBA, horizontal bool) lineStats {
 			p := img.Pix[i : i+4 : i+4]
 			al := float64(p[3]) / 255
 			for c := 0; c < 3; c++ {
-				v := float64(p[c])*al + 255*(1-al) // 透明像素按白底看
+				v := float64(p[c])*al + 255*(1-al) // Composite transparent pixels against white for analysis.
 				vals[a][c] = v
 				sum[c] += v
 			}
@@ -159,7 +159,7 @@ func measureLines(img *image.NRGBA, horizontal bool) lineStats {
 				outliers++
 			}
 		}
-		// 方差很小（JPEG 噪点也算平），离群像素不超过 0.5%
+		// Allow low JPEG noise and up to 0.5% outliers.
 		out[l] = math.Sqrt(sq/n) <= 4 && float64(outliers) <= 0.005*n
 	}
 	return st
@@ -198,10 +198,10 @@ func separatorBands(st lineStats, minGap int) []sliceBand {
 		for j < length && st.flat[j] {
 			j++
 		}
-		if j-i >= minGap && i > 0 && j < length { // 贴着上下边的留白是页边距，不是分隔
+		if j-i >= minGap && i > 0 && j < length { // Whitespace touching the top or bottom counts as a page margin.
 			above, okA := marginNear(i-1, -1)
 			below, okB := marginNear(j, 1)
-			// 按颜色把这段留白分成几小段
+			// Group this whitespace into bands by color.
 			type sub struct {
 				start, end int
 				col        [3]float64
@@ -227,7 +227,7 @@ func separatorBands(st lineStats, minGap int) []sliceBand {
 				if dA > diff || dB > diff {
 					separator = true
 				}
-				// 和两侧都不一样的小段最像分隔条；同分取更宽的
+				// Prefer a band that contrasts with both sides. Break ties by width.
 				score := math.Min(dA, dB) + float64(sb.end-sb.start)/1000
 				if score > bestScore {
 					best, bestScore = si, score
@@ -235,7 +235,7 @@ func separatorBands(st lineStats, minGap int) []sliceBand {
 			}
 			if separator {
 				b := subs[best]
-				if b.end-b.start < 4 { // 太窄的小段（过渡色）不适合下刀，回到整段中间
+				if b.end-b.start < 4 { // For narrow transition bands, cut at the center of the entire gap.
 					out = append(out, sliceBand{i, j})
 				} else {
 					out = append(out, sliceBand{b.start, b.end})
@@ -276,7 +276,7 @@ func autoCuts(st lineStats, minGap, maxPieces int) (cuts []int, bands int) {
 		return hi - lo
 	}
 	for len(cs) > 0 {
-		// 最短的一段如果太短，并进相邻一段：去掉它两侧较弱（分隔带较窄）的那一刀
+		// Merge an undersized section with a neighbor by dropping the weaker cut at the narrower gap.
 		short, sl := -1, length+1
 		for i := 0; i <= len(cs); i++ {
 			if l := pieceLen(i); l < sl {
@@ -299,7 +299,7 @@ func autoCuts(st lineStats, minGap, maxPieces int) (cuts []int, bands int) {
 				drop = short
 			}
 		} else {
-			// 段数超了：去掉最弱的一刀
+			// Remove the weakest cut when there are too many sections.
 			drop = 0
 			for i := range cs {
 				if cs[i].strength < cs[drop].strength {

@@ -4,14 +4,13 @@ import { extractSocialVideoUrl } from '@/lib/viralVideo'
 import type { StudioMode } from '@/stores/studio'
 
 /**
- * 首页「智能开始」的意图识别（本地规则，即时、不调用模型、不花钱）：
- * 一边输入一边识别要做什么（推荐模板 / 应用）、带了什么（附图、商品链接、模特）、规格（张数、比例、平台、语言、清晰度、时长），
- * 以及按回车时用哪种方式（智能体 / 图像 / 视频）。真正的规划仍交给智能体，这里只负责「把人领到最快的那条路上」。
+ * Use local rules as the user types to identify a likely app, assets, specifications and submission mode
+ * without a model call. Leave detailed planning to the agent.
  */
 
 export interface IntentParams {
   count?: number
-  /** 张 / 屏 / 页 / 镜头 / 节 */
+  /** Units include images, screens, pages, shots and sections. */
   countUnit?: string
   aspect?: string
   platform?: { value: string; label: string }
@@ -25,11 +24,11 @@ export interface Suggestion {
   id: string
   recipe?: Recipe
   title: string
-  /** 为什么推荐：命中的词，或「你附了 3 张图」 */
+  /** Explain the recommendation with a matched term or the attachment count. */
   reason: string
-  /** 素材够不够直接开跑 */
+  /** Whether the assets are sufficient to start. */
   ready: boolean
-  /** 还缺什么 */
+  /** Remaining requirements. */
   need: string[]
   score: number
 }
@@ -44,7 +43,7 @@ export interface Intent {
   suggestions: Suggestion[]
 }
 
-// 模板关键词：命中越具体分越高（正则越长的词越具体）
+// Score specific template keyword matches higher, using the length of the matched term.
 const RECIPE_KEYWORDS: Record<string, RegExp> = {
   text_to_image: /文字生图|文生图|文本生图/,
   single: /图片编辑|换装|换品|修图|替换|改图|翻译|调整比例/,
@@ -117,7 +116,7 @@ const APP_KEYWORDS: Record<string, { title: string; re: RegExp; minImages: numbe
   'viral-video': { title: 'TikTok 带货视频爆款复刻', re: /爆款复刻|复刻视频|同款视频|tiktok\s*带货|抖音带货|带货复刻|复刻爆款/i, minImages: 1 },
 }
 
-// 只有附图、没写字时的推荐（按张数）
+// Recommend by image count when there is no text.
 const BY_IMAGES: Array<{ min: number; max: number; ids: string[] }> = [
   { min: 1, max: 1, ids: ['product_main', 'product_detail', 'single', 'product_poster'] },
   { min: 2, max: 2, ids: ['single', 'clone_detail', 'garment_visual', 'product_main'] },
@@ -190,7 +189,9 @@ function needsOf(r: Recipe, images: number, talents: number) {
   return need
 }
 
-/** 识别意图：文本 + 附图张数 + 可用的模特（调用方先过滤掉停用 / 过期的）+ 可用模板 */
+/**
+ * Detect intent from the text, image count, active talent filtered by the caller and available templates.
+ */
 export function analyzeIntent(text: string, images: number, talents: Talent[], recipes: Recipe[], pickedTalents = 0, videos = 0): Intent {
   const t = text.trim()
   const videoUrl = extractSocialVideoUrl(t)
@@ -200,7 +201,7 @@ export function analyzeIntent(text: string, images: number, talents: Talent[], r
   const matchedTalents = talents.filter((x) => x.name.length >= 2 && t.toLowerCase().includes(x.name.toLowerCase()))
   const talentCount = matchedTalents.length + pickedTalents
   const { mode, reason } = detectMode(t, images, videos, !!videoUrl)
-  // 商品链接会先导入商品图：算作至少有一张图
+  // A product link counts as at least one image because import runs first.
   images = images + (url ? 1 : 0)
   const byId = new Map(recipes.map((r) => [r.id, r]))
   const out: Suggestion[] = []
@@ -237,7 +238,7 @@ export function analyzeIntent(text: string, images: number, talents: Talent[], r
         : [images < a.minImages ? '实拍组图' : '', talentCount || talents.length ? '' : '模特库里的模特'].filter(Boolean)
       push({ kind: 'app', id, title: a.title, reason: `「${m[0]}」`, need, ready: !need.length, score: 3.5 + m[0].length / 2 + (images >= 2 ? 1.5 : 0) })
     }
-    // 自己的模板：按名字里的词命中
+    // Match personal templates by terms in their names.
     for (const r of recipes) {
       if (r.builtin) continue
       const words = r.name.split(/[\s·（）()、，,]+/).filter((w) => w.length >= 2)
@@ -260,7 +261,7 @@ export function analyzeIntent(text: string, images: number, talents: Talent[], r
       push({ kind: 'recipe', id, recipe: r, title: r.name, reason: `你附了 ${images} 张图`, need, ready: !need.length, score: 5 - i * 0.5 })
     })
   }
-  // 更具体的命中会覆盖笼统的（「白底主图」同时命中「主图」时，白底在前）
+  // Prefer a specific match such as a white-background listing over the generic listing category.
   out.sort((a, b) => b.score - a.score)
   return { mode, modeReason: reason, url, videoUrl, params, talents: matchedTalents, suggestions: out.slice(0, 4) }
 }

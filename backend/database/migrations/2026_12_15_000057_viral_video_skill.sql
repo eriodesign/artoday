@@ -1,4 +1,4 @@
--- TikTok 带货视频爆款复刻系统 Skill（供「对话生成」和首页智能体按需加载）
+-- Load the short-form commerce video skill on demand in chat and on the home page.
 INSERT IGNORE INTO ai_skills (
   scope, user_id, slug, name, description, category,
   instructions, trigger_mode, triggers_json, examples_json, config_json, enabled, sort_order, version

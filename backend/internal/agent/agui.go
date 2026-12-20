@@ -20,7 +20,7 @@ type AGUIStream struct {
 	flusher http.Flusher
 	closed  bool
 	stopCh  chan struct{}
-	// sink 模式（服务端后台运行）：事件直接交给回调，不写 HTTP、没有 keepalive
+	// Background runs send events directly to the sink without HTTP or keepalives.
 	sink func(event map[string]any)
 }
 

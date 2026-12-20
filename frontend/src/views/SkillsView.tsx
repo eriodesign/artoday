@@ -106,7 +106,7 @@ export default function SkillsView({ management = false }: { management?: boolea
 
   const handleToggleEnabled = async (sk: Skill) => {
     try {
-      // 管理员在「平台维护」视图切换开关时，直接切系统全局发布状态；其余视图切当前账号的个人开关
+      // The admin maintenance view toggles global publication. Other views change only the current account's preference.
       if (tab === 'admin' && sk.scope === 'system' && isAdmin) {
         const updated = await saveSkill('system', sk.id, {
           slug: sk.slug,

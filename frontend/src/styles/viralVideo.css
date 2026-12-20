@@ -405,7 +405,7 @@ button.viral-corner:hover { background: var(--vv-sheet); color: var(--vv-mark) }
   .vr-meta a { padding-block: 8px; margin-block: -8px }
 }
 
-/* Cape 43 · 原片直编 */
+/* Direct video editing. */
 .viral-mode-bar p { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; flex: 1 1 270px; justify-content: flex-end }
 .viral-mode-bar [role=radio] { padding: 5px 13px }
 .viral-workspace[data-mode=direct_edit] .viral-source[data-role=product] .viral-thumb[data-filled=false] {

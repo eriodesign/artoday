@@ -11,7 +11,7 @@ import (
 )
 
 // Reference is a board element the user @-mentioned or selected, sent along
-// with a board request so tools can address it by label ("图1") or id.
+// with a board request so tools can address it by its label or ID.
 type Reference struct {
 	ID        string `json:"id"`
 	Label     string `json:"label"`
@@ -22,11 +22,11 @@ type Reference struct {
 	Text      string `json:"text,omitempty"`
 	Width     int    `json:"width,omitempty"`
 	Height    int    `json:"height,omitempty"`
-	// 模特库身份包：同一 Group 的人物参考是同一个人的不同视图（View），TalentID 用来在服务端加载身份描述、检查授权
+	// Each Group contains views of one person. Use TalentID to load identity details and verify consent.
 	Group    string   `json:"group,omitempty"`
 	View     string   `json:"view,omitempty"`
-	TalentID pubid.ID `json:"talent_id,omitempty"` // 对外 id 或旧的数字
-	// identity 只在服务端由 prepareRefs 填（来自数据库，不信任客户端文本）
+	TalentID pubid.ID `json:"talent_id,omitempty"` // Public ID or legacy number
+	// prepareRefs loads identity only from the server database to avoid trusting client descriptions.
 	identity string
 }
 
@@ -78,7 +78,7 @@ func normalizeRefKey(v string) string {
 	return strings.ToLower(strings.Join(strings.Fields(v), ""))
 }
 
-// resolveRef resolves a tool reference arg — "@图1", "图1", an element id or a
+// resolveRef resolves a tool argument such as a mention, label, element ID or
 // raw media URL — to the local URL, the public CDN URL (if known) and the
 // board element id (if any).
 func (e *Engine) resolveRef(req *StreamRequest, v string) (string, string, string, bool) {
@@ -188,7 +188,7 @@ func (req *StreamRequest) plainImageRefs() []Reference {
 }
 
 // generationRefs returns image references usable as generation references:
-// plain ones plus those tagged 人物 / 商品 / 场景 / 风格 (refRolePreamble explains them).
+// untagged references and those with person, product, scene or style roles.
 func (req *StreamRequest) generationRefs() []Reference {
 	if req == nil {
 		return nil

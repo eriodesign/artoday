@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import { useBoardStore } from '@/stores/board'
 
-/** 行内：**粗体**、`代码`、@图N 引用（可点击定位到画布） */
+/** Support inline bold, code and clickable image references that locate canvas assets. */
 function inline(text: string, keyBase: string): ReactNode[] {
   const out: ReactNode[] = []
   const re = /(\*\*[^*]+\*\*|`[^`]+`|@(?:图|视频|文本)\d+)/g
@@ -39,7 +39,9 @@ function inline(text: string, keyBase: string): ReactNode[] {
   return out
 }
 
-/** 轻量 Markdown：标题、列表、段落、行内样式。智能体回复够用，不引入额外依赖。 */
+/**
+ * Render headings, lists, paragraphs and inline formatting for agent replies without extra dependencies.
+ */
 export function RichText({ text, className }: { text: string; className?: string }) {
   const lines = text.replace(/\r\n/g, '\n').split('\n')
   const blocks: ReactNode[] = []

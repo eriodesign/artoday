@@ -12,8 +12,8 @@ import (
 	"creator-backend/internal/pubid"
 )
 
-// 提示词库（个人）：GET 列表（搜索 / 标签 / 排序）、POST 新建、PUT 修改、DELETE 删除、POST /use 记一次使用。
-// 只能读写自己的提示词；错误码在 message，中文提示在 data.message。
+// Personal prompts support GET with filtering and sorting, POST to create, PUT to edit, DELETE to remove and POST /use to increment usage.
+// Limit prompt access to the owner. Return the error code in message and the Chinese description in data.message.
 
 const (
 	promptTitleMax   = 120
@@ -149,7 +149,7 @@ func likeEscape(s string) string {
 }
 
 // ListPrompts: GET /api/prompts?q=&tag=&limit=&sort=recent|popular
-// q 匹配标题 / 内容 / 标签；tag 精确匹配一个标签；默认最近编辑的在前，sort=popular 按使用次数。
+// Search titles, bodies and tags with q. Match an exact tag with tag. Sort by latest edit unless sort=popular orders by usage.
 func (a *App) ListPrompts(w http.ResponseWriter, r *http.Request) {
 	uid := httpx.UserID(r)
 	qs := r.URL.Query()

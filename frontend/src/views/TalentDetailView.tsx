@@ -175,12 +175,12 @@ function TalentDetails({ id, restored }: { id: string; restored?: FlowRun }) {
     })
     if (!ok) setFrontRequest(null)
   }
-  // 运行前写清费用：候选 = 一次文本 + 4 张图；每个视图 = 一张图 + 一次身份质检
+  // Quote one text call and four images for candidates. Each extra view costs one image and one identity check.
   const candCost = callPrice('text') + callPrice('image', model) * 4
   const viewCost = callPrice('image', model) + callPrice('vision')
   const videoCost = estimateTool('generate_video', { model: videoModel, duration: Number(duration) }).usd
   const genCandidates = () => void generateFront('candidates')
-  // 真人模特：照着原始照片出标准棚拍正面（一次视觉识别 + 4 张图），不会凭文字另画一个人
+  // For real people, derive front views from original photos using one visual analysis and four image generations.
   const photoCost = callPrice('vision') + callPrice('image', model, undefined, '2K', 5, Math.min(originals.length, 4)) * 4
   const genFromPhotos = () => void generateFront('front_from_photos')
   const restoredViews: TalentView[] = Array.isArray(restored?.meta?.views)

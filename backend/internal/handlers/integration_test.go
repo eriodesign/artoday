@@ -154,7 +154,7 @@ func TestFullStackEndToEndWithMockGateway(t *testing.T) {
 	var projEnv struct {
 		Code int `json:"code"`
 		Data struct {
-			ID pubid.ID `json:"id"` // 对外 id
+			ID pubid.ID `json:"id"` // Public ID
 		} `json:"data"`
 	}
 	doAuthJSON(t, "POST", ts.URL+"/api/projects", token, map[string]any{"name": "Go E2E Test"}, &projEnv)

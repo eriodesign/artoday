@@ -18,9 +18,8 @@ import { BANANA_ASPECTS, VIDEO_ASPECTS, VIDEO_DURATIONS } from '@/lib/modelCaps'
 import type { BoardElement, OpElement, OpInput } from '@/types/board'
 
 /**
- * 画布 AI 节点规格：每种节点对应一个后端工具。
- * 端口描述「哪些画布素材可以连进来、作为工具的哪个参数」，参数描述节点卡片里的控件。
- * 新增节点类型只需要在这里加一项（后端工具已存在的前提下）。
+ * Each AI node maps to a backend tool. Ports define compatible assets and argument names. Parameters
+ * define the controls on its card. Add an entry here to expose an existing tool.
  */
 
 export type PortKind = 'image' | 'video' | 'text'
@@ -66,23 +65,23 @@ export interface PortSpec {
   accepts: PortKind[]
   mask?: boolean // White selects, black excludes. Also accepts uploaded grayscale images.
   multi?: boolean
-  /** 批量端口：连多张素材时每张单独跑一次（例如一张发型参考换到多张目标图） */
+  /** Run once per batch input, for example applying one hairstyle to several targets. */
   batch?: boolean
-  /** 从上游节点连入时取它的全部产出（而不是选用的那张），用于候选评分 */
+  /** Take every upstream output for candidate scoring regardless of the selected result. */
   allOutputs?: boolean
-  /** 从上游节点连入时取它最近一次运行的整批产出（按顺序），用于拼接视频 */
+  /** Take the most recent upstream batch in order for video assembly. */
   runOutputs?: boolean
   /** A first-frame analysis also has a motion prompt for the video generator. */
   videoPrompt?: boolean
-  /** 工具参数名；文本端口用 prompt_in 表示拼到提示词前面 */
+  /** Tool argument name. A prompt_in text port prepends its contents to the prompt. */
   argKey: string
 }
 
-/** 参数控件的公共字段：when = 只在满足条件时显示；dyn = 选项随所选模型变化（OpNode 里解析） */
+/** Use when for conditional visibility and dyn for model-dependent choices resolved by OpNode. */
 interface ParamBase {
   key: string
   label: string
-  /** 控件下方（数字控件为右侧）的小字说明 */
+  /** Show helper text below a control or to the right of a number field. */
   hint?: string
   when?: (args: Record<string, any>) => boolean
   display?: import('@/components/ui/PropertyChoice').ChoiceDisplay
@@ -98,10 +97,10 @@ export type ParamSpec =
   | (ParamBase & { type: 'model'; modality: 'image' | 'video' | 'text' | 'vision' })
   | (ParamBase & { type: 'toggle' })
   | (ParamBase & { type: 'number'; min: number; max: number; step?: number; unit?: string })
-  /** 从模特库选一位模特（值 = talent id） */
+  /** Choose a person from the library and store the talent ID. */
   | (ParamBase & { type: 'talent' })
 
-/** 节点库分组（添加节点面板按这个顺序列出） */
+/** Node groups in the order used by the Add node panel. */
 export const OP_CATEGORIES = ['生成', '编辑', '模特与质检', '遮罩与合成', '文本', '视频', '工具'] as const
 export type OpCategory = (typeof OP_CATEGORIES)[number]
 
@@ -126,9 +125,9 @@ export interface OpSpec {
   inspector?: 'panorama' | 'curves' | 'director' | 'story'
   compile?: (context: RunContext) => OpRun
   rewire?: (op: OpElement, port?: string, inputs?: OpInput[]) => OpElement['args']
-  /** 在浏览器本地执行（不调用引擎），例如拼接视频 */
+  /** Run in the browser without a model request, for example video assembly. */
   local?: boolean
-  /** 不调用模型、不花额度（本地像素处理 / 文本拼接） */
+  /** Free operations such as local pixel processing and text concatenation. */
   free?: boolean
 }
 
@@ -159,7 +158,7 @@ export const VIDEO_LANGUAGES = opts([
   ['vi', '越南语'],
   ['id', '印尼语'],
 ])
-/** 画面文字的字体风格（后端 text_style 预设） */
+/** Typography presets from the server's text_style field. */
 export const TEXT_STYLES = opts([['', '默认'], ['modern_sans', '现代通用黑'], ['luxury_serif', '轻奢衬线'], ['humanist_kai', '温润人文楷'], ['heavy_display', '强势标题黑'], ['logo', '品牌 Logo 感'], ['rounded', '圆润亲和体'], ['brush', '毛笔楷书感'], ['jp_mincho', '日系装饰明朝']])
 const PLATFORMS = opts([['taobao', '淘宝 / 天猫'], ['jd', '京东'], ['amazon', '亚马逊'], ['xiaohongshu', '小红书']])
 const isMode = (...modes: string[]) => (a: Record<string, any>) => modes.includes(String(a.mode || 'edit'))
@@ -470,7 +469,7 @@ export const OP_SPECS: OpSpec[] = [
     output: 'score',
   },
 
-  // ── 模特与质检 ──
+  // Talent and quality checks.
   {
     tool: 'talent_pack',
     title: '模特',
@@ -505,7 +504,7 @@ export const OP_SPECS: OpSpec[] = [
     output: 'score',
   },
 
-  // ── 遮罩与合成：本地像素处理，不调用模型、不花额度 ──
+  // Local masks and compositing at no credit cost.
   {
     tool: 'key_mask',
     isMask: args => args.output !== 'cutout',
@@ -621,7 +620,7 @@ export const OP_SPECS: OpSpec[] = [
     output: 'image',
   },
 
-  // ── 工具 ──
+  // Tools.
   {
     tool: 'transform_image',
     modeKey: 'operation', isMask: args => ['alpha_mask', 'luma_mask', 'threshold'].includes(args.operation),
@@ -1120,12 +1119,12 @@ export function patchNodeArgs(op: NodeConfig, patch: Record<string, any>) {
   return args
 }
 
-/** 节点标题：用户起的名字优先（双击标题改名），否则是节点类型名 */
+/** Use the user's custom node name when present and the node type otherwise. Double-click to rename. */
 export function opTitle(op: Pick<OpElement, 'tool' | 'args' | 'name'>): string {
   return op.name?.trim() || opKindTitle(op)
 }
 
-/** 节点类型名（编辑图像按方式显示，如「换模特」） */
+/** Node type label, specialized by edit mode for image editing. */
 export function opKindTitle(op: Pick<OpElement, 'tool' | 'args'>): string {
   const spec = opSpecFor(op)
   if (op.tool === 'edit_image') {
@@ -1136,12 +1135,15 @@ export function opKindTitle(op: Pick<OpElement, 'tool' | 'args'>): string {
   return spec?.title ?? op.tool
 }
 
-/** 工具参数里属于引用（素材）的键：建节点时转成端口连接，不放进节点参数 */
+/**
+ * Convert tool arguments that refer to assets into port connections when creating a node. Keep them out
+ * of node parameters.
+ */
 const REF_ARG_KEYS = new Set(['match_image', 'product', 'image', 'image_url', 'target', 'targets', 'reference', 'reference_images', 'reference_image', 'first_frame', 'last_frame', 'mark_image', 'style_image', 'candidates', 'source_text', 'mask', 'mask_a', 'mask_b', 'base', 'overlay', 'texts'])
 
 /**
- * 把连进来的文本填进模板：{1} = 第 1 段，{2} = 第 2 段…；模板里没有占位符时文本拼在最前面。
- * 提示词模板节点、所有节点的提示词 / 指令参数共用。
+ * Insert connected text into numbered placeholders such as {1} and {2}. Prepend it if no placeholders
+ * exist. Share this logic across prompt templates, prompts and instructions.
  */
 export function fillTemplate(template: string, texts: string[]): string {
   const tpl = template ?? ''
@@ -1184,7 +1186,7 @@ export function renderText(args: Record<string, any>, inputs: string[]): { text:
   return fail('未知的文本处理方式')
 }
 
-/** 文本端口的内容写进哪个参数 */
+/** Destination parameter for a text port. */
 export function promptKey(tool: string, args: Record<string, any>): string {
   if (tool === 'edit_image' && args.mode === 'model_swap' && !args.market_app) return 'model_desc'
   return OP_BY_TOOL[tool]?.promptField ?? ('prompt' in args ? 'prompt' : 'instruction')
@@ -1210,7 +1212,7 @@ export function elementKind(el: BoardElement | undefined): PortKind | null {
 
 export type GetEl = (id: string) => BoardElement | undefined
 
-/** 节点仍存在的产出（按生成顺序） */
+/** Surviving node outputs in generation order. */
 export function opOutputs(op: OpElement, getEl: GetEl): string[] {
   return op.outputIds.filter((id) => {
     const el = getEl(id)
@@ -1218,21 +1220,21 @@ export function opOutputs(op: OpElement, getEl: GetEl): string[] {
   })
 }
 
-/** 下游取用的产出：选用的那张，没有选用时取最新一张 */
+/** Use the selected output downstream, falling back to the latest. */
 export function pickedOutput(op: OpElement, getEl: GetEl): string | undefined {
   const outs = opOutputs(op, getEl)
   return op.pick && outs.includes(op.pick) ? op.pick : outs[outs.length - 1]
 }
 
-/** 节点能输出给下游的素材类型（评分节点不产出素材） */
+/** Downstream asset type. Scoring nodes have no asset output. */
 export function opOutputKind(op: OpElement | undefined): PortKind | null {
   const out = op ? OP_BY_TOOL[op.tool]?.output : undefined
   return out === 'image' || out === 'video' || out === 'text' ? out : null
 }
 
 /**
- * 一条端口连接实际指向的素材。来自上游节点时：评分端口取它的全部产出；
- * 上游没有手动选用、最近一次是批量运行且本端口是批量端口时取这一批（下游跟着逐张处理）；否则取选用 / 最新的一张。
+ * Resolve each port to actual assets. Scoring uses all upstream results. Batch ports follow the last
+ * batch unless the user made a selection. Other ports take the selected or latest result.
  */
 export function resolveInput(input: OpInput, port: PortSpec | undefined, getEl: GetEl): string[] {
   if (input.fromOp) {
@@ -1283,13 +1285,13 @@ export interface OpRun {
   error?: string
   args: Record<string, any>
   refIds: string[]
-  /** 批量运行时这一次对应的素材 */
+  /** Assets corresponding to the current batch item. */
   batchId?: string
 }
 
 /**
- * 由节点参数 + 端口连接组装工具参数。图片类端口传元素 id（后端按 references 解析），
- * 文本端口的内容拼到提示词 / 指令前面。批量端口连了多张素材时展开成多次运行。
+ * Assemble arguments from parameters and connected ports. Image ports use element IDs resolved via
+ * references. Prepend text to prompts or instructions and expand batch inputs into separate runs.
  */
 export function buildOpRuns(op: OpElement, getEl: GetEl): OpRun[] {
   const spec = opSpecFor(op)
@@ -1629,7 +1631,7 @@ function stableJson(v: unknown): string {
   return JSON.stringify(v ?? null)
 }
 
-/** 输入（解析后的素材）+ 参数的签名；和上次成功运行时不同就说明需要重跑 */
+/** Sign the resolved inputs and parameters to detect changes since the last successful run. */
 export function opSignature(op: OpElement, getEl: GetEl): string {
   const spec = opSpecFor(op)
   // Text cards are edited in place. Keying only by ID would silently skip changed prompts.
@@ -1653,7 +1655,7 @@ export function isStale(op: OpElement, getEl: GetEl): boolean {
   return op.status === 'success' && !!op.runSig && op.runSig !== opSignature(op, getEl)
 }
 
-/** 作为上游被下游依赖时是否需要先跑：没成功过、改过参数，或者没有可用产出 */
+/** Run prerequisites that have never succeeded, have changed parameters or have no usable output. */
 export function needsRun(op: OpElement, getEl: GetEl): boolean {
   const changed = (o: OpElement) => o.status !== 'success' || isStale(o, getEl)
     || (opOutputKind(o) !== null && !pickedOutput(o, getEl))
@@ -1680,8 +1682,8 @@ export function upstreamOpIds(op: OpElement, getEl: GetEl): string[] {
 }
 
 /**
- * 节点卡片读到的全部元素：自己、沿 fromOp 往上的所有上游节点，以及这些节点的输入素材和产出。
- * 「已改动」「含上游 n 步」、预计积分、选用产出、组合节点的镜头都只依赖这些；卡片只在它们变化时重渲染。
+ * Subscribe the card only to its own node, upstream nodes reached via fromOp and their inputs and
+ * outputs. These determine dirty state, prerequisite count, pricing, selection and composite shots.
  */
 export function opDependencies(op: OpElement, getEl: GetEl): (BoardElement | undefined)[] {
   const deps: (BoardElement | undefined)[] = [getEl(op.id)]
@@ -1705,7 +1707,7 @@ export function downstreamOpIds(opId: string, elements: BoardElement[]): string[
   return elements.filter((e): e is OpElement => e.kind === 'op' && e.inputs.some((i) => i.fromOp === opId)).map((e) => e.id)
 }
 
-/** 连线 source → targetOp 是否会形成环（顺着输入与产出关系往上游找 targetOp） */
+/** Check for a cycle by tracing inputs and outputs upstream from source to find targetOp. */
 export function wouldCycle(targetOpId: string, sourceId: string, elements: BoardElement[]): boolean {
   const byId = new Map(elements.map((e) => [e.id, e]))
   const producer = new Map<string, string>()
@@ -1732,7 +1734,7 @@ export function invalidatedArgs(op: OpElement, port?: string, inputs?: OpInput[]
 }
 
 function rewireEdit(op: OpElement, port?: string) {
-  // 换模特的商品描述和锁定遮罩针对的是原图：原图换了就作废
+  // Product descriptions and locked masks belong to the original image. Discard them when it changes.
   if (!port || port === 'image') {
     return Object.fromEntries(Object.entries(op.args).filter(([k]) => k !== 'keep_spec' && k !== 'lock_mask_url'))
   }
@@ -1740,15 +1742,15 @@ function rewireEdit(op: OpElement, port?: string) {
   return op.args
 }
 
-// 换参考整份作废，换目标只丢掉针对原目标的描述。
+// Changing the reference invalidates the full analysis. Changing the target invalidates only target-specific notes.
 function rewireTransfer(op: OpElement, port?: string) {
   const drop = port === 'target' ? ['preserve_spec', 'cache_target'] : ['attribute_spec', 'preserve_spec', 'ignore', 'reference_crop_url', 'cache_ref', 'cache_target']
   return Object.fromEntries(Object.entries(op.args).filter(([k]) => !drop.includes(k)))
 }
 
 /**
- * 一个素材连到节点时自动选择的端口：先找类型匹配、还空着（或可多连）的端口，
- * 都占满时追加到批量端口，最后才替换第一个匹配端口。
+ * Prefer a matching free or multi-value port. Next append to a batch port. Replace the first compatible
+ * connection only as a last resort.
  */
 export function pickPort(op: OpElement, kind: PortKind, mask = false): PortSpec | undefined {
   const spec = opSpecFor(op)
@@ -1761,15 +1763,15 @@ export function pickPort(op: OpElement, kind: PortKind, mask = false): PortSpec 
     ?? ok[0]
 }
 
-/** 端口是否允许连多条（多值端口或批量端口） */
+/** Whether the port accepts multiple or batched connections. */
 export function portAcceptsMany(port: PortSpec): boolean {
   return !!(port.multi || port.batch)
 }
 
 
 /**
- * 模板要求、但还没接上的素材（`OpElement.needs`）：端口上有一条不是模板内部连线（`internal` 里的上游节点）的输入就算接上了。
- * 例：「服装上身」的「上身图」参考图端口已连着「模特」节点（内部连线），还要再接一张服装图。
+ * A required OpElement.needs slot is filled only by an external connection. A try-on reference port may
+ * have an internal talent connection and still require a garment.
  */
 export function unmetNeeds(op: OpElement): NonNullable<OpElement['needs']> {
   if (!op.needs?.length) return []

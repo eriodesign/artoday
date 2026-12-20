@@ -10,13 +10,13 @@ import (
 	"unicode/utf8"
 )
 
-// 从商品页 HTML 里找商品图，按可信度分层：
-//  1. JSON-LD 里 Product 的 image；
+// Extract product images from HTML in order of confidence.
+// 1. Product image in JSON-LD.
 //  2. og:image / twitter:image / link rel=image_src；
-//  3. 各平台的图集数据：Amazon colorImages（hiRes / large）、data-old-hires、data-a-dynamic-image，
-//     京东 imageList，淘宝 / 天猫 auctionImages，1688 offerImgList / imageList，Shopify /products/<handle>.js；
-//  4. 页面里的大图 <img>（前三层不到 3 张时才用，避免把推荐商品、Logo 带进来）。
-// 链接按 CDN 的尺寸后缀归一化后去重（_50x50.jpg、._AC_SX300_、/n5/、_400x400.jpg_.webp…），取原图。
+// 3. Site galleries including Amazon colorImages (hiRes or large), data-old-hires and data-a-dynamic-image,
+// JD imageList, Taobao and Tmall auctionImages, 1688 offerImgList or imageList and Shopify /products/<handle>.js.
+// 4. Use large <img> elements only if fewer than three images were found to avoid logos and recommendations.
+// Normalize CDN size suffixes such as _50x50.jpg, ._AC_SX300_, /n5/ and _400x400.jpg_.webp to deduplicate originals.
 
 // Page is what a product page yields before any image is downloaded.
 type Page struct {
@@ -159,7 +159,7 @@ func Discover(pageURL *url.URL, body []byte) Page {
 		pageTitle = m[1]
 	}
 	if legacyCharset(body) {
-		// GBK / Big5 等老编码的页面没法可靠转码，文字宁可不要也不要乱码；图片照常导入
+		// Skip unreliable text when legacy encodings like GBK and Big5 cannot be decoded. Keep the images.
 		return p
 	}
 	p.Title = truncateRunes(cleanSiteTitle(cleanText(firstNonEmpty(ldName, meta["og:title"], meta["twitter:title"], amzTitle, pageTitle))), 200)
@@ -199,7 +199,7 @@ func parseLDProduct(raw string) (name, desc string, images []string) {
 	raw = strings.TrimPrefix(strings.TrimSuffix(strings.TrimSpace(raw), "]]>"), "<![CDATA[")
 	var v any
 	if json.Unmarshal([]byte(raw), &v) != nil {
-		// 有的站点把 JSON 写在 HTML 实体里
+		// Some sites encode JSON as HTML entities.
 		if json.Unmarshal([]byte(html.UnescapeString(raw)), &v) != nil {
 			return "", "", nil
 		}
@@ -349,7 +349,7 @@ func galleryList(doc, key string, page *url.URL) []string {
 			}
 			out = append(out, parseImageArray(arr, page)...)
 		case '"':
-			// 少数页面写成一个字符串（逗号分隔）
+			// Some pages supply a single comma-separated string.
 			if end := strings.IndexByte(doc[i+1:], '"'); end > 0 {
 				for _, s := range strings.Split(unescapeJS(doc[i+1:i+1+end]), ",") {
 					if looksLikeImage(s) {
@@ -367,7 +367,7 @@ var imageObjectKeys = []string{"fullPathImageURI", "originalImageURI", "original
 func parseImageArray(arr string, page *url.URL) []string {
 	var items []any
 	if json.Unmarshal([]byte(arr), &items) != nil {
-		// 单引号的 JS 数组：只取引号里的字符串
+		// For single-quoted JavaScript arrays, extract only quoted strings.
 		var out []string
 		for _, m := range reQuoted.FindAllStringSubmatch(arr, -1) {
 			if s := unescapeJS(m[1]); looksLikeImage(s) {
@@ -522,7 +522,7 @@ func normalizeImageURL(u *url.URL) *url.URL {
 		n.RawQuery = ""
 	case strings.Contains(host, "360buyimg.com"):
 		if strings.HasPrefix(host, "img") {
-			n.Host = "img14.360buyimg.com" // img10 / img11 / img14… 是同一份图的不同分发域名
+			n.Host = "img14.360buyimg.com" // Hosts like img10, img11 and img14 serve the same image.
 		}
 		n.Path = reJDThumb.ReplaceAllString(n.Path, "/jfs/")
 		n.Path = reJDSize.ReplaceAllString(n.Path, "/n0/")
@@ -601,7 +601,7 @@ var siteSuffixes = []string{"-淘宝网", "-tmall.com天猫", "-天猫Tmall.com"
 func cleanSiteTitle(s string) string {
 	s = strings.TrimPrefix(s, "Amazon.com: ")
 	s = strings.TrimPrefix(s, "Amazon.com : ")
-	// 京东标题形如「【xx】商品名【行情 报价 价格 评测】-京东」
+	// JD titles may include bracketed keywords, pricing terms and a site suffix.
 	for changed := true; changed; {
 		changed = false
 		for _, suf := range siteSuffixes {

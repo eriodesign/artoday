@@ -33,7 +33,7 @@ import type {
 } from '@/types/board'
 
 export type StudioMode = 'agent' | 'image' | 'video' | 'text'
-/** 引用角色：首帧 / 尾帧 / 标注图，以及生图时的人物一致、商品还原、场景、风格参考 */
+/** Reference roles include first frame, last frame, annotations, identity, product, scene and style. */
 export type RefRole = '' | 'first_frame' | 'last_frame' | 'mark' | 'style' | 'character' | 'product' | 'scene'
 
 export interface ChatRef {
@@ -88,7 +88,7 @@ export type StudioPart =
 export interface StudioMessage {
   id: string
   role: 'user' | 'assistant'
-  /** action = 画布上的一键操作 / 重新运行，对话里显示成一行操作记录而不是用户气泡 */
+  /** Display canvas actions and reruns as compact activity entries in chat. */
   kind?: 'action'
   createdAt: number
   text?: string
@@ -113,7 +113,7 @@ export interface StudioPrefs {
   duration: number
   generateAudio: boolean
   enhancePrompt: boolean
-  /** 默认运镜 / 动作幅度（auto = 交给模型） */
+  /** Default camera or movement intensity. auto delegates to the model. */
   videoCamera: string
   videoMotion: string
 }
@@ -150,10 +150,10 @@ function loadPrefs(): StudioPrefs {
   return DEFAULT_PREFS
 }
 
-/** 会在画布上产生元素的工具 */
+/** Tools that create canvas elements. */
 const PIXEL_TOOLS = new Set(['slice_image', 'key_mask', 'mask_adjust', 'mask_combine', 'shape_mask', 'place_on_screen', 'composite', 'stitch_images', 'fit_canvas'])
 const MEDIA_TOOLS = new Set(['generate_image', 'edit_image', 'reference_transfer', 'transform_image', 'generate_video', 'generate_text', 'analyze_image', 'analyze_video', 'split_layers', 'storyboard', 'detail_page', 'compose_document', 'talent_pack', ...PIXEL_TOOLS])
-/** 纯界面状态工具：不渲染卡片 */
+/** Tools that update only the interface and need no card. */
 const SILENT_TOOLS = new Set(['update_plan', 'activate_skill'])
 
 export const TOOL_TITLES: Record<string, string> = {
@@ -238,21 +238,23 @@ interface Task {
   createdIds: string[]
   sourceIds: string[]
   anchorId?: string
-  /** 这次调用对应的画布 AI 节点 */
+  /** The canvas AI node for this call. */
   opId?: string
-  /** 已收到结果（成功或失败） */
+  /** A result has arrived, either success or failure. */
   done?: boolean
 }
 
 const tasks = new Map<string, Task>()
-/** 手动运行节点时预先登记：toolCallId → 节点 id */
+/** Register the toolCallId to node ID mapping before manual execution. */
 const opRuns = new Map<string, string>()
-/** 批量运行中的节点：逐个结果只追加产出，全部结束后再统一给出状态 */
+/** Append outputs as batch results arrive and set the final status after all items finish. */
 const opBatches = new Map<string, { total: number; done: number; failed: number; errors: string[] }>()
-/** 正在运行的节点；链式运行时多个下游共用同一个上游运行 */
+/** Share one active upstream run among multiple dependent nodes. */
 const opInflight = new Map<string, Promise<boolean>>()
 
-/** 一次流程运行（运行所选 / 运行下游 / 连带上游的运行）：各节点的运行记录合并成对话里的一条，不再一步一条 */
+/**
+ * Combine selected, downstream and prerequisite executions into one chat history record per workflow run.
+ */
 export interface RunGroup {
   overrides?: RunOverrides
   project?: string | null
@@ -279,7 +281,10 @@ function board() {
   return useBoardStore.getState()
 }
 
-/** 同一轮对话产出的全部元素（占位 + 结果），用于整体聚焦，避免后完成的结果把视角拉走 */
+/**
+ * Focus all placeholders and results from one turn together to prevent late results from moving the
+ * viewport.
+ */
 function focusRun(msgId: string) {
   const ids: string[] = []
   for (const t of tasks.values()) {
@@ -289,7 +294,7 @@ function focusRun(msgId: string) {
   if (ids.length) board().focus(ids, true)
 }
 
-/** 解析工具参数里的引用：@图1 / 图1 / 元素 id / url */
+/** Resolve numbered image mentions, bare image labels, element IDs and URLs in tool parameters. */
 export function elementByRef(v: unknown): BoardElement | undefined {
   if (typeof v !== 'string' || !v.trim()) return undefined
   const s = v.trim().replace(/^@/, '')
@@ -334,7 +339,7 @@ function modelLabel(code: string | undefined): string | undefined {
   return m ? modelDisplay(m) : undefined
 }
 
-/** 把工具参数里的素材引用转成节点端口连接 */
+/** Translate asset references in tool arguments into node port connections. */
 function inputsFromArgs(tool: string, args: Record<string, any>): OpInput[] {
   const spec = OP_BY_TOOL[tool]
   if (!spec) return []
@@ -346,7 +351,7 @@ function inputsFromArgs(tool: string, args: Record<string, any>): OpInput[] {
       continue
     }
     let raw = args[port.argKey]
-    // 参考迁移批量：targets 列表并入目标图端口
+    // Merge batch transfer targets into the target image port.
     if (port.argKey === 'target' && Array.isArray(args.targets)) raw = [raw, ...args.targets].filter(Boolean)
     if (raw == null && port.argKey === 'image') raw = args.image_url
     if (raw == null && port.argKey === 'reference_images') raw = [args.reference_image, args.style_image].filter(Boolean)
@@ -359,7 +364,10 @@ function inputsFromArgs(tool: string, args: Record<string, any>): OpInput[] {
   return out
 }
 
-/** 每次工具调用都落成一个画布节点：输入素材 → 节点 → 结果（手动重跑时复用已有节点） */
+/**
+ * Represent every tool call as a canvas node between its inputs and outputs. Reuse the existing node on
+ * manual reruns.
+ */
 function ensureOp(task: Task): OpElement | undefined {
   if (task.opId) {
     const existing = board().get(task.opId)
@@ -405,7 +413,7 @@ function createPending(task: Task) {
   const srcIds = sourceElementIds(args)
   const src = board().get(srcIds[0]) ?? board().get(task.anchorId)
   const srcEls = srcIds.map((id) => board().get(id)).filter(Boolean) as BoardElement[]
-  // 有节点时结果放在节点右侧；否则放在所有参考素材的右侧
+  // Place outputs to the right of their node or, if absent, to the right of all references.
   const opEl = task.opId ? board().get(task.opId) : undefined
   const srcRect = boundsOf(srcEls.length ? srcEls : src ? [src] : [])
   const anchorRect = opEl ? rectOf(opEl) : srcRect
@@ -481,7 +489,7 @@ function createPending(task: Task) {
       break
     case 'compose_document':
       if (args.plan_only) return
-      // 结果是一组画板（materializeDocument），占位只放一张，落地时移除
+      // Use one placeholder for a document's artboards and remove it when materializeDocument finishes.
       title = args.format === 'doc' ? '图文文档' : '演示文稿'
       ratio = args.format === 'doc' ? 3 / 4 : 16 / 9
       break
@@ -577,7 +585,7 @@ function materialize(task: Task, result: Record<string, any>): string[] {
     return materializeDocument(task, result, now)
   }
   if (result.kind === 'plan') {
-    // 只规划了文案（生成前确认文案）：画布上不放东西
+    // Copy planning alone creates no canvas elements before approval.
     const leftovers = task.pendingIds.filter((id) => b.get(id)?.kind === 'pending')
     if (leftovers.length) b.removeElements(leftovers)
     return []
@@ -591,10 +599,10 @@ function materialize(task: Task, result: Record<string, any>): string[] {
     if (result.transparent) meta.transparent = true
     const ratio = parseRatio(result.aspect_ratio) ?? 1
     const cands: any[] = Array.isArray(result.candidates) ? result.candidates : []
-    // 分镜关键帧（shots）和详情页每屏（screens）同一种结构：index / title，用来给结果命名
+    // Storyboard shots and product screens share index and title fields for naming results.
     const shots: any[] = Array.isArray(result.shots) ? result.shots : Array.isArray(result.screens) ? result.screens : []
     const views: string[] = Array.isArray(result.views) ? result.views : []
-    // 模特身份包：每张视图带上模特 id，作为参考时后端合并成同一个人并加载身份描述
+    // Attach the talent ID to every view so the backend can group one person's references and load their identity description.
     if (result.op === 'talent' && result.talent_id) meta.op = 'talent'
     urls.forEach((u, i) => {
       const slot = slotFor(i, 'image', ratio)
@@ -677,7 +685,7 @@ function materialize(task: Task, result: Record<string, any>): string[] {
     put(el, slot.replaceId)
   }
 
-  // 多余的占位（结果数少于预期）直接移除
+  // Remove extra placeholders when fewer results arrive than expected.
   const leftovers = task.pendingIds.filter((id) => board().get(id)?.kind === 'pending')
   if (leftovers.length) board().removeElements(leftovers)
   task.createdIds.push(...created)
@@ -691,12 +699,13 @@ function materialize(task: Task, result: Record<string, any>): string[] {
 const LAYER_FONTS: Record<string, TextFont> = { sans: 'sans', serif: 'serif', script: 'kai', display: 'display', mono: 'mono' }
 
 /**
- * 拆分图层结果：在原图旁边放一个同比例的画板，按顺序叠放 背景 → 主体（透明）→ 文字（可编辑设计文字），
- * 各图层的位置按原图里的相对坐标换算。节点产出只记录图片图层（下游取最上面的主体）。
+ * Create a matching artboard next to the source. Position background, transparent subject and editable
+ * text from their relative coordinates. Keep only image layers in the node outputs so the uppermost
+ * subject feeds downstream steps.
  */
 /**
- * 图文策划（compose_document）落到画布（CLAUDE.md §27）：幻灯片 = 一页一个 16:9 画板（按版式放标题、要点、配图），
- * 文档 = 一节一个竖版画板。文字都是可编辑的设计文字，画板可以直接「导出 PPTX / Word」。
+ * Map compose_document to one 16:9 artboard per slide or one portrait artboard per document section. Use
+ * editable text, place illustrations by layout and allow direct PPTX or Word export.
  */
 function materializeDocument(task: Task, result: Record<string, any>, now: number): string[] {
   const b = board()
@@ -760,7 +769,7 @@ function materializeDocument(task: Task, result: Record<string, any>, now: numbe
         if (hasImg) els.push(image(it, x0 + W * 0.58, rowY + 200, W * 0.42 - pad, (W * 0.42 - pad) * 0.75))
       }
     } else {
-      // 文档一节：标题 → 配图 → 正文段落 → 要点；高度按字数估算
+      // Place the section heading, illustration, paragraphs and bullets in order and estimate height from text length.
       let y = rowY + 70
       const pad = 70
       const tw = W - pad * 2
@@ -857,10 +866,10 @@ function materializeLayers(
       const lines = Math.max(1, layer.text.split('\n').length)
       const lineHeight = 1.15
       const fontSize = Math.max(8, Math.round(r.h / lines / lineHeight))
-      // 识别框贴着字形，换成我们的字体后略宽，留出余量避免意外换行
+      // Allow extra width around tightly detected glyphs to avoid unintended wrapping with the editor font.
       const extra = Math.round(r.w * 0.12) + 8
       const align = layer.align === 'center' || layer.align === 'right' ? layer.align : 'left'
-      // 加宽后仍留在画板内（贴边的标题不会被挤到画板外）
+      // Keep the widened box inside the artboard even for titles close to the edge.
       const tw = Math.min(W, r.w + extra)
       const tx = Math.min(Math.max(slot.x, align === 'center' ? r.x - (tw - r.w) / 2 : align === 'right' ? r.x - (tw - r.w) : r.x), slot.x + W - tw)
       texts.push({
@@ -902,9 +911,9 @@ function materializeLayers(
   return images.map((i) => i.id)
 }
 
-/** 评分节点结果：把分数写回各候选图（画布右上角显示），最佳候选高亮 */
+/** Write scores to candidate images, display them at the top right and highlight the best candidate. */
 function applyScores(result: Record<string, any>) {
-  // 质量检测（单张）：分数写到被检查的图上
+  // Attach a single-image quality score to the inspected image.
   if (result.op === 'qa' && Array.isArray(result.source_ids)) {
     const el = board().get(result.source_ids[0])
     if (el?.kind === 'image') {
@@ -945,7 +954,7 @@ function applyScores(result: Record<string, any>) {
       },
     } as Partial<BoardElement>
   }
-  // 被评分的候选来自同一个节点时，把最高分设为该节点的「选用」，下游自动用它
+  // If all candidates came from one node, select its highest-scoring output for downstream use.
   if (scores.length > 1 && typeof result.best_id === 'string') {
     for (const el of board().elements) {
       if (el.kind === 'op' && el.outputIds.includes(result.best_id) && !patches[el.id]) patches[el.id] = { pick: result.best_id } as Partial<BoardElement>
@@ -957,7 +966,10 @@ function applyScores(result: Record<string, any>) {
   }
 }
 
-/** 参考迁移批量 / 链式运行时校正缓存：参考换了整份作废，目标换了只丢掉针对原目标的保留描述 */
+/**
+ * Refresh transfer caches in batches and chains. Discard everything for a new reference or only the
+ * preservation notes for a new target.
+ */
 function transferRunArgs(args: Record<string, any>): Record<string, any> {
   const a = { ...args }
   if (a.cache_ref && a.cache_ref !== a.reference) {
@@ -970,7 +982,7 @@ function transferRunArgs(args: Record<string, any>): Record<string, any> {
   return a
 }
 
-/** 一组节点按依赖关系分层（同层可并行） */
+/** Group nodes by dependency level so peers can run concurrently. */
 function opLevels(ids: string[]): string[][] {
   const set = new Set(ids)
   const deps = new Map(ids.map((id) => {
@@ -1021,14 +1033,14 @@ function refPayload(id: string) {
   }
 }
 
-/** 输入框里的引用以 @标签 的形式内联在文字中 */
+/** Embed references as inline mentions in the composer. */
 export const REF_TOKEN_RE = /@((?:图|视频|文本)\d+)/g
 
 function referable(el: BoardElement | undefined): el is ImageElement | VideoElement | TextElement {
   return !!el && (el.kind === 'image' || el.kind === 'video' || el.kind === 'text')
 }
 
-/** 文字里按出现顺序引用到的元素 id */
+/** Referenced element IDs in order of appearance. */
 export function draftRefIds(draft: string): string[] {
   const els = board().elements
   const out: string[] = []
@@ -1039,7 +1051,7 @@ export function draftRefIds(draft: string): string[] {
   return out
 }
 
-/** 当前对话上下文：文字里内联引用的 + 画布选中的（媒体与文本），内联引用优先、保持顺序 */
+/** Build context from inline mentions followed by selected media and text, preserving mention order. */
 export function contextElementIds(draft = useStudioStore.getState().draft): string[] {
   const { selectedIds } = board()
   const out = draftRefIds(draft)
@@ -1129,7 +1141,7 @@ function serializeMessages(messages: StudioMessage[]): unknown[] {
                 cost_usd: r.cost_usd,
                 summary: typeof r.summary === 'string' ? r.summary : undefined,
                 text: typeof r.text === 'string' ? r.text.slice(0, 4000) : undefined,
-                // 参考迁移的分析与逐张评分要能在重新打开后继续查看
+                // Keep transfer analysis and per-image scores available after reopening the canvas.
                 ...(r.op === 'transfer'
                   ? {
                       candidates: r.candidates,
@@ -1176,9 +1188,9 @@ interface StudioState {
   setControlMode: (m: 'auto' | 'confirm') => void
   setPrefs: (patch: Partial<StudioPrefs>) => void
   setDraft: (t: string) => void
-  /** 把元素以 @标签 插入输入框 */
+  /** Insert an element into the composer as a mention. */
   pin: (ids: string[]) => void
-  /** 从输入框移除某个元素的引用 */
+  /** Remove a reference from the composer. */
   unpin: (id: string) => void
   setRole: (id: string, role: RefRole) => void
   queueLaunch: (req: LaunchRequest) => void
@@ -1190,15 +1202,15 @@ interface StudioState {
   runTool: (toolName: string, args: Record<string, any>, opts: { summary: string; anchorId?: string; refIds?: string[]; onCreated?: (ids: string[]) => void }) => Promise<void>
   replanSkill: (msgId: string) => Promise<void>
   retry: (msgId: string, partId: string, textModel?: string) => Promise<void>
-  /** 用节点当前参数与连接重新运行这一步 */
-  /** 运行一个节点（需要时先跑上游）；批量端口连了多张素材时逐张运行。返回是否成功 */
+  /** Rerun this step with the current node parameters and connections. */
+  /** Run prerequisites if necessary, then run the node once per batch input and report success. */
   startCanvasRun: (id: string, check: () => void) => Promise<{ finished: Promise<boolean> }>
   runOp: (opId: string, opts?: { visiting?: Set<string>; group?: RunGroup }) => Promise<boolean>
-  /** 多模型对比：同一个节点用 2–4 个模型各跑一次（结果都挂在节点右侧，对比后选用一个） */
+  /** Compare two to four models on one node. Place outputs to its right and let the user choose a result. */
   compareModels: (opId: string, models: string[]) => Promise<boolean>
-  /** 运行节点后，按依赖顺序继续跑所有下游节点 */
+  /** Continue through all downstream nodes in dependency order. */
   runDownstream: (opId: string) => Promise<void>
-  /** 按依赖顺序运行一组节点（流程模板「运行整条流程」、多选节点运行） */
+  /** Execute a recipe or selected nodes in dependency order. */
   runOps: (ids: string[]) => Promise<void>
   approve: (msgId: string, partId: string, args: Record<string, any>) => Promise<void>
   reject: (msgId: string, partId: string) => void
@@ -1269,7 +1281,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
                 type: 'tool',
                 id: ev.toolCallId,
                 toolName: ev.toolName,
-                // 节点起了名字（模板里的「补画新模特」等）就用节点名，流程运行的多张卡片才分得清
+                // Prefer custom node names to distinguish result cards within a workflow.
                 title: (runOpEl?.kind === 'op' && runOpEl.name) || (TOOL_TITLES[ev.toolName] ?? ev.title ?? ev.toolName),
                 args: {},
                 status: 'running',
@@ -1359,15 +1371,15 @@ export const useStudioStore = create<StudioState>((set, get) => {
           const op = task.opId ? board().get(task.opId) : undefined
           if (op?.kind === 'op') {
             const cost = typeof result.cost_usd === 'number' ? result.cost_usd : 0
-            // 参考迁移：这次做了新分析，就把属性细节与参考裁剪留在节点里，重跑直接复用（可手动修改）
+            // Save fresh transfer analysis and reference crops in the node for editing and reuse.
             const fresh = op.tool === 'reference_transfer' && result.analysis && !task.args.attribute_spec
-            // 工具返回的可复用中间结果（换模特的商品描述、锁定遮罩）写回节点参数，重跑不再重复调用
+            // Cache reusable tool outputs such as product descriptions and lock masks in the node to avoid repeated calls.
             const cache = result.cache && typeof result.cache === 'object'
               ? Object.fromEntries(Object.entries(result.cache as Record<string, any>).filter(([, v]) => v))
               : null
-            // 文案规划回来是 JSON 字符串：存成对象，节点里才能逐屏编辑（后端两种都认）
+            // Parse the JSON copy plan into an editable object for per-section changes. The backend accepts both representations.
             if (cache && typeof cache.plan === 'string') {
-              try { cache.plan = result.kind === 'plan' && result.plan && typeof result.plan === 'object' ? result.plan : JSON.parse(cache.plan) } catch { /* 保留字符串 */ }
+              try { cache.plan = result.kind === 'plan' && result.plan && typeof result.plan === 'object' ? result.plan : JSON.parse(cache.plan) } catch { /* Keep the original string. */ }
             }
             const patch: Partial<OpElement> = {
               ...(cache && Object.keys(cache).length ? { args: { ...op.args, ...cache } } : {}),
@@ -1391,7 +1403,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
                 : {}),
             }
             if (result.kind === 'plan') {
-              // 生成前确认文案：只拿到了文案规划（已写进 args.plan），等用户在节点里改好、确认后才出图
+              // The plan is now in args.plan. Wait for edits and approval before rendering images.
               Object.assign(patch, { status: 'idle', awaiting: true, error: undefined, progress: 0, statusText: '文案已生成，确认后出图', costUsd: cost || undefined })
               board().updateElement(op.id, patch as Partial<BoardElement>)
             } else if (batch) {
@@ -1420,7 +1432,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         break
       }
       case 'CUSTOM':
-        // 积分不足被拒（CREDITS_MODE=enforce）：卡片上已有错误文案，这里刷新顶栏余额
+        // On insufficient credits in enforce mode, refresh the header balance. The card already reports the error.
         if (ev.name === 'credits') void useBillingStore.getState().loadSummary().catch(() => {})
         if (ev.name === 'skills' && ev.value && Array.isArray(ev.value.items)) {
           const skills: ActivatedSkill[] = ev.value.items
@@ -1486,7 +1498,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     } else {
       set((s) => ({ runningTools: s.runningTools + 1 }))
     }
-    // 同一条消息下可能并行多个流（批量运行），收尾时只检查本流发起的工具调用
+    // A batch message can have parallel streams. Finalize only the calls started by this stream.
     const calls = new Set<string>()
     try {
       await streamAGUI(endpoint, body, (ev) => {
@@ -1501,7 +1513,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     } finally {
       const tracked = controllers.delete(ac)
       if (session !== board().session) return
-      // 流结束仍未完成的任务：标记失败，避免占位永远转圈
+      // Mark unfinished calls as failed at stream end so placeholders cannot spin indefinitely.
       for (const id of calls) {
         const task = tasks.get(id)
         if (!task || task.done) continue
@@ -1510,7 +1522,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
         if (stillPending || opStuck) {
           const reason = ac.signal.aborted ? '已停止' : '连接中断，任务未返回结果'
           failPending(task, reason)
-          // 批量运行的节点状态由 runOp 收尾统一给出
+          // runOp sets the final status for the entire batch.
           if (!(task.opId && opBatches.has(task.opId))) patchOp(task, { status: 'error', error: reason, progress: 0, statusText: undefined })
           patchPart(msgId, id, (p) => (p.type === 'tool' && p.status === 'running' ? { ...p, status: 'error', error: reason, progress: 0, statusText: undefined } : p))
         }
@@ -1579,7 +1591,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       return false
     }
 
-    // 0. 模板要求的素材还没接上（如「服装上身」没接服装图）：不跑，否则模型只拿到别的参考图，结果和原图毫无关系
+    // 0. Stop if a required template asset is missing. For example, a try-on needs a garment in addition to other references.
     const app = formSpecs.get(op.args.market_app)
     if (app?.imageEdit && op.args.market_fields) {
       const issue = editFieldIssue(app, op.args.market_fields)
@@ -1588,7 +1600,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     const unmet = unmetNeeds(op)
     if (unmet.length) return fail(`还没连接「${unmet.map((m) => m.label).join('、')}」：从画布上的图片右侧圆点拖线到这个节点标着“待连接”的端口`)
 
-    // 1. 上游节点没跑过 / 改过 / 没有产出：先跑上游（多个下游共用同一次上游运行）
+    // 1. Run missing, changed or empty prerequisites first. Share each upstream run across dependents.
     const ups = upstreamOpIds(op, getEl).filter((id) => {
       const u = board().get(id)
       return u?.kind === 'op' && (opInflight.has(id) || (u.status !== 'running' && needsRun(u, getEl)))
@@ -1607,14 +1619,14 @@ export const useStudioStore = create<StudioState>((set, get) => {
       if (op?.kind !== 'op') return false
     }
 
-    // 2. 组装参数（批量端口展开成多次）并校验
+    // 2. Assemble and validate arguments, expanding batch ports into separate runs.
     if (group.project !== board().projectId) return false
     const replacement = group.overrides?.get(opId)
     let runs = buildOpRuns(replacement ? { ...op, args: { ...op.args, ...replacement } } : op, getEl)
     const first = runs[0]
     const invalid = runs.find(run => run.error)
     if (invalid?.error) return fail(invalid.error)
-    // 多模型对比：一张素材 × 每个模型各一次，沿用批量运行（并发、计数、按顺序记下产出）
+    // Use batch execution for model comparison to handle concurrency, counts and output order for one asset across all models.
     if (models?.length) {
       if (runs.length > 1) {
         toast.message('多模型对比只用一张素材：先把批量端口上的素材减到一张')
@@ -1668,7 +1680,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       toast.message('请先写一句短片创意')
       return fail('请先填写短片创意')
     }
-    // 来自上游的连接记下这次实际用到的素材：上游节点被删除后仍保留这条连接
+    // Record the resolved asset on each upstream connection so it survives removal of the upstream node.
     const resolvedInputs = op.inputs.map((i) => {
       if (!i.fromOp) return i
       const port = spec?.inputs.find((p) => p.key === i.port)
@@ -1681,11 +1693,11 @@ export const useStudioStore = create<StudioState>((set, get) => {
     if (spec?.local) return runLocalOp(opId, first, resolvedInputs, fail)
 
     const isTransfer = op.tool === 'reference_transfer'
-    // 生成前确认文案：还没有确认过的文案规划时，这次只规划文案（一次文本调用），不出图
+    // Until the user approves a copy plan, make only the planning text call and skip image rendering.
     const planFirst = !!op.args.confirm_plan && !op.args.plan && !!spec?.params.some((p) => p.key === 'confirm_plan')
     const prepare = (r: OpRun): OpRun => (isTransfer ? { ...r, args: transferRunArgs(r.args) } : planFirst ? { ...r, args: { ...r.args, plan_only: true } } : r)
     const total = runs.length
-    // 重新运行 = 产生新的当前结果：清掉手动选用，下游改用这次的产出
+    // Clear manual output selection on rerun so downstream nodes follow the new results.
     board().updateElement(opId, {
       inputs: resolvedInputs,
       pick: undefined,
@@ -1806,8 +1818,8 @@ export const useStudioStore = create<StudioState>((set, get) => {
   }
 
   /**
-   * 节点运行在对话里的记录：单独运行是一行「运行：xx」；同一次流程运行的各步合并成一行「运行流程（n 步）：a → b → c」，
-   * 结果卡片都放在同一条回复里。返回放结果卡片的消息 id。
+   * Log a single node or group workflow steps into one chat entry. Put all result cards in one reply and
+   * return its message ID.
    */
   function opRunMessage(step: string, verb: string, refIds: string[], group?: RunGroup): string {
     const refs = (ids: Iterable<string>) => Array.from(ids).map(toChatRef).filter(Boolean) as ChatRef[]
@@ -1830,7 +1842,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     return aMsg.id
   }
 
-  /** 提示词模板：把连进来的文本填进模板，输出一张文本卡（不调用模型） */
+  /** Expand connected text in a prompt template and emit a text card without calling a model. */
   function runTemplateOp(opId: string, run: OpRun, inputs: OpInput[], fail: (error: string) => boolean): boolean {
     const op = board().get(opId)
     if (op?.kind !== 'op') return false
@@ -1839,7 +1851,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     if (!text) return fail('模板是空的：填写模板，或连入文本')
     const unfilled = !run.args.text_mode || run.args.text_mode === 'template' ? text.match(/\{\d+\}/g) : null
     if (unfilled) return fail(`模板里的 ${unfilled.join(' ')} 没有对应的文本输入`)
-    // 同样的文本不重复产出：直接沿用上一张
+    // Reuse the previous card for identical text.
     const prev = op.outputIds.map((id) => board().get(id)).find((e) => e?.kind === 'text' && e.text === text)
     let outId = prev?.id
     if (!outId) {
@@ -1880,7 +1892,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     return true
   }
 
-  /** 本地节点（拼接视频）：不走引擎，在浏览器里合成后上传为素材 */
+  /** Assemble video in the browser and upload the result as a local node output. */
   async function runLocalOp(opId: string, run: OpRun, inputs: OpInput[], fail: (error: string) => boolean): Promise<boolean> {
     const op = board().get(opId)
     if (op?.kind !== 'op') return false
@@ -1979,7 +1991,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
 
   return {
     mode: 'agent',
-    // 默认「执行前确认」：智能体每一步调用模型前先给出参数和预计费用（CLAUDE.md §26）；用户改过就记住
+    // Default to confirming model settings and estimated cost before each agent call. Remember the user's preference.
     controlMode: (() => { try { return localStorage.getItem('creator.studio.control') === 'auto' ? 'auto' : 'confirm' } catch { return 'confirm' } })(),
     prefs: { ...loadPrefs(), ...modelPreferences(useAuthStore.getState().user?.creation_defaults, useEngineStore.getState().models) },
     messages: [],
@@ -1994,7 +2006,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       set({ mode })
     },
     setControlMode(controlMode) {
-      try { localStorage.setItem('creator.studio.control', controlMode) } catch { /* 无痕模式 */ }
+      try { localStorage.setItem('creator.studio.control', controlMode) } catch { /* Private browsing. */ }
       set({ controlMode })
     },
     setPrefs(patch) {
@@ -2029,7 +2041,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
     setRole(id, role) {
       set((s) => {
         const roles = { ...s.roles }
-        // 首帧 / 尾帧 / 标注在上下文里唯一
+        // Keep a single first frame, last frame and annotation in context.
         if (role === 'first_frame' || role === 'last_frame' || role === 'mark') {
           for (const k of Object.keys(roles)) if (roles[k] === role) roles[k] = ''
         }
@@ -2074,7 +2086,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       }
       const mode = s.mode
       const refs = ctxIds.map(toChatRef).filter(Boolean) as ChatRef[]
-      // 智能体模式额外附上最近生成的作品，方便「把刚才那张…」这类指代
+      // Include recent outputs in agent mode to resolve references such as the previous image.
       const refIds = [...ctxIds]
       if (mode === 'agent') {
         const recent = board().elements
@@ -2185,7 +2197,7 @@ export const useStudioStore = create<StudioState>((set, get) => {
       for (let li = 0; li < levels.length; li++) {
         const res = await Promise.all(levels[li].map((id) => get().runOp(id, { group })))
         if (res.some((ok) => !ok)) {
-          // 停在「生成前确认文案」：后面的步骤标成等待，而不是什么都不显示
+          // While waiting for copy approval, show subsequent steps as pending.
           const waiting = levels[li].map((id) => board().get(id)).find((o) => o?.kind === 'op' && o.awaiting) as OpElement | undefined
           if (waiting) {
             for (const id of levels.slice(li + 1).flat()) {
@@ -2299,9 +2311,9 @@ export const useStudioStore = create<StudioState>((set, get) => {
   }
 })
 
-/** 估算一次发送的费用（美元），用于输入框旁的提示；「自动」模型无法确定价格时返回 null。 */
+/** Estimate the USD cost next to the composer. Return null if automatic selection has no known price. */
 export function estimateCost(mode: StudioMode, prefs: StudioPrefs, references = 0): number | null {
-  // 输入框直出的预估：没选模型时按引擎默认模型算；多模型对比 = 每个模型各一份
+  // Estimate direct generation from the default model if none is selected. Count each model in a comparison.
   const models = useEngineStore.getState().models
   const price = (modality: 'image' | 'video' | 'text', code?: string) => {
     const m = findModel(models.filter(x=>x.modality===modality), code) ?? models.find((x) => x.modality === modality && x.isDefault)

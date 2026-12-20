@@ -1,14 +1,12 @@
 /**
- * 设计画布（Board）文档契约。
- *
- * 保存在 `ai_canvases.canvas_json`，后端从不解析内部结构（见 CLAUDE.md §8）。
- * 这里是唯一的 schema 真相；新增字段保持可选，删除字段需要升 `version`。
- * 文档必须能被 JSON.stringify 完整序列化：不要放 DOM 引用、函数或 blob: 地址。
+ * This schema defines the board document stored in ai_canvases.canvas_json. The server treats it as
+ * opaque. Add optional fields and bump version for removals. Keep all fields JSON-serializable and
+ * exclude DOM references, functions and blob URLs.
  */
 
 export type MediaKind = 'image' | 'video'
 
-/** 生成操作类型，与后端工具结果的 `op` 字段一致。 */
+/** Generation operation matching the backend tool result's op field. */
 export type GenerationOp =
   | 'generate'
   | 'detail_page'
@@ -56,26 +54,29 @@ export type GenerationOp =
 export interface GenerationMeta {
   op: GenerationOp
   toolName?: string
-  /** 原始工具参数，用于「重新生成 / 复用参数」 */
+  /** Original tool parameters for regeneration or reuse. */
   args?: Record<string, any>
   prompt?: string
   userPrompt?: string
-  /** 实际发给模型的完整提示词（含自动补充的部分），用来核对 */
+  /** Full submitted prompt including automatically added text for review. */
   enginePrompt?: string
   model?: string
   aspectRatio?: string
   resolution?: string
   duration?: number
   costUsd?: number
-  /** 作为参考输入的画布元素 id */
+  /** Canvas element IDs used as references. */
   sourceIds?: string[]
-  /** 参考迁移的质检结果（视觉模型打分，0-10） */
+  /** Reference transfer quality score from a vision model, on a 0–10 scale. */
   qa?: QaScore
-  /** 带透明通道（抠图、拆出的主体图层） */
+  /** Has an alpha channel, as in cutouts and separated foregrounds. */
   transparent?: boolean
-  /** 分镜关键帧：镜头名与运镜描述，转视频时拼进提示词 */
+  /** Include the storyboard shot name and camera directions when generating video from a keyframe. */
   shot?: StoryShot
-  /** 来自模特库的视图：作为参考时带上模特 id / 视图，后端合并成一个身份包并加载身份描述 */
+  /**
+   * Send the talent ID and view so the server can group references by person and load their identity
+   * description.
+   */
   talent?: { id: string; view?: string; group?: string }
   createdAt: number
 }
@@ -110,17 +111,17 @@ interface ElementBase {
   y: number
   w: number
   h: number
-  /** 用户可见的引用名：图1 / 视频2 / 文本3 */
+  /** Visible reference name such as Image 1, Video 2 or Text 3. */
   label?: string
-  /** 图层名（图层面板里可改），没有时显示 label */
+  /** Editable layer name, falling back to label. */
   name?: string
-  /** 锁定：画布上不能选中和拖动，只能在图层面板里解锁 */
+  /** Prevent selection and dragging until unlocked in Layers. */
   locked?: boolean
-  /** 隐藏：不在画布上显示，也不参与合并导出 */
+  /** Exclude hidden layers from the canvas and merged exports. */
   hidden?: boolean
-  /** 不透明度 0-1 */
+  /** Opacity from 0 to 1. */
   opacity?: number
-  /** 旋转角度（度），围绕元素中心 */
+  /** Degrees of rotation about the element center. */
   rotation?: number
   flipX?: boolean
   flipY?: boolean
@@ -131,7 +132,7 @@ export interface ImageElement extends ElementBase {
   kind: 'image'
   adjustments?: Partial<Record<'brightness' | 'contrast' | 'saturation', number>>
   url: string
-  /** 引擎侧的公网 CDN 地址；作为参考图回传时优先使用，避免重复上传 */
+  /** Prefer the public CDN URL when reusing a reference to avoid uploading it again. */
   remoteUrl?: string
   naturalW?: number
   naturalH?: number
@@ -151,7 +152,7 @@ export interface VideoElement extends ElementBase {
 
 export type TextFont = 'sans' | 'serif' | 'kai' | 'rounded' | 'display' | 'mono'
 
-/** 设计文字（tone = plain）的排版：尺寸是画布坐标里的像素 */
+/** Layout of plain text layers in canvas pixels. */
 export interface TextStyle {
   font: TextFont
   fontSize: number
@@ -161,10 +162,10 @@ export interface TextStyle {
   lineHeight: number
   letterSpacing: number
   italic?: boolean
-  /** 描边颜色（空 = 无） */
+  /** Empty stroke color disables the outline. */
   stroke?: string
   shadow?: boolean
-  /** 文字底色（空 = 透明） */
+  /** An empty text background is transparent. */
   background?: string
 }
 
@@ -172,7 +173,7 @@ export interface TextElement extends ElementBase {
   kind: 'text'
   text: string
   title?: string
-  /** card = 文案卡片，note = 便签，plain = 设计文字图层（直接排在画面上） */
+  /** card displays copy, note creates a sticky note and plain positions text directly on the design. */
   tone?: 'card' | 'note' | 'plain'
   style?: TextStyle
   meta?: GenerationMeta
@@ -188,28 +189,31 @@ export interface FrameElement extends ElementBase {
     notes: Array<{ x: number; y: number; text: string }>
   }>
   kind: 'frame'
-  /** 显式编组只包含所选图层。普通画板仍按位置包含图层。 */
+  /** Explicit groups include only selected layers. Ordinary artboards contain layers by position. */
   memberIds?: string[]
-  /** 编辑器保存的有序原生图层，支持从子图层重新进入。 */
+  /** Ordered native layers saved by the editor so a child layer can reopen the design. */
   layerStack?: boolean
   pixelSize?: { w: number; h: number }
   title: string
-  /** 画板底色（导出时作为背景）；空 = 透明 */
+  /** Use the artboard color as the export background. An empty value means transparent. */
   fill?: string
 }
 
-/** AI 节点（画布即工作流）：输入素材 → 节点 → 结果。参数可改，可单独重跑。 */
+/** Editable AI step between canvas inputs and results. Each step can rerun independently. */
 export interface OpInput {
   edit?: import('@/lib/timeline').ClipEdit
   /** Local caption bound to a clip connection, independent of the chosen take. */
   subtitle?: string
   /** Shared input of a draft application. Different slots can use the same port. */
   slot?: string
-  /** 端口 key，见 lib/opNodes.ts */
+  /** Port key defined in lib/opNodes.ts. */
   port: string
-  /** 固定连接的素材；来自上游节点时是上次解析到的产出（上游还没跑时为空串） */
+  /** Fixed asset reference or the last resolved upstream output. Empty until the first upstream run. */
   elementId: string
-  /** 连自上游节点：运行时跟随该节点「选用」的产出（多值端口如候选评分取它的全部产出） */
+  /**
+   * Follow the selected upstream output at run time. Multi-value ports such as candidate scoring can take
+   * all outputs.
+   */
   fromOp?: string
 }
 
@@ -221,51 +225,60 @@ export interface OpElement extends ElementBase {
   /** Approval only applies to this exact first-frame output, never to a saved recipe. */
   reviewedFrameId?: string
   nodeJob?: import('@/lib/nodeJobs').NodeJob
-  /** 对应后端工具名：generate_image / edit_image / reference_transfer / generate_video / analyze_image / generate_text / rank_candidates */
+  /**
+   * Backend tool name, such as generate_image, edit_image, reference_transfer, generate_video,
+   * analyze_image, generate_text or rank_candidates.
+   */
   tool: string
-  /** 非引用类参数（提示词、模型、比例…） */
+  /** Parameters other than asset references, including prompt, model and ratio. */
   args: Record<string, any>
-  /** 从应用还原或在节点选定的固定技能版本，在填入上游文本后追加一次 */
+  /**
+   * Append the pinned skill version restored from the app or chosen on the node once after inserting
+   * upstream text.
+   */
   skill?: { slug: string; version: number; instructions: string }
   inputs: OpInput[]
   outputIds: string[]
-  /** 附加文字输出（身份描述、脚本、规划或首帧之外的运镜提示），供下游端口读取 */
+  /**
+   * Extra text outputs for downstream ports, including identity descriptions, scripts, plans and camera
+   * notes.
+   */
   outputText?: string
   status: 'idle' | 'running' | 'success' | 'error'
-  /** 生成前确认文案：规划好的文案等用户确认（args.plan），确认后才出图；下游节点在此之前不运行 */
+  /** Wait for the user to approve args.plan before rendering images or running dependent steps. */
   awaiting?: boolean
   progress?: number
   statusText?: string
   error?: string
   costUsd?: number
-  /** 评分节点等的文字结论 */
+  /** Text conclusion from a scoring node or similar tool. */
   summary?: string
   collapsed?: boolean
-  /** 选用的产出：下游节点从这个节点取图时用它；为空 = 最新一张（重新运行会清空） */
+  /** Manual output choice for downstream nodes. Empty means latest. Rerunning clears it. */
   pick?: string
-  /** 最近一次运行的产出（批量运行有多张）：下游批量端口据此逐张处理 */
+  /** The latest output batch used by downstream batch ports for per-item execution. */
   lastRun?: string[]
-  /** 多模型对比（CLAUDE.md §35 T5）：同一组输入和参数分别用几个模型各跑一次；每个模型的产出、耗时 */
+  /** Results and elapsed time for each model run with the same inputs and parameters. */
   compare?: { startedAt: number; models: string[]; outputs: Record<string, string[]>; ms: Record<string, number>; done?: boolean }
-  /** 上次成功运行时的输入 + 参数签名，用来提示「已改动，需要重跑」 */
+  /** Signature of inputs and parameters at the last successful run for detecting stale results. */
   runSig?: string
   /**
-   * 套用模板时这个节点该接、但还没接上的素材（模板的输入插槽，如「服装图」）。端口上有一条不是模板内部连线的输入就算接上了；
-   * 没接上时节点上显示「待连接」占位，运行会被拦下（否则模型只拿到别的参考图，结果和原图毫无关系）。
+   * A required template slot needs an input from outside the template. Show a waiting state and block
+   * execution until the required asset is connected to avoid relying on unrelated references.
    */
   needs?: Array<{ port: string; label: string; internal: string[]; slot?: string; index?: number }>
-  /** 来自内置应用：英文专业提示词的中文说明（只显示，不发给模型） */
+  /** Display-only Chinese explanation for the built-in app's English prompt. */
   note?: string
 }
 
-/** 生成中的占位元素，只存在于运行时，保存时会被剔除。 */
+/** Runtime generation placeholder. Omit it from saved documents. */
 export interface PendingElement extends ElementBase {
   kind: 'pending'
   mediaKind: MediaKind | 'text'
   taskId: string
-  /** 生成节点的临时连线，普通文件上传没有来源节点。 */
+  /** Temporary link to the producing node. Ordinary uploads have no producer. */
   opId?: string
-  /** 本地乐观预览用的临时 blob: URL（仅运行时有效，保存画布时整节点会被剔除）。 */
+  /** Temporary blob URL for immediate local preview. Omit the entire transient node when saving. */
   previewUrl?: string
   status: 'running' | 'error'
   title: string
@@ -299,7 +312,7 @@ export interface BoardDoc {
   /** Legacy singleton, promoted to a film element on load. */
   episode?: import('@/lib/episode').Episode
   chat?: unknown[]
-  /** 引用名序号（图N / 视频N / 文本N），删除元素后也不回收，避免对话里的引用错位 */
+  /** Never reuse reference sequence numbers after deletion so earlier chat mentions remain valid. */
   seq?: Partial<Record<'image' | 'video' | 'text', number>>
   updatedAt: number
 }

@@ -37,7 +37,7 @@ func (a *App) ListProviders(w http.ResponseWriter, r *http.Request) {
 			if manifest.Valid {
 				_ = json.Unmarshal([]byte(manifest.String), &mj)
 			}
-			// 底层算力服务的地址不对前端暴露
+			// Keep upstream service addresses out of client responses.
 			if m, ok := mj.(map[string]any); ok && name == "ifashop_rust_ai" {
 				delete(m, "base_url")
 			}

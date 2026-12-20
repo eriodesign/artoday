@@ -10,7 +10,7 @@ func TestParseRoom(t *testing.T) {
 	h := pubid.Encode(42)
 	for raw, want := range map[string][2]string{
 		"workflow:" + h: {"workflow:42", "workflow:" + h},
-		"workflow:42":   {"workflow:42", "workflow:" + h}, // 旧客户端的数字 id
+		"workflow:42":   {"workflow:42", "workflow:" + h}, // Numeric IDs from older clients.
 		"canvas:" + h:   {"canvas:42", "canvas:" + h},
 	} {
 		in, pub, ok := parseRoom(raw)

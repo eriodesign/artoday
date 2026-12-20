@@ -30,8 +30,8 @@ func TestSliceAndPlanOnlyPricing(t *testing.T) {
 	}
 }
 
-// outputs.final 可以列多个节点：结果按列出的顺序拼接（模板里并行的几个出图节点都算这一项的结果）。
-// 演示模式、不连数据库、不花钱。
+// Collect parallel node outputs in the order specified by outputs.final.
+// Use demo mode without a database or paid calls.
 func TestRunItemMultiNodeFinal(t *testing.T) {
 	store := storage.New(t.TempDir(), 20<<20)
 	eng := &agent.Engine{Cfg: &config.Config{AIProvider: "mock"}, Storage: store, RustAI: rustai.NewClient("", "")}
@@ -71,7 +71,7 @@ func TestRunItemMultiNodeFinal(t *testing.T) {
 	if res.Status != "done" {
 		t.Fatalf("status %s: %s", res.Status, res.Error)
 	}
-	// m3（1000²）→ m2 两段（160×160）→ m1（800²），按列出的顺序
+	// Expect m3 (1000 square), two m2 tiles (160 square) and m1 (800 square), in that order.
 	if len(res.Final) != 4 {
 		t.Fatalf("final should combine all listed nodes: %+v", res.Final)
 	}
@@ -85,7 +85,7 @@ func TestRunItemMultiNodeFinal(t *testing.T) {
 		t.Fatal("final must reuse the steps' outputs in order")
 	}
 
-	// 单节点写法照旧
+	// Keep the single-node form compatible.
 	g.Outputs = map[string]string{"final": "node:m1"}
 	res = (&Runner{Tool: tool, Limiter: NewLimiter(2, 1)}).RunItem(context.Background(), g, in, nil, nil, Hooks{})
 	if len(res.Final) != 1 || res.Final[0].Width != 800 {

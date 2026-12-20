@@ -3,10 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-/**
- * 页面搜索（设计稿列表工具条右侧的「搜索」按钮）：平时是一颗按钮，点开变成输入框；
- * 清空并失焦后收回按钮。`/` 键也能打开。
- */
+/** Expand the page search button on click or slash. Collapse an empty field when it loses focus. */
 export function SearchButton({ value, onChange, placeholder = '搜索', className }: {
   value: string
   onChange: (v: string) => void
@@ -42,7 +39,7 @@ export function SearchButton({ value, onChange, placeholder = '搜索', classNam
   return <SearchInput inputRef={ref} value={value} onChange={onChange} placeholder={placeholder} onBlur={(e) => { if (!e.currentTarget.value) setOpen(false) }} onEscape={() => { onChange(''); setOpen(false) }} className={cn('h-[35px] w-[min(280px,70vw)] bg-sheet', className)} />
 }
 
-/** 搜索输入（设计稿 .picker-search）：面板色底、放大镜图标、无边框输入 */
+/** Borderless search field on a panel background with a search icon. */
 export function SearchInput({ value, onChange, placeholder, className, inputRef, onBlur, onEscape, autoFocus }: {
   value: string
   onChange: (v: string) => void

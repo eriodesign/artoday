@@ -42,8 +42,8 @@ export function NodeImageInput({ op, port, label }: Destination & { label: strin
 }
 
 /**
- * 换模特 / 替换人物 / 角色参考的端口：从模特库选一位模特，放上正面 + 两个角度并接到这个端口。
- * 这几张带着模特 id，后端按「同一个人的不同角度」处理并补上模特库里的身份描述。
+ * Attach a library person's front view and two angles to a replacement or character port. The shared
+ * talent ID lets the server group views and load the identity description.
  */
 export function NodeTalentInput({ op, port }: Destination) {
   const [open, setOpen] = useState(false)

@@ -24,7 +24,7 @@ import (
 const elevenPrefix = "elevenlabs:"
 const elevenCustomPrefix = "elevenlabs:custom:"
 
-// Curated ElevenLabs persona voices available through Suanxi /v1/audio/generations.
+// Curated ElevenLabs voices available through SuanXi at /v1/audio/generations.
 var elevenPresets = map[string]struct {
 	rawID string
 	label string
@@ -42,8 +42,8 @@ var elevenPresets = map[string]struct {
 
 var gatewayDownloadHTTP = &http.Client{Timeout: 2 * time.Minute}
 
-// SuanxiVoiceContext carries the caller's unified Suanxi client, key and optional
-// model overrides (resolved from Settings -> 模型与节点 or per-episode overrides).
+// SuanxiVoiceContext carries the caller's SuanXi client, key and optional
+// model overrides from the user's settings or the current episode.
 type SuanxiVoiceContext struct {
 	Client       *rustai.Client
 	APIKey       string
@@ -236,7 +236,7 @@ func synthesizeGatewayLine(ctx context.Context, gw *SuanxiVoiceContext, voiceID,
 	return dur, nil
 }
 
-// VoiceCloneRequest clones a user-owned audio sample into a persistent Voice ID via Suanxi minimax/voice-clone.
+// VoiceCloneRequest creates a persistent voice ID from a user-owned audio sample via SuanXi.
 type VoiceCloneRequest struct {
 	AudioURL      string `json:"audio_url"`
 	CustomVoiceID string `json:"custom_voice_id,omitempty"`
@@ -347,7 +347,7 @@ func CloneVoiceViaGateway(ctx context.Context, client *rustai.Client, apiKey str
 	return &VoiceDesignResult{VoiceID: minimaxCustomPrefix + vid, Src: res.URL}, res.CostUSD, nil
 }
 
-// cloudLipsyncShot sends a normalized shot take + speech WAV to Suanxi Sync Lipsync
+// cloudLipsyncShot sends a normalized shot and speech WAV to SuanXi Sync Lipsync
 // (sync/lipsync-3, sync/lipsync-3/avatar, sync/lipsync-2-pro) and replaces the take in place.
 func cloudLipsyncShot(ctx context.Context, gw *SuanxiVoiceContext, takePath, audioPath string, w, h, seconds int) error {
 	if gw == nil || gw.Client == nil || gw.APIKey == "" || !isCloudLipsyncModel(gw.LipsyncModel) {

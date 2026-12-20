@@ -1,9 +1,9 @@
 import type { StudioMode } from '@/stores/studio'
 
 /**
- * 访客草稿（设计稿 02 / 03「发送后登录 / 注册」）：没登录也能写需求、附图，按「开始」才弹登录。
- * 草稿先放内存（页面内切换登录态时组件会重新挂载），再尽量写进 sessionStorage（刷新、/login 跳转也还在）；
- * 图片太大写不进去时只留文字。登录后首页读出来：autoSubmit = 按过「开始」，恢复后直接发送。
+ * Guests can attach images and write before signing in. Keep the draft in memory across remounts and in
+ * sessionStorage across reloads when possible. Fall back to text for oversized images. Resume only if
+ * autoSubmit was set by Start.
  */
 export interface GuestDraft {
   text: string
@@ -13,7 +13,7 @@ export interface GuestDraft {
 }
 
 const KEY = 'artoday.home.draft'
-/** sessionStorage 每个源大约 5MB，留一点余量 */
+/** Leave headroom below the typical 5 MB per-origin sessionStorage limit. */
 const MAX_BYTES = 4_500_000
 let mem: GuestDraft | null = null
 
@@ -26,7 +26,7 @@ export function saveDraft(d: GuestDraft) {
     if (raw.length > MAX_BYTES) raw = JSON.stringify({ ...mem, images: [] })
     sessionStorage.setItem(KEY, raw)
   } catch {
-    // 无痕模式 / 配额满：只留内存里的一份
+    // Keep an in-memory copy in private mode or when storage is full.
   }
 }
 
@@ -39,17 +39,17 @@ export function loadDraft(): GuestDraft | null {
       return mem
     }
   } catch {
-    // 拿不到存储
+    // Storage is unavailable.
   }
   return null
 }
 
 export function clearDraft() {
   mem = null
-  try { sessionStorage.removeItem(KEY) } catch { /* 拿不到存储 */ }
+  try { sessionStorage.removeItem(KEY) } catch { /* Storage is unavailable. */ }
 }
 
-/** 关掉登录弹窗没登录：草稿留着，但不再自动发送 */
+/** If sign-in is dismissed, retain the draft and cancel automatic submission. */
 export function cancelAutoSubmit() {
   const d = loadDraft()
   if (d?.autoSubmit) saveDraft({ ...d, autoSubmit: false })

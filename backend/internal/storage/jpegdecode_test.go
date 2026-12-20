@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// testdata 里的 PNG 是 PIL（libjpeg）对同一张 JPEG 的解码结果，也就是浏览器看到的像素
+// The reference PNG in testdata comes from PIL's libjpeg decoder and matches browser pixels.
 func TestJPEGDecodeMatchesLibjpeg(t *testing.T) {
 	for _, name := range []string{"fancy420", "fancy422"} {
 		f, err := os.Open("testdata/" + name + ".jpg")

@@ -4,8 +4,8 @@ import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/lib/utils'
 
-// Artoday（设计稿 .btn）：35px 高、5px 圆角、12px / 650 字重。
-// default = 青柠主操作，outline = 纸面细线（设计稿默认按钮），black = 深色实心，ghost / flat = 无框文字按钮
+// Artoday buttons use a 35 px height, 5 px radius and 12 px text at weight 650.
+// Use lime for primary actions, outline for paper buttons, black for dark fills and ghost or flat for borderless labels.
 const buttonVariants = cva(
   'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border text-xs font-[650] transition-colors disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg]:size-[15px] [&_svg]:shrink-0',
   {

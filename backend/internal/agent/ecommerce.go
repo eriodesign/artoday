@@ -21,19 +21,19 @@ import (
 	xdraw "golang.org/x/image/draw"
 )
 
-// 电商设计能力：
-//   - edit_image 的电商改图模式：换商品 / 换服装 / 换人物 / 换背景 / 消除物体 / 添加物体 / 克隆版式，
-//     全部走和「改图」一样的原地编辑路径（generateEditChecked：校验用上了原图，丢图换线路重试）；
-//   - detail_page 电商详情页：文本模型按平台 / 品类规划 3-8 屏，再带商品参考图逐屏生图（标题文案逐字渲染）。
-// 拼接长图 / 白底主图是本地像素处理，见 pixelops.go 和 storage/compose.go。
+// Commerce design tools
+//   - edit_image handles product, outfit, person and background replacement, object removal or addition, and layout transfer.
+// generateEditChecked verifies the source was used and retries on another route if it was dropped.
+//   - detail_page plans 3–8 panels by channel and category, then renders each with the product and exact headline.
+// Long-image stitching and white-background shots run locally in pixelops.go and storage/compose.go.
 
-// ─── edit_image 电商改图模式 ───
+// Commerce editing modes for edit_image
 
 type replaceMode struct {
-	needRef bool   // 必须连参考图
-	refRole string // 对话里没显式给参考图时，按这个角色找用户 @ 的参考（画布节点不做这种推断）
-	missing string // 缺参考图时的提示
-	inPlace bool   // 结果应和原图结构相关（relatedTo 校验丢图）
+	needRef bool   // A reference image is required.
+	refRole string // Only chat may infer a missing reference from a user mention with this role.
+	missing string // Hint shown when no reference is connected
+	inPlace bool   // Use relatedTo to detect results that have lost the source structure.
 }
 
 var replaceModes = map[string]replaceMode{
@@ -177,7 +177,7 @@ func copyLayoutFromImagePrompt(instruction string, nRefs int, text, textStyle st
 	return b.String()
 }
 
-// ─── detail_page 电商详情页 ───
+// Product detail pages
 
 type detailScreen struct {
 	Role     string `json:"role"`
@@ -193,7 +193,7 @@ type detailPlan struct {
 	Screens []detailScreen `json:"screens"`
 }
 
-var detailRoles = map[string][2]string{ // role → 中文名, English description for the image prompt
+var detailRoles = map[string][2]string{ // Map roles to localized names and English prompt descriptions.
 	"cover":         {"首屏", "cover / hero screen with the core promise"},
 	"selling_point": {"卖点", "key selling point"},
 	"material":      {"材质", "material and texture close-up"},
@@ -249,7 +249,7 @@ func detailPlanKey(brief, kind, platform, language string, screens int, refs []r
 const detailMaxScreens = 8
 
 // detailRoleKey normalises a role written by the planner or by a person editing
-// the plan: "COVER" / "selling point" / "卖点" → selling_point; unknown roles stay as written.
+// the plan. Map known aliases to canonical roles such as selling_point and preserve unknown ones.
 func detailRoleKey(role string) string {
 	r := strings.ToLower(strings.TrimSpace(role))
 	r = strings.NewReplacer(" ", "_", "-", "_").Replace(r)
@@ -403,7 +403,7 @@ func mockDetailPlan(kind, brief string, n int) detailPlan {
 // with the first product reference placed on a light tint and a dark band where the text goes.
 func (e *Engine) saveMockScreen(ctx context.Context, userID, projectID int64, productURL, aspect string, idx int) persistedImage {
 	w, h := mockDims(aspect)
-	// 不出现紫色：灰 / 浅天蓝 / 浅青 / 浅琥珀
+	// Use gray, pale blue, cyan and amber to avoid purple.
 	tints := []color.NRGBA{{0xF1, 0xF1, 0xEF, 255}, {0xE6, 0xF0, 0xF7, 255}, {0xE7, 0xF4, 0xF1, 255}, {0xFA, 0xF1, 0xE2, 255}}
 	bg := tints[idx%len(tints)]
 	var out *image.RGBA
@@ -502,8 +502,8 @@ func (e *Engine) toolDetailPage(ctx context.Context, stream *AGUIStream, req *St
 		textModel = pickModel(strArg(args, "text_model"), req.Preferences.VisionModel, e.Cfg.RustAIVisionModel, "vision/default")
 	}
 
-	// 规划：节点里缓存的规划（可手改、或「生成前确认文案」确认过的）在输入没变时原样使用，
-	// 不再重新规划；屏数以规划为准（用户删了 / 加了屏），重跑只花生图的钱
+	// Reuse an edited or approved cached plan while inputs are unchanged.
+	// Respect panels added or removed in the cached plan. Only image generation is billed again.
 	key := detailPlanKey(brief, kind, platformKey, language, n, refs)
 	var cost float64
 	plan, cached := detailPlanFrom(args["plan"], detailMaxScreens)
@@ -539,7 +539,7 @@ func (e *Engine) toolDetailPage(ctx context.Context, stream *AGUIStream, req *St
 		planList[i] = map[string]any{"index": i + 1, "role": sc.Role, "role_label": detailRoleLabel(sc.Role, i), "headline": sc.Headline, "copy": sc.Copy, "visual": sc.Visual}
 	}
 	if planOnly {
-		// 生成前确认文案：只交出规划（可编辑），不出图；确认后带着 cache 里的 plan / plan_key 再正常运行
+		// For approval, return the editable plan first. Resume with the cached plan and plan_key after confirmation.
 		result := planOnlyResult("detail_page", plan, key, cost, fmt.Sprintf("已规划 %d 屏文案，确认后出图", len(plan.Screens)), plan.planText())
 		result["title"] = firstNonEmpty(plan.Title, "详情页")
 		result["screens"] = planList
@@ -562,7 +562,7 @@ func (e *Engine) toolDetailPage(ctx context.Context, stream *AGUIStream, req *St
 			refImgs = append(refImgs, in)
 		}
 	}
-	// 商品参考图默认按「商品原样还原」说明；用户标了人物 / 风格等角色时按角色说明
+	// Preserve the product by default. Use explicit reference roles for people, styles and other inputs.
 	preamble := refRolePreamble(req, refs, 0)
 	if preamble == "" && len(refs) > 0 {
 		nums := make([]int, len(refs))
@@ -674,7 +674,7 @@ func (e *Engine) toolDetailPage(ctx context.Context, stream *AGUIStream, req *St
 		result["text_style"] = textStyle
 	}
 	if !mock {
-		// 规划写回节点参数：重跑（改字体、换模型、某屏失败）不再重新规划；改了卖点 / 屏数 / 平台 / 商品图会自动重新规划
+		// Cache the plan across font changes and retries. Replan for new selling points, panel counts, channels or products.
 		if raw, err := json.Marshal(plan); err == nil {
 			result["cache"] = map[string]any{"plan": string(raw), "plan_key": key}
 		}
@@ -700,7 +700,7 @@ func planOnlyResult(op string, plan any, key string, cost float64, summary, text
 	}
 }
 
-// withBrandTone 把品牌预设的文案语气（brand_tone，CLAUDE.md §35 N4）接在规划简报后面：只影响文案的口吻，不改事实。
+// withBrandTone appends brand_tone to adjust the voice of the brief while keeping facts intact.
 func withBrandTone(brief string, args map[string]any) string {
 	tone := strings.TrimSpace(strArg(args, "brand_tone"))
 	if tone == "" {

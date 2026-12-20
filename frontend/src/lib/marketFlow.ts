@@ -98,7 +98,7 @@ export function marketIssue(spec: MarketFormSpec, f: Fields, assets: Assets, max
   }
   const activeSlots = slots(spec, f)
   for (const slot of activeSlots) {
-    // A 模特库 talent is several views of one person: the model zones count people.
+    // The talent library groups multiple views of one person. Talent slots count people.
     const person = modelZone(slot.zone)
     const size = person ? people(assets[slot.zone]).length : assets[slot.zone]?.length || 0
     const name = inputLabel(spec, f, slot.zone)
@@ -224,7 +224,7 @@ function screenTypes(spec: MarketFormSpec, f: Fields) {
 
 export function parseScreens(text: string, count: number) {
   const cn = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四']
-  // Mirrors agent.screenHeading, including native desktop 主文案一｜… plans.
+  // Mirror agent.screenHeading, including numbered copy headings from native desktop plans.
   const marks = [...text.matchAll(/(?:#{1,6}[ \t]*|\*\*)?(?:【第\s*(\d+|[一二三四五六七八九十]+)\s*[屏张][^】]*】|主文案\s*(\d+|[一二三四五六七八九十]+)[ \t]*(?:[:：｜|—-]|\r?\n)|屏幕定位[：:\s]*[“"]?(\d+|[一二三四五六七八九十]+)\s*[-—])(?:\*\*)?/g)]
   const parts = new Map<number, string>()
   marks.forEach((m, i) => {
@@ -298,7 +298,7 @@ function brief(spec: MarketFormSpec, f: Fields, n: number, plannerRefs: string[]
   const order = plannerRefs.map(key => {
     const [zone, number] = key.split('_')
     if (zone.startsWith('variant')) return '变体图：' + f.skuVariants[Number(zone.slice(7))].name
-    // 模特库的模特按名字和视图写：「模特「Amara」· 正面」
+    // Label library talent with the person's name and the view.
     if (modelZone(zone) && labels[key]?.startsWith('模特「')) return labels[key]
     const purpose = referenceRole(f, key)
     const name = zone === 'reference' && purpose !== 'reference' ? purposes[purpose as keyof typeof purposes] + '参考' : slotName(id, zone)
@@ -408,7 +408,7 @@ export function compileMarket(spec: MarketFormSpec, fields: Fields, assets: Asse
   const bindings: Record<string, FlowValue[]> = {}
   const inputs: Recipe['inputs'] = []
   const role = (zone: string, values: FlowValue[] = []) => {
-    // Number people, not images: a 模特库 talent is several views of one person.
+    // Number people across library entries that may contain multiple views.
     const personOf = modelZone(zone) ? people(values).flatMap((p, j) => p.map(() => j)) : []
     return values.map((v, i) => {
       const key = zone + '_' + (i + 1)
@@ -431,7 +431,7 @@ export function compileMarket(spec: MarketFormSpec, fields: Fields, assets: Asse
     storyRoles.some(({ key }) => frameZone(frame, i, key) === zone))
   const zones = Object.fromEntries(slots(spec, f).filter(s => active(s.zone)).map((s) => [s.zone, role(s.zone, assets[s.zone])]))
   const { primary = [], model = [], aux = [] } = zones
-  // Per-shot bindings choose a person; a 模特库 talent brings all of its views.
+  // A per-shot binding selects one person with all their library views.
   const persons = people(assets.model)
   const personKeys: string[][] = []
   for (let k = 0, j = 0; j < persons.length; k += persons[j].length, j++) personKeys.push(model.slice(k, k + persons[j].length))

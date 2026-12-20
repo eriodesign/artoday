@@ -102,8 +102,8 @@ function PanelIcon({ label, onClick, children, disabled }: { label: string; onCl
 }
 
 /**
- * 右侧面板（设计稿 .assistant，350px）：Artoday Agent——对话 / 属性。
- * 节点工作流里选中一个节点时换成这个节点的属性 / 运行日志（设计稿 06）。
+ * The 350 px Artoday Agent panel shows chat and properties. Selecting a workflow node switches to its
+ * settings and run log.
  */
 export function AgentPanel({ className }: { className?: string }) {
   // Follow only the selected node. The chat must not re-render on every board change.
@@ -208,7 +208,7 @@ function AgentBody({ active }: { active: boolean }) {
   )
 }
 
-/** 面板收起后悬浮在画布右下角，青柠色圆点表示任务进行中。 */
+/** When collapsed, float at the lower right of the canvas. A lime dot indicates active work. */
 export function AgentRail() {
   const busy = useStudioStore((s) => s.streaming || s.runningTools > 0)
   return (

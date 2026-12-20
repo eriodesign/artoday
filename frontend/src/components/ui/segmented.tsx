@@ -1,9 +1,8 @@
 import { cn } from '@/lib/utils'
 
 /**
- * 分段选择（设计稿 .tabs）：面板色的槽 + 细线，选中项是纸面小卡。
- * 页面里的筛选（最近更新 / 名称排序）、对话 / 属性、作品 / 流程、创作方式都用它；页面导航用顶栏的下划线。
- * `bare` = 没有外框（输入框里的「智能体 / 图像 / 视频」，设计稿 .mode-switch）。
+ * Segmented controls for sorting, panel tabs, canvas modes and creation modes. Highlight the selected
+ * card on a panel surface. bare omits the frame. Use an underline for page navigation.
  */
 export function Segmented<T extends string>({
   value, options, onChange, size = 'md', bare, className, ...rest

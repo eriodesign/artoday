@@ -8,10 +8,10 @@ import (
 	"creator-backend/internal/pubid"
 )
 
-// 对外 id：运行在库里存内部 id（app_id 的 "talent:17"、meta / 节点参数里的 talent_id），
-// 接口进出时转换——客户端发来的对外 id 在 Create 时换成内部 id，返回给前端的再换成对外 id（PublicAppID / PublicTalentIDs）。
-// 这样库里的运行不依赖 APP_KEY，旧运行（存的本来就是数字）也一样处理。
-// 例外：Value.TalentID 是 pubid.ID，序列化时就是对外 id（读取时数字和对外 id 都认）。
+// Store internal IDs in app_id (e.g. talent:17), metadata and node parameters.
+// Create resolves incoming public IDs. PublicAppID and PublicTalentIDs convert them back for API responses.
+// This keeps persisted runs independent of APP_KEY and supports legacy numeric IDs.
+// Value.TalentID is a pubid.ID that writes public IDs and reads either encoding.
 
 // appIDPrefixes are app ids that embed a database id ("talent:<id>").
 var appIDPrefixes = []string{"talent:"}

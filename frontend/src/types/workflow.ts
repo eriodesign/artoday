@@ -185,7 +185,7 @@ export type ConfigField =
   | { key: string; label: string; kind: 'textarea'; placeholder?: string; rows?: number; default?: string }
   // model_picker: dropdown of curated models from NODE_CATALOG that share the
   // node's capability.kind + modality. Value is `provider/api-id` (or any
-  // custom string when user picks 自定义). Default is set on the spec.
+  // custom string for a custom selection). The spec defines the default.
   | { key: string; label: string; kind: 'model_picker'; default?: string }
   | { key: string; label: string; kind: 'number'; min?: number; max?: number; step?: number; default?: number }
   | { key: string; label: string; kind: 'slider'; min: number; max: number; step?: number; default?: number }

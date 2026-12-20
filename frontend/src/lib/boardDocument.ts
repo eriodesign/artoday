@@ -62,9 +62,9 @@ export function isEmptyBoard(raw: unknown) {
 }
 
 /**
- * 画布图的引用约定：节点输入、产出、选用、模板插槽、编组成员只能指向画布上存在的元素，id 唯一，fromOp 不成环。
- * 后端从不解析画布，迁移、旧版本恢复和外部写入都可能留下悬空引用。这里只去掉坏引用，不删任何元素；
- * 没有问题时原样返回同一个数组，调用方可以用引用相等判断有没有修过。
+ * Only reference existing canvas elements. IDs are unique and fromOp must remain acyclic. Migrations,
+ * restores and external writes can leave stale references because the backend treats the canvas as
+ * opaque. Remove broken references without deleting elements. Return the original array when unchanged.
  */
 export function repairBoardGraph<T extends BoardElement>(elements: T[]): T[] {
   let changed = false

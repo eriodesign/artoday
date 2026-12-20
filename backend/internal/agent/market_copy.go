@@ -57,7 +57,7 @@ func screenLayers(prompt string) (visual, copy string) {
 	return strings.TrimSpace(visual + "\n" + constraints), strings.TrimSpace(copy)
 }
 
-// Older plans put several labels in a single field, e.g. 标签“正面”“侧面”.
+// Older plans put multiple labels such as front and side in one field.
 // Only expand fully recognized copy. Free text, bilingual lines and custom
 // fields must never be lost to a partial regexp match.
 func separateScreenLabels(copy string) string {

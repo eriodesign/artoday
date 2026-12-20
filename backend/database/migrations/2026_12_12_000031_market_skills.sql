@@ -1,4 +1,4 @@
--- 新增的专业方法默认手动调用，避免改变已有画布的自动匹配行为。
+-- Keep new specialist skills manual by default to preserve existing canvas matches.
 INSERT IGNORE INTO ai_skills
 (scope,user_id,slug,name,description,category,instructions,trigger_mode,triggers_json,examples_json,config_json,enabled,sort_order,version)
 VALUES

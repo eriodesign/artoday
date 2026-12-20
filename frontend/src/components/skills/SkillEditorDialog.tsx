@@ -87,13 +87,13 @@ export function downloadSkillMarkdown(filename: string, markdown: string) {
 interface Props {
   open: boolean
   onOpenChange: (v: boolean) => void
-  /** 编辑或查看现有 Skill；null 表示新建 */
+  /** View or edit an existing skill. Pass null to create one. */
   skill: Skill | null
-  /** 新建时的作用域：system（仅管理员）或 user（账户级） */
+  /** Creation scope is system for admins or user for personal skills. */
   scope: SkillScope
-  /** 创建时默认切到导入 SKILL.md */
+  /** Open the SKILL.md import tab when creating a skill. */
   initialTab?: 'form' | 'import'
-  /** 只读查看模式（非管理员查看平台系统 Skill） */
+  /** Read-only view of a system skill for non-admins. */
   readOnly?: boolean
   onSaved?: (skill: Skill) => void
   onForked?: (skill: Skill) => void

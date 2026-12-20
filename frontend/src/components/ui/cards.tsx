@@ -5,8 +5,8 @@ import { ArrowRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 /**
- * 作品卡（设计稿 .itemcard）：上面一张照片（默认 174px 高），下面标题 + 箭头、一行 12px 说明。
- * 项目、应用、素材、模特都用它；`imageHeight` 跟着页面改（素材分组里是 139px）。
+ * Shared project, app, asset and talent card. A preview above the title, arrow and description defaults
+ * to 174 px. Set imageHeight for other layouts such as 139 px asset groups.
  */
 export function ItemCard({
   image, imageAlt = '', imagePosition = '50% 30%', imageHeight = 174, media, title, meta, onClick, href, actions, className, selected, ...rest
@@ -15,13 +15,13 @@ export function ItemCard({
   imageAlt?: string
   imagePosition?: string
   imageHeight?: number
-  /** 自定义媒体区（视频、示意图、空状态），代替 image */
+  /** Replace image with custom media such as video, diagrams or empty states. */
   media?: ReactNode
   title: ReactNode
   meta?: ReactNode
   onClick?: () => void
   href?: string
-  /** 浮在照片右上角的操作（悬停出现） */
+  /** Show overlay actions in the upper right on hover. */
   actions?: ReactNode
   className?: string
   selected?: boolean
@@ -67,15 +67,12 @@ export function ItemCard({
   return <article className={cls} data-testid={rest['data-testid']}>{body}</article>
 }
 
-/** 四列卡片网格（设计稿 .cards）：12px 间距；窄屏两列 / 一列 */
+/** Four columns with 12 px gaps, collapsing to two or one on small screens. */
 export function CardGrid({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4', className)}>{children}</div>
 }
 
-/**
- * 焦点位（设计稿 .spot）：面板色底，左边大标题 + 说明 + 深色按钮，右边三张照片（190px 高）。
- * 应用页放主推应用，模特库放最近的模特。
- */
+/** Feature an app or recent talent with a title, description and action beside three 190 px images. */
 export function Spot({ title, desc, action, images, imagePosition = 'center 30%', className }: {
   title: ReactNode
   desc?: ReactNode
@@ -100,7 +97,7 @@ export function Spot({ title, desc, action, images, imagePosition = 'center 30%'
   )
 }
 
-/** 分组架（设计稿 .shelf）：面板色底的一组卡片，标题在左上、标签在右上 */
+/** Group cards on one panel with a heading and an upper-right label. */
 export function Shelf({ title, tag, children, className, ...rest }: { title: ReactNode; tag?: ReactNode; children: ReactNode; className?: string; 'data-testid'?: string }) {
   return (
     <section className={cn('mb-3.5 rounded-xl border border-line bg-panel p-3', className)} data-testid={rest['data-testid']}>
@@ -113,7 +110,7 @@ export function Shelf({ title, tag, children, className, ...rest }: { title: Rea
   )
 }
 
-/** 空状态：一块虚线框，一句话 + 一个操作 */
+/** Empty state with a dashed outline, one sentence and one action. */
 export function EmptyBlock({ title, desc, action, className }: { title: ReactNode; desc?: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cn('flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line bg-sheet px-6 py-14 text-center', className)}>

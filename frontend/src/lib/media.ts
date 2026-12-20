@@ -1,6 +1,9 @@
 import { uploadAsset, type UploadedAsset } from '@/api/engine'
 
-/** 本机后端返回的绝对地址统一改成同源 /storage/...，交给 Vite 代理（与 localFiles.ts 同规则）。 */
+/**
+ * Rewrite absolute local backend URLs to same-origin /storage/... for the Vite proxy, as in
+ * localFiles.ts.
+ */
 export function normalizeMediaUrl(url: string): string {
   if (!url) return url
   try {
@@ -74,8 +77,8 @@ export async function currentVideoFrame(v: HTMLVideoElement): Promise<Blob> {
 }
 
 /**
- * 截取视频某一帧。`at` 为秒数，'first' / 'last' 取首尾帧。
- * 本地 /storage 视频同源可读；跨域视频会污染 canvas，给出明确提示。
+ * Extract a frame by time in seconds or with first or last. Local /storage videos are readable. Report a
+ * clear error when cross-origin content taints the canvas.
  */
 export function captureVideoFrame(url: string, at: number | 'first' | 'last'): Promise<{ blob: Blob; w: number; h: number }> {
   return new Promise((resolve, reject) => {
@@ -111,7 +114,10 @@ export function captureVideoFrame(url: string, at: number | 'first' | 'last'): P
   })
 }
 
-/** 把标注层（红色笔刷/框选）叠加到原图上，输出给「局部重绘」作为第二张参考图。 */
+/**
+ * Overlay the red brush or selection box on a copy of the original to supply the second inpainting
+ * reference.
+ */
 export async function composeMarkedImage(imageUrl: string, mask: HTMLCanvasElement, maxSide = 2048): Promise<Blob> {
   const img = await new Promise<HTMLImageElement>((resolve, reject) => {
     const i = new Image()

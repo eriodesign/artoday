@@ -135,7 +135,7 @@ func looseBox(v any) ([4]float64, bool) {
 	return box, box[2]-box[0] > 0.005 && box[3]-box[1] > 0.005
 }
 
-// DetectText lists the text blocks in an image for the 改文字 dialog.
+// DetectText lists image text blocks for the text replacement dialog.
 func (e *Engine) DetectText(ctx context.Context, userID int64, imageURL, remoteURL string) (items []TextItem, retail float64, err error) {
 	apiKey := e.Executor.ResolveRustAIKey(ctx, userID)
 	if e.isMock(apiKey) {
@@ -183,7 +183,7 @@ func splitPrompts(a *layerAnalysis, screen string) (string, string) {
 	return plate, subject
 }
 
-// toolSplitLayers（拆分图层）: one vision call finds the subject and the text
+// toolSplitLayers uses one vision call to locate the subject and text
 // blocks, then two image edits run in parallel — an empty background plate and
 // the subject on a chroma backdrop (keyed to a transparent PNG). Texts come back
 // as editable text layers. Layers are aligned to the source pixel size.
@@ -224,7 +224,7 @@ func (e *Engine) toolSplitLayers(ctx context.Context, stream *AGUIStream, req *S
 	a, err := e.analyzeLayers(ctx, apiKey, e.qaModel(req, args), src, target)
 	note := ""
 	if errors.Is(err, errNoJSON) && target == "" && wantSubject {
-		// 识别结果解析不了时不整体失败：按「主体 + 背景」拆，不拆文字
+		// If recognition cannot be parsed, separate the subject and background without extracting text.
 		a = &layerAnalysis{Subject: "the main foreground subject (person, product or object)"}
 		note = "（没能识别出文字块，这次只拆了主体和背景）"
 	} else if err != nil {

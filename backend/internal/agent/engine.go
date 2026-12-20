@@ -55,10 +55,10 @@ type Preferences struct {
 	Count         int      `json:"count,omitempty"`
 	Duration      int      `json:"duration,omitempty"`
 	GenerateAudio *bool    `json:"generate_audio,omitempty"`
-	// 智能体模式下图像与视频参数分开传，视频工具优先使用这两个
+	// Prefer these video settings when the agent receives separate image and video options.
 	VideoAspectRatio string `json:"video_aspect_ratio,omitempty"`
 	VideoResolution  string `json:"video_resolution,omitempty"`
-	// 默认运镜 / 动作幅度（generate_video 没传 camera / motion 时使用）
+	// Default camera movement and motion strength for generate_video.
 	VideoCamera string `json:"video_camera,omitempty"`
 	VideoMotion string `json:"video_motion,omitempty"`
 }
@@ -70,7 +70,7 @@ type HistoryMessage struct {
 
 type StreamRequest struct {
 	ThreadID      string           `json:"thread_id"`
-	ProjectID     pubid.ID         `json:"project_id"` // 对外 id（兼容旧的数字）
+	ProjectID     pubid.ID         `json:"project_id"` // Public ID with support for legacy numeric IDs
 	Messages      []HistoryMessage `json:"messages"`
 	Attachments   []Attachment     `json:"attachments,omitempty"`
 	CanvasContext CanvasContext    `json:"canvas_context,omitempty"`
@@ -79,12 +79,12 @@ type StreamRequest struct {
 	ModeHint      string           `json:"mode_hint,omitempty"` // image | video | text | workflow | auto
 	Surface       string           `json:"surface,omitempty"`   // "board" | "workflow" (default)
 	References    []Reference      `json:"references,omitempty"`
-	// SkillIDs：用户在输入框显式选中的 Skill 列表（对外 pubid）；后端还会合并 /slug、always 与 auto 匹配的 Skill
+	// SkillIDs lists explicitly selected public IDs. Merge slash commands, always-on skills and automatic matches.
 	SkillIDs []pubid.ID `json:"skill_ids,omitempty"`
-	// Source = "node"：画布节点运行——严格按节点参数执行，不做意图改写（例如不把生图改成换模特）
+	// Source "node" executes the exact canvas parameters without rewriting the requested operation.
 	Source string `json:"source,omitempty"`
 
-	// activeSkills 缓存本轮解析出的 Skill 上下文（含渐进式目录），不序列化
+	// activeSkills caches the resolved skills and discovery catalog for this turn. Exclude it from serialization.
 	activeSkills *skills.TurnSkills
 }
 
@@ -110,7 +110,7 @@ type Engine struct {
 	Storage  *storage.Service
 	RustAI   *rustai.Client
 	Executor *workflow.Executor
-	// Credits 是积分账本（nil = 不记账）；工具调用的预留 / 结算见 credits.go
+	// Credits is the optional ledger. See credits.go for reservations and settlement.
 	Credits *billing.Service
 
 	approvals    boardApprovals
@@ -145,13 +145,13 @@ func (e *Engine) StreamRun(ctx context.Context, stream *AGUIStream, userID int64
 	runID := fmt.Sprintf("run_%d", time.Now().UnixMilli())
 	stream.RunStarted(req.ThreadID, runID)
 	defer stream.RunFinished(req.ThreadID, runID)
-	// 模特库的参考：加载身份描述、检查授权（停用 / 过期的模特直接拒绝）
+	// Load the talent description and reject disabled profiles or expired consent.
 	if err := e.prepareRefs(ctx, userID, req); err != nil {
 		stream.RunError(err.Error(), "talent_unavailable")
 		return
 	}
 
-	// 解析本轮生效的 Skill（显式选中 + /slug 命令 + 始终生效 + 自动关键词匹配 + 渐进式目录）
+	// Resolve explicit choices, slash commands, always-on skills, keyword matches and the discovery catalog.
 	e.resolveTurnSkills(ctx, stream, userID, req)
 
 	apiKey := e.Executor.ResolveRustAIKey(ctx, userID)

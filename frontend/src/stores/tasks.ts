@@ -8,8 +8,8 @@ import { t } from './locale'
 import { useAuthStore } from './auth'
 
 /**
- * 任务中心（CLAUDE.md §35 N3）：所有服务端运行的进度在一个地方看，跑完通知。
- * 有进行中的运行时每 4 秒刷新，没有时每 30 秒；页面藏在后台时照样刷新，完成时发浏览器通知、标签页标题加「✓」。
+ * Track all server runs in the task center. Poll every four seconds while active and every 30 seconds
+ * otherwise, even in background tabs. Notify on completion and mark the tab title.
  */
 export const taskPageSize = 40
 const ACTIVE: FlowRunStatus[] = ['queued', 'running']
@@ -19,9 +19,9 @@ interface TasksState {
   runs: FlowRunSummary[]
   loaded: boolean
   loadFailed: boolean
-  /** 进行中（排队 + 运行）的个数，导航上的角标 */
+  /** Navigation badge count for queued and running jobs. */
   active: number
-  /** 跑完了还没看的（结束后进过任务页 / 运行页就清掉） */
+  /** Clear unseen completions after a visit to the task center or run page. */
   unseen: string[]
   notify: boolean
   refresh: () => Promise<void>
@@ -31,12 +31,12 @@ interface TasksState {
 }
 
 const read = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
-const write = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* 隐私模式 */ } }
+const write = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* Private browsing. */ } }
 
 let flight: { token: string | null; scope: string; promise: Promise<FlowRunSummary[]> } | undefined
 let baseTitle = ''
 
-// 不整页刷新地跳转（BrowserRouter 监听 popstate）
+// Navigate without reloading. BrowserRouter listens for popstate.
 const go = (url: string) => { window.history.pushState({}, '', url); window.dispatchEvent(new PopStateEvent('popstate')) }
 
 // The list contains the current user's runs. Shared details can explicitly
@@ -116,7 +116,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
         try {
           const n = new Notification(`${APP_NAME} · ${t(ok ? '完成' : '需要处理')}`, { body: msg, tag: `run-${r.id}`, icon: r.preview?.[0] })
           n.onclick = () => { window.focus(); open() }
-        } catch { /* 部分浏览器只允许在 service worker 里通知 */ }
+        } catch { /* Some browsers require a service worker for notifications. */ }
       }
     }
     if (document.visibilityState !== 'visible') {
@@ -158,7 +158,7 @@ export const useTasksStore = create<TasksState>((set, get) => ({
         void loop()
       }
     }
-    // 别的页面刚建了运行：马上刷新，不用等 30 秒
+    // Refresh immediately when another page creates a run.
     const onCreated = () => {
       generation++
       window.clearTimeout(timer)

@@ -6,7 +6,10 @@ export type StepState = 'ready' | 'working' | 'queued' | 'error' | 'stopped'
 
 const STEP_LABEL: Record<StepState, string> = { ready: '完成', working: '生成中', queued: '等待中', error: '失败', stopped: '已停止' }
 
-/** 步骤状态（设计稿 .status）：完成 = 绿勾，生成中 = 青柠底，等待中 = 时钟，失败 / 停止 = 赭色 */
+/**
+ * Use a green check for completion, lime for active work, a clock for queued work and ochre for failure
+ * or cancellation.
+ */
 export function StepStatus({ state, label, className }: { state: StepState; label?: ReactNode; className?: string }) {
   const Icon = state === 'ready' ? Check : state === 'working' ? Sparkle : state === 'queued' ? Clock3 : state === 'stopped' ? Square : TriangleAlert
   return (
@@ -26,7 +29,7 @@ export function StepStatus({ state, label, className }: { state: StepState; labe
   )
 }
 
-/** 执行计划（设计稿 details.trace）：标题 + n / m + 折叠箭头，下面一行一个步骤 */
+/** Collapsible execution plan with a title, completion count and one row per step. */
 export function TraceList({
   title = '执行计划', steps, defaultOpen = true, className,
 }: {
@@ -58,7 +61,7 @@ export function TraceList({
   )
 }
 
-/** 运行进度条（设计稿 .run-bars）：每步一段，完成 = 绿，进行中 = 青柠 */
+/** One progress segment per step. Completed steps are green and active steps lime. */
 export function RunBars({ states, className }: { states: StepState[]; className?: string }) {
   return (
     <div className={cn('ad-run-bars', className)} aria-hidden>
@@ -67,7 +70,7 @@ export function RunBars({ states, className }: { states: StepState[]; className?
   )
 }
 
-/** 智能体活动的 3×3 像素点（设计稿 .pixels），live 时逐格闪烁 */
+/** Animate the 3 × 3 activity pixels in sequence while the agent works. */
 export function Pixels({ live, className }: { live?: boolean; className?: string }) {
   return (
     <span className={cn('ad-pixels', live && 'is-live', className)} aria-hidden>
@@ -76,7 +79,7 @@ export function Pixels({ live, className }: { live?: boolean; className?: string
   )
 }
 
-/** 进度（设计稿 .run-progress）：68px 的细条 + 等宽 n / m */
+/** A 68 px progress bar with a monospaced completed count. */
 export function RunProgress({ value, max, className }: { value: number; max: number; className?: string }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0
   return (

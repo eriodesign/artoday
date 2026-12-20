@@ -13,8 +13,8 @@ export interface RelationEdgeData extends Record<string, unknown> {
 }
 
 /**
- * 作品视图的「来源 → 成品」连线（界面打磨 C1，左上切到「流程」时才画）：一条很淡的虚线，
- * 第一条线中间挂标签「上身图 ×2 · 模特 Amara」；点标签 = 选中这一组成品并在右侧「属性」打开这一步的参数。选中相关元素时线加深（C3）。
+ * Draw subtle dashed source links in flow view. The first link labels the group. Clicking it selects the
+ * outputs and opens the step's parameters. Darken links related to the selection.
  */
 export function RelationEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data }: EdgeProps) {
   const d = data as RelationEdgeData | undefined

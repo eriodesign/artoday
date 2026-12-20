@@ -9,8 +9,8 @@ import (
 	"math"
 )
 
-// 遮罩与合成的原子操作（画布上的「幕布转遮罩 / 遮罩调整 / 遮罩运算 / 放到幕布 / 遮罩合成」节点）。
-// 遮罩就是一张普通图片：带透明通道时取 alpha，否则取亮度（白 = 选中）。输出的遮罩统一存成灰度 PNG。
+// Primitives for canvas screen extraction, mask adjustment, mask arithmetic, screen placement and compositing.
+// Read mask coverage from alpha when present or luminance otherwise. White selects pixels. Write masks as grayscale PNG.
 
 // maskOf reads a mask from an image: alpha when it has transparency, otherwise luminance.
 func maskOf(img *image.NRGBA) []float64 {
@@ -134,7 +134,7 @@ func AdjustMask(a []float64, W, H, grow, feather int, threshold float64, invert 
 		out = erode(out, W, H, -grow)
 	}
 	if feather > 0 {
-		// 两次盒式模糊近似高斯
+		// Two box blur passes approximate a Gaussian.
 		r := max(1, feather/2)
 		out = boxBlur(boxBlur(out, W, H, r), W, H, r)
 	}
@@ -293,7 +293,7 @@ func (s *Service) Composite(baseRef, overlayRef, maskRef string, opacity float64
 		}
 	}
 	var buf bytes.Buffer
-	// 像素锁定要无损，存 PNG；其它不透明结果存 JPEG 省空间
+	// Use lossless PNG for pixel locks and JPEG for other opaque results to save space.
 	if opaque && !toOverlay {
 		rgb := image.NewRGBA(out.Rect)
 		for i := 0; i < W*H; i++ {

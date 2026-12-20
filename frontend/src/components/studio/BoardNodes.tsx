@@ -24,11 +24,11 @@ import type {
 
 export interface BoardNodeData extends Record<string, unknown> {
   el: BoardElement
-  /** 作品视图：这张成品经过的生成步骤数 */
+  /** Number of generation steps behind this output in the results view. */
   steps?: number
-  /** 画板里的图层：不加标题和边框（排版好的设计直接叠放） */
+  /** Omit headers and borders inside artboards so layers compose directly. */
   bare?: boolean
-  /** 有效锁定态（自身锁定或所属分组/画板锁定） */
+  /** Effective lock state inherited from a layer, group or artboard. */
   locked?: boolean
 }
 
@@ -42,8 +42,8 @@ function useModelName(code?: string) {
 }
 
 /**
- * 元素标题（设计稿 figcaption）：贴在节点上方的一行 34px，左边 12px / 660 的名字（没改名时是「图N」），
- * 右边等宽规格「1:1 · 2K」，上传的素材放一个图片小图标。流程视图里变成 .flow-in 卡片的标题栏。
+ * The 34 px caption shows the name on the left and monospaced dimensions or an upload icon on the right.
+ * It becomes the input card header in workflow view.
  */
 function Caption({ el, meta, icon: Icon, tip, locked }: { el: BoardElement; meta?: string; icon?: typeof ImageIcon; tip?: string; locked?: boolean }) {
   const title = el.name || el.label || (el.kind === 'text' ? el.title || '文字' : undefined)
@@ -67,7 +67,9 @@ function Caption({ el, meta, icon: Icon, tip, locked }: { el: BoardElement; meta
   )
 }
 
-/** 媒体框（设计稿 .media）：1px 细线、5px 圆角、纸面底；选中时使用贴边细线 */
+/**
+ * Media container with a 1 px outline, 5 px radius and paper background. Keep the selection border flush.
+ */
 function mediaCls(selected: boolean, transparent?: boolean) {
   return cn(
     'relative h-full w-full overflow-hidden',
@@ -77,7 +79,7 @@ function mediaCls(selected: boolean, transparent?: boolean) {
   )
 }
 
-/** 作品视图里成品角上的「N 步」：点一下选中它并打开右侧「属性」看来源链条 */
+/** The step badge selects the output and opens its provenance in Properties. */
 function StepsChip({ id, steps }: { id: string; steps: number }) {
   return (
     <button
@@ -95,7 +97,7 @@ function StepsChip({ id, steps }: { id: string; steps: number }) {
   )
 }
 
-/** 图层属性（不透明度 / 旋转 / 翻转）作用在内容上，选框和连接点保持不动 */
+/** Apply opacity, rotation and flips to content while keeping selection bounds and handles fixed. */
 function layerStyle(el: BoardElement): CSSProperties {
   return { opacity: el.opacity ?? undefined, transform: transformCss(el), filter: layerFilter(el) }
 }
@@ -104,7 +106,10 @@ function ResultHandle() {
   return <Handle type="target" position={Position.Left} id="in" isConnectable={false} className="board-handle board-handle-ghost" />
 }
 
-/** 素材的连接点：右侧拖出连到 AI 节点；左侧只用于显示「节点 → 结果」的连线。流程视图里输出点常显 */
+/**
+ * Drag from the right handle to AI nodes. The left handle shows incoming result links. Workflow view
+ * keeps the output handle visible.
+ */
 function ElementHandles({ kind }: { kind: PortKind }) {
   return (
     <>
@@ -323,7 +328,7 @@ export const VideoNode = memo(function VideoNode({ id, data, selected }: Props) 
   )
 })
 
-/** 独立文字以卡片显示。画板内的文字直接叠在设计稿上。 */
+/** Show standalone text in a card and artboard text directly on the design. */
 function PlainText({ id, el, selected, locked, bare }: {
   id: string; el: TextElement; selected: boolean; locked: boolean; bare?: boolean
 }) {
@@ -335,7 +340,7 @@ function PlainText({ id, el, selected, locked, bare }: {
   useEffect(() => { if (!editing) setDraft(el.text) }, [el.text, editing])
   useEffect(() => {
     if (!editing) return
-    // 新建的节点在测量尺寸前是 visibility:hidden，focus 会失败：逐帧重试直到拿到焦点
+    // New nodes stay hidden until measured. Retry focus on each frame until it succeeds.
     let tries = 0
     let raf = 0
     const tryFocus = () => {
@@ -499,8 +504,8 @@ export const FrameNode = memo(function FrameNode({ id, data, selected }: Props) 
 })
 
 /**
- * 生成中的占位（设计稿 .placeholder）：正在生成 = 流动渐变 + 星光 + 深橄榄边；还没轮到 = 纸面 + 时钟「等待生成」；
- * 失败 = 赭色提示 + 重试 / 移除。
+ * Use a moving gradient for active generation, a clock for queued tasks and a warning with retry and
+ * remove actions for failures.
  */
 export const PendingNode = memo(function PendingNode({ id, data }: Props) {
   const el = data.el as PendingElement

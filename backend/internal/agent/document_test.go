@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-// 全部在演示模式下跑（mockEngine：AI_PROVIDER=mock + 空密钥），不会产生付费调用。
+// Use mockEngine with an empty key to keep these tests offline.
 
 func TestComposeDocumentSlidesInDemoMode(t *testing.T) {
 	e := mockEngine(t)
@@ -32,7 +32,7 @@ func TestComposeDocumentSlidesInDemoMode(t *testing.T) {
 	if len(items) != 7 || items[0]["layout"] != "cover" || items[6]["layout"] != "closing" || items[0]["index"] != 1 {
 		t.Fatalf("items: %d %+v", len(items), items)
 	}
-	// 演示规划：cover / 要点 / 左图 / 右图 / 整页大图 / 引言 / 结束页 → 只有 4 页需要配图
+	// The seven demo layouts need four illustrations.
 	var withImage []string
 	for _, it := range items {
 		u, has := it["image_url"].(string)
@@ -69,7 +69,7 @@ func TestComposeDocumentSlidesInDemoMode(t *testing.T) {
 	if res["summary"] != "7 页演示文稿 · 4 张配图" || len(progress) == 0 {
 		t.Fatalf("summary %v, progress %v", res["summary"], progress)
 	}
-	// 演示配图带上了商品图（商品放在浅色底上）：中心是商品的像素
+	// The center of a demo illustration must preserve the supplied product pixels.
 	out, err := e.Storage.LoadImage(imgs[0])
 	if err != nil {
 		t.Fatal(err)
@@ -109,12 +109,12 @@ func TestComposeDocumentDocAndOptions(t *testing.T) {
 		t.Fatalf("summary %v", res["summary"])
 	}
 
-	// 只要大纲：不出图，也没有 url
+	// An outline-only result has no illustrations or URLs.
 	res = run(map[string]any{"prompt": "季度复盘", "with_images": false})
 	if imgs, _ := res["images"].([]string); len(imgs) != 0 || res["url"] != nil || res["summary"] != "6 页演示文稿" {
 		t.Fatalf("with_images=false: images=%v url=%v summary=%v", res["images"], res["url"], res["summary"])
 	}
-	// 页数 / 节数夹在范围内
+	// Clamp page and section counts to the supported ranges.
 	if items, _ := run(map[string]any{"prompt": "x", "count": 50.0, "with_images": false})["items"].([]map[string]any); len(items) != 12 {
 		t.Fatalf("slides clamp to 12, got %d", len(items))
 	}
@@ -125,7 +125,7 @@ func TestComposeDocumentDocAndOptions(t *testing.T) {
 		t.Fatalf("empty brief: %v", err)
 	}
 
-	// 节点里缓存的规划（可手改）在输入没变时直接复用
+	// Reuse a manually edited plan when the inputs match.
 	cached := docPlan{Title: "手改的标题", Palette: []string{"#111111", "#EEEEEE", "#0EA5E9"}, FontStyle: "rounded",
 		Slides: []docSlide{{Layout: "cover", Title: "封面"}, {Layout: "title_bullets", Title: "要点", Bullets: []string{"a"}}, {Layout: "image_left", Title: "图", ImagePrompt: "a cup"}, {Layout: "closing", Title: "完"}}}
 	raw, _ := json.Marshal(cached)
@@ -159,7 +159,7 @@ func TestDocPlanParsingAndPalette(t *testing.T) {
 	if got := p.imageTargets("slides"); len(got) != 2 || got[0].index != 0 || got[1].index != 2 || got[1].layout != "image_right" {
 		t.Fatalf("image targets: %+v", got)
 	}
-	// 色板几乎全是紫色 → 换成风格默认色板；未知字体 → 风格默认字体
+	// Fall back to the style defaults for mostly purple palettes and unknown fonts.
 	p, _ = docPlanFrom(`{"title":"t","theme":{"palette":["#A855F7","#D946EF"],"font_style":"comic"},"sections":[{"title":"用 title 当标题","paragraphs":["p"]},{"heading":"","paragraphs":[]}]}`, "doc", "ecommerce", 10)
 	if strings.Join(p.Palette, ",") != strings.Join(docStyles["ecommerce"].palette, ",") || p.FontStyle != "heavy_display" || len(p.Sections) != 1 || p.Sections[0].Heading != "用 title 当标题" {
 		t.Fatalf("fallbacks: %+v", p)
@@ -193,7 +193,7 @@ func TestDocPlanParsingAndPalette(t *testing.T) {
 	}
 }
 
-// 演示配图不能出现紫色
+// Demo illustrations must exclude purple.
 func TestMockDocImagesHaveNoPurple(t *testing.T) {
 	e := mockEngine(t)
 	for i := 0; i < 8; i++ {
@@ -249,7 +249,7 @@ func TestComposeDocumentBoardWiring(t *testing.T) {
 		t.Fatal("planner prompt should mention compose_document")
 	}
 
-	// 产出登记：配图是 生成图N，大纲是 生成文本N，规划模型看到的是精简结果
+	// Number images and outline text separately. Send a compact result to the planner.
 	reg := &outputRegistry{}
 	res := map[string]any{"kind": "document", "format": "slides", "title": "T", "text": "T\n01 封面｜T", "summary": "s",
 		"images": []string{"/storage/a.png", "/storage/b.png"}, "remote_urls": []string{"", ""}, "sizes": [][2]int{{1024, 576}, {1024, 576}},
@@ -267,7 +267,7 @@ func TestComposeDocumentBoardWiring(t *testing.T) {
 	}
 }
 
-// 演示模式的智能体：说「做个 PPT」就调用 compose_document
+// A presentation request in demo mode should invoke compose_document.
 func TestMockBoardAgentPicksComposeDocument(t *testing.T) {
 	e := mockEngine(t)
 	var mu sync.Mutex

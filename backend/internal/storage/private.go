@@ -12,11 +12,11 @@ import (
 	"strings"
 )
 
-// 存储文件的访问控制：
-//   - 公开目录（/storage/uploads、generated…）只能按完整路径取文件，不能列目录；
-//   - /storage/private/… 不走公开文件服务，只能带签名访问（模特库的真人照片、授权凭证都放这里），
-//     处理函数在每次请求时再检查模特状态，授权到期 / 撤销后链接就失效。
-// 签名只绑定路径，不带过期时间：撤销靠服务端状态检查，链接本身是不可猜的能力地址。
+// Stored file access rules.
+//   - Public paths such as /storage/uploads and generated require a complete filename. Directory listings are disabled.
+//   - Files under /storage/private/ require signatures, including photos of real people and consent documents.
+// The handler checks talent status on every request and invalidates access on expiry or revocation.
+// Sign only the path. The unguessable URL has no expiry and relies on server-side revocation checks.
 
 // PrivatePrefix is the URL prefix of files that must never be served publicly.
 const PrivatePrefix = "/storage/private/"

@@ -235,7 +235,7 @@ func TestSuanxiGatewayVoicesCloneAndLipsync(t *testing.T) {
 		t.Fatalf("clone failed: %+v cost=%v err=%v", cloned, cost, err)
 	}
 
-	// 2. Voice design through Suanxi gateway
+	// 2. Voice design through the SuanXi gateway
 	designed, dCost, err := DesignVoiceViaGateway(context.Background(), client, "sk-test", "minimax/voice-design", VoiceDesignRequest{Prompt: "27岁、清冷、轻微气声"})
 	if err != nil || designed.VoiceID != "minimax:custom:designed_lead_01" || dCost != 4.65 {
 		t.Fatalf("design failed: %+v cost=%v err=%v", designed, dCost, err)

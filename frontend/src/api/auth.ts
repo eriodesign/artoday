@@ -48,7 +48,9 @@ export const sendRegistrationCode = (email: string, invite_code?: string) =>
 export const register = (data: Registration) =>
   http.post<AuthResponse, AuthResponse>('/auth/register', data)
 
-/** 注册表单要显示什么（公网部署设了邀请码时 invite_required = true） */
+/**
+ * Registration form requirements. Public deployments with an invitation code set invite_required to true.
+ */
 export type AuthConfig = { invite_required: boolean; account_mail: boolean; signup_credits: number }
 export const authConfig = () => http.get<AuthConfig, AuthConfig>('/auth/config')
 

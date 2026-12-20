@@ -169,7 +169,7 @@ func (a *App) SaveCanvas(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, "invalid_canvas_request", http.StatusBadRequest)
 		return
 	}
-	// 在同一条 UPDATE 内校验版本并写入，避免两个标签页同时通过检查。
+	// Check the version in the UPDATE so two tabs cannot both pass a separate preflight check.
 	query := "UPDATE ai_canvases SET " + strings.Join(fields, ", ") + " WHERE id = ? AND project_id = ?"
 	args = append(args, canvasID, projectID)
 	if guarded {
@@ -186,7 +186,7 @@ func (a *App) SaveCanvas(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if count, _ := result.RowsAffected(); count == 0 {
-		// MySQL 对相同内容返回 0；响应丢失后重发完全相同的文档也应成功。
+		// MySQL reports zero changed rows for an identical retry. Accept it when a previous response was lost.
 		var current string
 		err := a.DB.QueryRowContext(r.Context(), "SELECT SHA2(COALESCE(canvas_json, ''), 256) FROM ai_canvases WHERE id = ? AND project_id = ?", canvasID, projectID).Scan(&current)
 		if err == sql.ErrNoRows {

@@ -86,13 +86,13 @@ import type { BrandPresetValues } from '@/api/brandKits'
 import { BrandPresetsDialog } from '@/components/BrandPresetsDialog'
 import { TableBatchDialog } from '@/components/flows/TableBatchDialog'
 
-// 应用编辑器（AppEditorView）也用这个控件改默认值
+// AppEditorView reuses this control to edit defaults.
 export { FormParam } from '@/components/flows/FormBits'
 
 /**
- * 应用表单（设计稿「应用表单」32 帧，CLAUDE.md §29）：左边「这次运行」——素材、要填的文字、节点参数（按节点折叠，默认用模板设定），
- * 底部预计费用 + 加入队列 / 开始生成；右边「将产出」（真实示例或规格示意）和「流程」。
- * 在服务端运行，关掉页面也会继续，结果在运行页逐项审核、下载、或在画布中打开继续改。
+ * Show inputs, text, grouped node settings, cost and launch controls on the left, with sample outputs and
+ * steps on the right. Runs continue on the server and support per-item review, download and canvas
+ * editing.
  */
 import MarketForm from './MarketForm'
 import { editorRoute } from '@/lib/marketEditor'
@@ -174,9 +174,9 @@ function TemplateForm({ recipeId, snapshot, restored }: { recipeId: string; snap
   const appId = templateAppId(recipeId)
   const [readOnly, setReadOnly] = useState(false)
   const [prefilled, setPrefilled] = useState('')
-  // 示例图填进来的插槽：上传区标题写「示例已填入」，用户改过就不再写
+  // Mark slots populated with examples until the user edits them.
   const [exampleSlots, setExampleSlots] = useState<string[]>([])
-  // 品牌预设（CLAUDE.md §35 N4）：默认的那个自动填上；applied = 预设填的「节点.参数」，换预设时先撤掉
+  // Apply the default brand preset. Track affected node and parameter pairs in applied and clear them before switching.
   const presets = useBrandStore((s) => s.presets)
   const presetsLoaded = useBrandStore((s) => s.loaded)
   const [presetId, setPresetId] = useState<string | null>(null)
@@ -223,13 +223,13 @@ function TemplateForm({ recipeId, snapshot, restored }: { recipeId: string; snap
     listFlowRuns({ app_id: appId, limit: 5 })
       .then(setRuns)
       .catch(() => {})
-    // 首页「智能开始」/ 示例 / 上一次运行带过来的素材和规格
+    // Assets and settings carried over from the home composer, an example or an earlier run.
     const pf = useStudioUi.getState().pendingForm
     if (!restored && pf && pf.recipeId === recipeId) {
       useStudioUi.getState().setPendingForm(null)
       setValues(pf.values)
       if (pf.from === '示例') setExampleSlots(Object.keys(pf.values))
-      // 和品牌预设合并：带来的设置优先
+      // Give incoming settings precedence over brand defaults.
       setOverrides((o) => {
         const m = { ...o }
         for (const [ref, x] of Object.entries(pf.overrides)) m[ref] = { ...m[ref], ...x }
@@ -247,7 +247,7 @@ function TemplateForm({ recipeId, snapshot, restored }: { recipeId: string; snap
   const batchSlots = shape ? shape.slots.filter(s => (s.mode === 'batch' || grouped.includes(s.key)) && values[s.key]?.length).map(s => s.key) : []
   const missingTalent =
     !!recipe && !!shape?.fields.some((f) => f.spec.type === 'talent' && !nodeArgs(recipe, f.ref, overrides)[f.spec.key])
-  // 生图 / 视频节点的画面描述在表单里露出来了（没接文本输入）却是空的：跑起来会直接失败，先拦下
+  // Check exposed image and video prompts when no text port is connected and the operation requires a description.
   const emptyPromptRef =
     recipe && shape
       ? shape.fields.find(
@@ -259,7 +259,7 @@ function TemplateForm({ recipeId, snapshot, restored }: { recipeId: string; snap
         )?.ref
       : undefined
   const emptyPrompt = !!emptyPromptRef
-  // 应用编辑器里设成必填的文本 / 参数（CLAUDE.md §35 T1）
+  // Text and parameters marked as required in the app editor.
   const requiredEmptyFields =
     recipe && shape
       ? shape.fields.filter((f) => f.required && !String(nodeArgs(recipe, f.ref, overrides)[f.spec.key] ?? '').trim())
@@ -294,7 +294,7 @@ function TemplateForm({ recipeId, snapshot, restored }: { recipeId: string; snap
     } catch {
       return null
     }
-    // batchSlots 由 values 推导
+    // Derive batchSlots from values.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recipe, shape, overrides, values, prefs.imageModels, prefs.videoModels])
 
@@ -365,7 +365,7 @@ function TemplateForm({ recipeId, snapshot, restored }: { recipeId: string; snap
       [slot.key]: slot.max === 1 ? vals.slice(0, 1) : [...(m[slot.key] ?? []), ...vals].slice(0, slot.max),
     }))
   }
-  // 从链接导入：商品图放进第一个图片上传框
+  // Place imported product images in the first image upload field.
   const firstImageSlot = shape.slots.find((s) => s.kind === 'image')
   const onLinkImages = (vals: FlowValue[], title: string) => {
     if (!firstImageSlot) return
@@ -376,7 +376,7 @@ function TemplateForm({ recipeId, snapshot, restored }: { recipeId: string; snap
   }
 
   const items = batchSlots.length ? Math.max(...batchSlots.map(k => grouped.includes(k) ? 1 : values[k]?.length ?? 0)) : 1
-  // stay 模式同样会立即提交，提交后保留参数。
+  // Stay mode also submits immediately and retains settings afterwards.
   const start = async (stay = false) => {
     if (!graph || !canStart) return
     setStarting(true)
@@ -403,7 +403,7 @@ function TemplateForm({ recipeId, snapshot, restored }: { recipeId: string; snap
           action: { label: '查看', onClick: () => navigate(`/apps/runs/${res.id}`) },
         },
       )
-      // 素材清空、参数保留：接着配下一个
+      // Clear assets and keep the settings for the next item.
       setValues({})
       setExampleSlots([])
       listFlowRuns({ app_id: appId, limit: 5 })
@@ -446,7 +446,7 @@ function TemplateForm({ recipeId, snapshot, restored }: { recipeId: string; snap
   const presetVals = presets.find((x) => x.id === presetId)?.metadata_json
   const isPreset = (ref: string, key: string) =>
     applied.includes(`${ref}.${key}`) && overrides[ref]?.[key] === presetVals?.[key as keyof BrandPresetValues]
-  // 要用户注意的折叠组默认展开：没选模特、画面描述空着、必填没填
+  // Expand sections with missing talent, descriptions or other required values.
   const needsOpen = (ref: string) =>
     (missingTalent && shape.fields.some((f) => f.ref === ref && f.spec.type === 'talent')) ||
     emptyPromptRef === ref ||
@@ -793,7 +793,7 @@ function TemplateForm({ recipeId, snapshot, restored }: { recipeId: string; snap
           open={presetsOpen}
           onOpenChange={(o) => {
             setPresetsOpen(o)
-            if (!o && presetId) choosePreset(presetId) // 改了预设内容：重新套一次
+            if (!o && presetId) choosePreset(presetId) // Reapply an edited preset.
           }}
         />
       </div>
@@ -808,7 +808,10 @@ interface NodeGroup {
   fields: TemplateField[]
 }
 
-/** 露出的参数按节点分组（模板从左到右），过滤掉当前方式下不适用的 */
+/**
+ * Group exposed parameters by node in recipe order and omit fields that do not apply to the selected
+ * mode.
+ */
 function groupByNode(recipe: Recipe, fields: TemplateField[], overrides: Record<string, Record<string, any>>): NodeGroup[] {
   return recipe.nodes
     .map((n) => {
@@ -823,7 +826,10 @@ function groupByNode(recipe: Recipe, fields: TemplateField[], overrides: Record<
     .filter((g) => g.fields.length)
 }
 
-/** 「将产出」（设计稿 .side-summary）：按当前参数推导的规格；有真实示例时两列小图，没有画规格示意 */
+/**
+ * Derive the output summary from current settings and show examples in two columns, or a format diagram
+ * when no sample exists.
+ */
 function OutputSummary({
   recipe,
   overrides,

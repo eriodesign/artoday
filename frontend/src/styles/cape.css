@@ -729,7 +729,7 @@ input.switch[type=checkbox]::before,input.switch[type=checkbox]:checked::before{
 .bm .table td .row{justify-content:flex-start}
 .bm .bm-stats a.sheet:hover{border-color:#bebeb4}
 
-/* 流程助手的运行记录保留全文，英文、连续标识和链接在可用宽度内折行。 */
+/* Wrap complete workflow logs, long identifiers and URLs at the panel width. */
 .run-feed{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:12px;overflow-wrap:anywhere;white-space:normal}
 
 .run-feed .run-event,.run-feed .run-header{align-items:flex-start;gap:10px}

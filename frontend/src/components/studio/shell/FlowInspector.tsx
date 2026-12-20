@@ -25,8 +25,8 @@ function statusChip(op: OpElement, stale: boolean) {
 }
 
 /**
- * 节点工作流右侧（设计稿 06 / 路由补充 18）：选中一个节点时，面板换成这个节点——标题 + 状态，属性 / 运行日志。
- * 属性 = 节点的输入和参数（复用 OpBody，字段是 .nodeprops 的紧凑样式），底部固定一颗整宽「运行节点」。
+ * Show the selected node's title, status, properties and run log in the workflow sidebar. Use compact
+ * OpBody controls and a fixed full-width run button.
  */
 export function FlowInspector({ op, onChat }: { op: OpElement; onChat: () => void }) {
   const [tab, setTab] = useState<'props' | 'log'>('props')
@@ -78,7 +78,7 @@ function when(t: number) {
   return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
-/** 运行日志：当前状态、错误、每一次产出（选用的标出来）、实际发给模型的提示词 */
+/** Run log with state, errors, output history, selection markers and the exact prompt submitted. */
 function RunLog({ op, byId }: { op: OpElement; byId: Map<string, BoardElement> }) {
   const spec = OP_BY_TOOL[op.tool]
   const pick = pickedOutput(op, (x) => byId.get(x))

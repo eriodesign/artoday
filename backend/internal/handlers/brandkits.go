@@ -95,7 +95,7 @@ func (a *App) UpdateBrandKit(w http.ResponseWriter, r *http.Request) {
 	if _, ok := body["voice_json"]; ok {
 		_, _ = a.DB.ExecContext(r.Context(), "UPDATE ai_brand_kits SET voice_json = ? WHERE id = ? AND owner_id = ?", jsonOrNil(body["voice_json"]), id, uid)
 	}
-	// 品牌预设（平台 / 语言 / 字体风格 / 模特 / 清晰度 / 文案语气 / 默认）放在 metadata_json（CLAUDE.md §35 N4）
+	// Store channel, language, typography, talent, resolution, tone and default brand preferences in metadata_json.
 	if _, ok := body["metadata_json"]; ok {
 		_, _ = a.DB.ExecContext(r.Context(), "UPDATE ai_brand_kits SET metadata_json = ? WHERE id = ? AND owner_id = ?", jsonOrNil(body["metadata_json"]), id, uid)
 	}

@@ -42,7 +42,7 @@ import { cleanError } from '@/lib/brand'
 type InlineKind = 'edit' | 'video' | 'extend' | 'transition' | 'recipe' | 'retext' | 'camera'
 type Inline = null | { kind: InlineKind; placeholder: string }
 
-/** 展开面板的大致高度：决定工具条放在元素上方还是下方 */
+/** Estimate the expanded panel height to choose whether the toolbar fits above or below. */
 const PANEL_H: Partial<Record<InlineKind, number>> = { retext: 330, camera: 330 }
 
 const OUTPAINT_RATIOS = ['1:1', '3:4', '4:3', '4:5', '9:16', '16:9', '21:9']
@@ -56,7 +56,7 @@ const ALIGN_ITEMS = [
   { mode: 'bottom', label: '底对齐', icon: AlignEndHorizontal },
 ] as const
 
-/** 工具条按钮：常用操作一直显示文字（窄屏只显示图标） */
+/** Label common toolbar actions unless the viewport is narrow. */
 function Btn({ icon: Icon, label, onClick, active, danger, hint, iconOnly, cost }: {
   icon: any
   label: string
@@ -65,7 +65,7 @@ function Btn({ icon: Icon, label, onClick, active, danger, hint, iconOnly, cost 
   danger?: boolean
   hint?: string
   iconOnly?: boolean
-  /** 调用模型的一键操作：在悬停提示里显示预计费用 */
+  /** Show estimated costs for model actions in tooltips. */
   cost?: Cost
 }) {
   const price = cost && cost.calls ? formatCost(cost.usd) : undefined
@@ -76,7 +76,7 @@ function Btn({ icon: Icon, label, onClick, active, danger, hint, iconOnly, cost 
   )
 }
 
-/** 窄屏只显示图标 */
+/** Use icons alone on narrow screens. */
 const NARROW = 'max-lg:w-8 max-lg:px-0 max-lg:[&>span]:hidden'
 
 function Divider() {
@@ -91,7 +91,7 @@ function MoreTrigger({ label = '更多' }: { label?: string }) {
   )
 }
 
-/** 图层顺序 / 锁定 / 隐藏：单选「更多」菜单和多选共用 */
+/** Share ordering, lock and visibility actions across single and multiple selections. */
 function LayerMenuItems({ ids }: { ids: string[] }) {
   const reorder = (where: 'front' | 'back' | 'forward' | 'backward') => useBoardStore.getState().reorder(ids, where)
   return (
@@ -110,7 +110,7 @@ function LayerMenuItems({ ids }: { ids: string[] }) {
   )
 }
 
-/** 生成结果的来源：哪一步生成的，一键重新生成 / 打开参数 */
+/** Identify the producing step and allow regeneration or inspection of its parameters. */
 function SourceGroup({ op }: { op: OpElement }) {
   const spec = OP_BY_TOOL[op.tool]
   const running = op.status === 'running'
@@ -145,14 +145,14 @@ function ToolbarAnchor({ bounds, inline, children }: { bounds: Rect; inline: Inl
   }, [])
 
   const b = bounds
-  // 工具条保持在画布可视区内（右侧有对话面板时不被遮住）
+  // Keep the toolbar inside the visible canvas and clear of the chat panel.
   const half = Math.max(barW, inline ? 480 : 0) / 2
   const rawCx = (b.x + b.w / 2) * zoom + tx
-  // 夹在画布可视区内（左右各留 12px）；工具条比画布还宽时居中，两边一起超出而不是只切掉左边
+  // Leave 12 px on both sides. Center an oversized toolbar so any clipping is symmetric.
   const cx = paneW > 0 && half > 0
     ? (half * 2 + 24 > paneW ? paneW / 2 : Math.min(Math.max(rawCx, half + 12), paneW - half - 12))
     : rawCx
-  // 工具条 + 展开面板放在上下空间更充足的一侧，并夹在可视区内
+  // Place the toolbar and expanded panel on the side with more room and constrain them to the viewport.
   const panelH = inline ? PANEL_H[inline.kind] ?? 52 : 0
   const topY = b.y * zoom + ty
   const bottomY = (b.y + b.h) * zoom + ty
@@ -165,7 +165,7 @@ function ToolbarAnchor({ bounds, inline, children }: { bounds: Rect; inline: Inl
       className="nodrag nopan pointer-events-none absolute left-0 top-0 z-60"
       style={{ transform: `translate(${Math.round(cx)}px, ${Math.round(y)}px)` }}
     >
-      {/* 画布比较窄（两侧面板都开着）时去掉按钮上的预计费用，悬停提示里仍有 */}
+      {/* On narrow canvases, show costs in tooltips only. */}
       <div ref={barRef} data-compact={paneW > 0 && paneW < 960} className={cn('group/bar pointer-events-auto absolute left-0 flex -translate-x-1/2 flex-col items-center gap-2', placeBelow ? 'top-0' : 'bottom-0 flex-col-reverse')}>
         {children}
       </div>
@@ -244,7 +244,7 @@ export const SelectionToolbar = memo(function SelectionToolbar() {
     if (deletable.length) st.removeElements(deletable)
   }
   const mediaKinds = Array.from(new Set(sel.map((e) => elementKind(e)).filter(Boolean))) as PortKind[]
-  // 接入流程：把所选素材接到任意节点（生成 / 编辑 / 遮罩与合成 / 文本…）或套用流程模板，在流程视图里自己组装
+  // Connect selected assets to a node or apply a recipe for further assembly in workflow view.
   const flowMenu = mediaKinds.length > 0 && (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

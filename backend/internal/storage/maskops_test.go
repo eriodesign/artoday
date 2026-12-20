@@ -35,7 +35,7 @@ func readTestImage(t *testing.T, s *Service, ref string) image.Image {
 	return img
 }
 
-// 绿幕上的红块 → 遮罩（灰度，白 = 主体）→ 收缩 / 扩张 / 反相 → 放到蓝幕 → 合成回去
+// Mask a red patch on green, erode, dilate, invert, place on blue and composite back.
 func TestMaskPipeline(t *testing.T) {
 	s := New(t.TempDir(), 10<<20)
 	screen := image.NewNRGBA(image.Rect(0, 0, 120, 80))
@@ -65,7 +65,7 @@ func TestMaskPipeline(t *testing.T) {
 	if _, ok := readTestImage(t, s, sf.URL).(*image.Gray); !ok {
 		t.Fatalf("mask should be saved as grayscale")
 	}
-	// 灰度遮罩读回来按亮度
+	// Read grayscale masks by luminance.
 	back, _, _, err := s.LoadMask(sf.URL, 0, 0)
 	if err != nil || back[50*W+60] < 0.99 || back[5*W+5] > 0.01 {
 		t.Fatalf("reload mask: %v", err)
@@ -101,7 +101,7 @@ func TestMaskPipeline(t *testing.T) {
 		t.Fatalf("inside the mask should keep the photo pixel")
 	}
 
-	// 叠加图尺寸不同（2 倍）也会缩放到底图尺寸对齐
+	// Scale an overlay at twice the resolution to align with the base.
 	big := image.NewNRGBA(image.Rect(0, 0, 240, 160))
 	for y := 0; y < 160; y++ {
 		for x := 0; x < 240; x++ {
@@ -124,7 +124,7 @@ func TestMaskPipeline(t *testing.T) {
 		t.Fatalf("outside mask should stay base")
 	}
 
-	// 像素锁定：输出跟随叠加图尺寸，叠加图（原图）像素原样保留，底图（生成结果，2 倍大）缩下来
+	// Pixel locking preserves the original overlay size and pixels and downsamples the generated base from twice the size.
 	locked, err := s.Composite(saveTestPNG(t, s, big), photoURL, sf.URL, 1, true, "test")
 	if err != nil {
 		t.Fatal(err)
@@ -143,12 +143,12 @@ func TestMaskPipeline(t *testing.T) {
 }
 
 func TestShapeMask(t *testing.T) {
-	// 100×50 画布上左上角 20%×40% 的矩形：像素 (0..19, 0..19)
+	// On a 100 × 50 canvas, the upper-left 20% × 40% rectangle covers pixels (0..19, 0..19).
 	r := ShapeMask(100, 50, 0, 0, 0.2, 0.4, false)
 	if r[10*100+10] != 1 || r[10*100+20] != 0 || r[20*100+10] != 0 {
 		t.Fatalf("rect mask bounds wrong")
 	}
-	// 居中椭圆：中心选中、四角不选
+	// A centered ellipse selects the center and excludes all four corners.
 	e := ShapeMask(100, 50, 0, 0, 1, 1, true)
 	if e[25*100+50] != 1 || e[0] != 0 || e[49*100+99] != 0 {
 		t.Fatalf("ellipse mask wrong")

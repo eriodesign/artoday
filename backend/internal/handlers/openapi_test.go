@@ -34,8 +34,8 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 新接口（CLAUDE.md §35）：素材库、我的应用版本、开放 API（密钥 / 规格 / v1 运行 / 签名回调）、每项参数。
-// 用本机数据库 + 演示模式（KeyFunc 返回空串，不会产生真实调用）；JWT 鉴权（密钥那条路只在 jwt 模式下走得到）。
+// Test assets, app versions, API keys, specifications, v1 runs, signed webhooks and per-item overrides.
+// Use a local database and demo mode with an empty KeyFunc to avoid external calls. JWT mode exercises API keys.
 func TestLibraryVersionsAndOpenAPI(t *testing.T) {
 	cfg := config.Load()
 	cfg.MigrationsDir = "../../database/migrations"
@@ -117,7 +117,7 @@ func TestLibraryVersionsAndOpenAPI(t *testing.T) {
 		return resp.StatusCode, env.Message, env.Data
 	}
 
-	// 一张属于这个用户的图（真实文件 + ai_assets 行）
+	// An image owned by this user with both a file and an ai_assets row.
 	img := image.NewNRGBA(image.Rect(0, 0, 400, 500))
 	for y := 0; y < 500; y++ {
 		for x := 0; x < 400; x++ {
@@ -146,7 +146,7 @@ func TestLibraryVersionsAndOpenAPI(t *testing.T) {
 	ins("ai_generated", "/storage/generated/mask.png", "", 0)
 	gen := ins("ai_generated", "/storage/generated/final.png", "", 0)
 
-	// ── 素材库 ──
+	// Asset library.
 	type libResp struct {
 		Items []struct {
 			ID       string `json:"id"`
@@ -210,7 +210,7 @@ func TestLibraryVersionsAndOpenAPI(t *testing.T) {
 		t.Fatalf("other should include TXT and ZIP only: %+v", l.Items)
 	}
 
-	// ── 我的应用：版本 ──
+	// My apps and versions.
 	code, msg, raw := call(jwt, "POST", "/api/templates", map[string]any{"name": "我的白底", "category": "board_recipe", "workflow_json": map[string]any{"v": 1}})
 	if code != 201 {
 		t.Fatalf("create template: %d %s", code, msg)
@@ -236,7 +236,7 @@ func TestLibraryVersionsAndOpenAPI(t *testing.T) {
 		t.Fatalf("restore: %d %s", code, raw)
 	}
 
-	// ── 开放 API ──
+	// Public API.
 	code, _, raw = call(jwt, "POST", "/api/me/api-keys", map[string]any{"name": "ERP"})
 	var key struct {
 		ID, Key, Prefix string
@@ -281,7 +281,7 @@ func TestLibraryVersionsAndOpenAPI(t *testing.T) {
 		t.Fatalf("private webhook should be rejected by default policy: %d %s", code, raw)
 	}
 
-	// 回调收件端（测试里放行本机）
+	// Local webhook receiver with loopback enabled for tests.
 	got := make(chan *http.Request, 1)
 	gotBody := make(chan []byte, 1)
 	hook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -338,7 +338,7 @@ func TestLibraryVersionsAndOpenAPI(t *testing.T) {
 	if code != 200 || !strings.Contains(string(raw), `"status":"done"`) {
 		t.Fatalf("v1 get run: %d %s", code, raw)
 	}
-	// 投递结果写回运行的 meta
+	// Persist the delivery result in the run metadata.
 	time.Sleep(200 * time.Millisecond)
 	var meta string
 	_ = sqlDB.QueryRow(`SELECT meta_json FROM ai_flow_runs WHERE id = ?`, rid).Scan(&meta)
@@ -346,7 +346,7 @@ func TestLibraryVersionsAndOpenAPI(t *testing.T) {
 		t.Fatalf("webhook status not recorded: %s", meta)
 	}
 
-	// 作废后不能再用
+	// Revoked keys must fail.
 	if code, _, _ := call(jwt, "DELETE", "/api/me/api-keys/"+key.ID, nil); code != 200 {
 		t.Fatal("revoke failed")
 	}
@@ -354,7 +354,7 @@ func TestLibraryVersionsAndOpenAPI(t *testing.T) {
 		t.Fatalf("revoked key still works: %d", code)
 	}
 
-	// ── 每项参数（表格批量）：两项各自的边长 ──
+	// Spreadsheet batch with a different side length for each item.
 	second := ins("upload", "/storage/uploads/p.png", "", 0)
 	code, msg, raw = call(jwt, "POST", "/api/flow-runs", map[string]any{
 		"app_id": "tpl:white_main", "title": "表格批量", "graph": graph,

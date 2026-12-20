@@ -7,7 +7,7 @@ import { RECIPE_EXAMPLES, recipeOutputs, type OutputSpec, type RecipeExample } f
 import { costLabel, estimateTool } from '@/lib/cost'
 import { cn } from '@/lib/utils'
 
-/** 模板跑一次的预估：每个节点按单张算（批量端口接几张就乘几） */
+/** Estimate each node per image and multiply by the number of inputs on batch ports. */
 export function recipeCost(r: Recipe) {
   let usd = 0
   let calls = 0
@@ -22,8 +22,8 @@ export function recipeCost(r: Recipe) {
 const HATCH = 'rounded-xs border border-dashed border-line bg-[repeating-linear-gradient(130deg,transparent_0_6px,rgb(var(--c-editor-text)/0.05)_6px_7px)]'
 
 /**
- * 成品示意：按规格画占位（张数、比例、长图的屏、演示页、视频），不拿别的结果冒充示例。
- * 用容器单位排版（父元素给定宽高），格子再窄也不会溢出。
+ * Draw a placeholder from the output count, aspect ratio and media type. Container units keep it within
+ * the parent even in narrow grids.
  */
 export function OutputSketch({ specs, max = 4, className }: { specs: OutputSpec[]; max?: number; className?: string }) {
   const boxes: Array<{ spec: OutputSpec }> = []
@@ -74,7 +74,10 @@ function Thumbs({ urls, top }: { urls: string[]; top?: boolean }) {
   )
 }
 
-/** 卡片上方的「输入 → 成品」条：有真实示例用照片，没有就是输入名 + 成品示意 */
+/**
+ * Show actual input and output samples when available, or label the input and diagram the expected
+ * output.
+ */
 export function ExampleStrip({ example, inputs, outputs, height = 112, fill }: { example?: RecipeExample; inputs: string[]; outputs: OutputSpec[]; height?: number; fill?: boolean }) {
   const box = fill ? { height: '100%' } : { height }
   const longOut = outputs[0]?.kind === 'long'
@@ -114,13 +117,13 @@ export interface TemplateCardProps {
   onClick?: () => void
   stripHeight?: number
   className?: string
-  /** 卡片右上角（例如「推荐」） */
+  /** Upper-right card label, such as a recommendation. */
   badge?: ReactNode
 }
 
 /**
- * 模板卡片（界面打磨 P2）：首页、应用页、画布「从模板开始」共用。
- * 上面「输入 → 成品」（真实示例或成品示意），下面名字、预计费用、一句话说明、需要的素材和步数。
+ * Shared template card for the home page, app library and canvas. Show a sample or diagram above the
+ * title, estimate, description, inputs and step count.
  */
 export function TemplateCard({ title, desc, cost, meta, example, inputs, outputs, to, onClick, stripHeight, className, badge }: TemplateCardProps) {
   const body = (
@@ -143,7 +146,7 @@ export function TemplateCard({ title, desc, cost, meta, example, inputs, outputs
     : <button type="button" onClick={onClick} className={cls}>{body}</button>
 }
 
-/** 一个流程模板的卡片属性 */
+/** Card properties for a workflow template. */
 export function recipeCardProps(r: Recipe): Pick<TemplateCardProps, 'title' | 'desc' | 'cost' | 'meta' | 'example' | 'inputs' | 'outputs'> {
   const inputs = r.inputs.map((i) => i.label.replace(/（可选）/, ''))
   const outputs = recipeOutputs(r)

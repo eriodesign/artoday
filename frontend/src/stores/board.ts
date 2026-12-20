@@ -76,13 +76,13 @@ interface BoardState {
   past: PersistedElement[][]
   future: PersistedElement[][]
   focusRequest: FocusRequest | null
-  /** 画布可视区中心（画布坐标），由 BoardCanvas 维护，新元素无锚点时放在这里 */
+  /** BoardCanvas maintains the visible center in canvas coordinates for unanchored elements. */
   viewCenter: { x: number; y: number }
 
   load: (projectId: string) => Promise<void>
   savedRevision: () => string | undefined
   save: (options?: { repairFormat?: boolean }) => Promise<void>
-  /** 生成结果落地后尽快保存（短防抖），避免用户马上关页丢失结果 */
+  /** Save completed results with a short debounce to minimize loss if the tab closes immediately. */
   saveSoon: () => void
   reset: () => void
   rename: (name: string) => Promise<void>
@@ -97,9 +97,12 @@ interface BoardState {
   saveLayerStack: (doc: LayerDocument, layers: ArtLayer[]) => string | null
   removeElements: (ids: string[]) => void
   bringToFront: (ids: string[]) => void
-  /** 图层顺序：置顶 / 置底 / 上移一层 / 下移一层（数组越靠后越在上面） */
+  /**
+   * Move layers to front, back or one step in either direction. Later array entries render above earlier
+   * ones.
+   */
   reorder: (ids: string[], where: 'front' | 'back' | 'forward' | 'backward') => void
-  /** 图层面板拖拽：把 id 放到 targetId 的上方或下方 */
+  /** Move id above or below targetId when dragging layers. */
   moveLayer: (id: string, targetId: string, place: 'above' | 'below') => void
   setSelection: (ids: string[]) => void
   setViewport: (v: BoardViewport) => void
@@ -116,7 +119,7 @@ function persisted(els: BoardElement[]): PersistedElement[] {
   return els.filter((e): e is PersistedElement => e.kind !== 'pending')
 }
 
-/** patch 里有没有和当前值不同的字段（浅比较：参数对象等按引用比较） */
+/** Shallowly compare patch fields against current values, using identity for parameter objects. */
 function changes(el: BoardElement, patch: Partial<BoardElement>): boolean {
   const cur = el as unknown as Record<string, unknown>
   const next = patch as Record<string, unknown>
@@ -196,8 +199,8 @@ async function signBoardImages(elements: BoardElement[]) {
 }
 
 /**
- * 公开 id 上线前存进画布的模特 id 是数字（「模特」节点参数、模特视图的 meta.talent）：后端照样认，
- * 但前端模特列表是公开 id，节点里会显示「选择模特」。打开项目时按数字 id 取一次模特（只取得到自己的），换成公开 id 后保存。
+ * Older canvases store numeric talent IDs in node parameters and meta.talent. On open, resolve owned
+ * profiles by numeric ID and save their public IDs so they match the picker.
  */
 async function migrateTalentIds(elements: BoardElement[], session: number) {
   const legacy = new Set<string>()
@@ -210,7 +213,7 @@ async function migrateTalentIds(elements: BoardElement[], session: number) {
   if (!legacy.size) return
   const map: Record<string, string> = {}
   await Promise.all([...legacy].map(async (id) => {
-    try { map[id] = (await getTalent(id)).id } catch { /* 不是自己的或已删除：保持原样 */ }
+    try { map[id] = (await getTalent(id)).id } catch { /* Leave deleted or unowned profiles unchanged. */ }
   }))
   if (!Object.keys(map).length) return
   const st = useBoardStore.getState()
@@ -239,10 +242,10 @@ export function snapshot(s: BoardState): BoardDoc {
 }
 
 export const useBoardStore = create<BoardState>((set, get) => {
-  // 同项目的写入按快照顺序执行。切走后旧请求仍可落盘，但不能改动新会话。
+  // Serialize snapshots per project. An old request may finish after navigation but must leave the new session alone.
   const writes = new Map<string, Promise<void>>()
 
-  // 排队的请求持有原会话对象，写入时读取上一份快照刚拿到的版本。
+  // Queued writes retain their session object and read the version returned by the preceding save.
   let editor: { id: string; revision?: string; failed?: BoardDoc } = { id: nanoid() }
   function backup(s: BoardState, doc: BoardDoc) {
     if (!s.draftScope) return
@@ -251,7 +254,7 @@ export const useBoardStore = create<BoardState>((set, get) => {
     })
   }
 
-  // 元素数组不可变，批量查找时只建一次索引。
+  // The elements array is immutable. Build its index once for batch lookups.
   let indexed: BoardElement[] | undefined
   let byId = new Map<string, BoardElement>()
 
@@ -278,7 +281,7 @@ export const useBoardStore = create<BoardState>((set, get) => {
         if (get().session !== session) return
         const raw = canvas.canvas_json
         const doc = readBoardDocument(raw)
-        // 新画布为 {}。格式不兼容时禁止用空白文档覆盖已有内容。
+        // New canvases contain {}. Prevent blank documents from overwriting incompatible existing formats.
         if (!canvas.id || (!doc && !isEmptyBoard(raw))) {
           throw new CanvasFormatError(raw, project.team_role ? undefined : canvas.id)
         }
@@ -347,7 +350,7 @@ export const useBoardStore = create<BoardState>((set, get) => {
       const repair = !s.dirty && options?.repairFormat && !previous ? s.formatRepair : null
       if (!s.dirty && !repair) return previous
       const doc = repair ?? snapshot(s)
-      // 响应丢失而内容未改时，保持完整快照（含时间戳）不变，服务端可识别重试。
+      // After a lost response, reuse the complete snapshot and timestamp for unchanged content so the server recognizes retries.
       const failed = editor.failed
       const saved = failed && failed.chat === doc.chat && failed.viewport === doc.viewport && failed.seq === doc.seq &&
         failed.elements.length === doc.elements.length && failed.elements.every((el, i) => el === doc.elements[i]) ? failed : doc
@@ -380,7 +383,7 @@ export const useBoardStore = create<BoardState>((set, get) => {
         }
         if (draft) void removeDraft(draft).catch(() => {})
       }
-      // 后一份是完整快照，前一份失败也能继续提交。
+      // Each snapshot is complete, so a failed save does not block the next one.
       const request = previous ? previous.then(write, write) : write()
       writes.set(projectId, request)
       set({ saving: true, dirty: false, saveFailed: false })
@@ -427,7 +430,7 @@ export const useBoardStore = create<BoardState>((set, get) => {
         const st = get()
         if (st.conflict) return
         if (st.saving) {
-          // 正在保存：稍后再试一次，保证本次变更落盘
+          // Retry after the active save to persist the latest changes.
           st.saveSoon()
           return
         }
@@ -489,7 +492,7 @@ export const useBoardStore = create<BoardState>((set, get) => {
     },
 
     updateElement(id, patch, opts = {}) {
-      // 没有实际变化（重复的进度事件、原样提交的参数）不换数组：否则每个订阅者都会重渲染，还会触发一次整画布保存
+      // Reuse the array for duplicate progress events and unchanged parameters to avoid rerenders and full saves.
       const current = get().get(id)
       if (!current || !changes(current, patch)) return
       if (opts.history) pushHistory()
@@ -586,7 +589,7 @@ export const useBoardStore = create<BoardState>((set, get) => {
       else if (where === 'back') next = [...els.filter((e) => sel.has(e.id)), ...els.filter((e) => !sel.has(e.id))]
       else {
         next = [...els]
-        // 上移：从上往下逐个和上一层交换；下移反之（选中的几个保持相对顺序）
+        // Move upward from the top down and downward from the bottom up to preserve relative order within the selection.
         const order = where === 'forward' ? [...next.keys()].reverse() : [...next.keys()]
         for (const i of order) {
           if (!sel.has(next[i].id)) continue
@@ -595,7 +598,7 @@ export const useBoardStore = create<BoardState>((set, get) => {
           ;[next[i], next[j]] = [next[j], next[i]]
         }
       }
-      // 顺序没变（已在最上 / 最下）就不记历史，免得清掉重做栈
+      // Skip unchanged ordering to preserve the redo stack.
       if (next.every((e, i) => e === els[i])) return
       pushHistory()
       set({ elements: next, dirty: true })
@@ -688,8 +691,8 @@ export const useBoardStore = create<BoardState>((set, get) => {
 })
 
 /**
- * 订阅画布的派生值：equal 判定和上一次相同时沿用上一次的结果，组件不重渲染。
- * 画布元素数组在每次改动（包括其他节点的进度）都会换新，直接订阅 elements 会让所有订阅者跟着重渲染。
+ * Reuse the previous derived value when equal returns true. Direct subscriptions to elements would
+ * rerender on unrelated changes such as progress events.
  */
 export function useBoardValue<T>(selector: (s: BoardState) => T, equal: (a: T, b: T) => boolean): T {
   const prev = useRef<{ value: T } | null>(null)
@@ -701,7 +704,7 @@ export function useBoardValue<T>(selector: (s: BoardState) => T, equal: (a: T, b
   })
 }
 
-/** 两个数组逐项引用相同 */
+/** Both arrays contain the same references in the same order. */
 export function sameItems<T>(a: readonly T[], b: readonly T[]): boolean {
   return a.length === b.length && a.every((x, i) => x === b[i])
 }

@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// A 模特库 talent reaches the market apps as several views of one person.
+// An app may receive several views of the same person from the talent library.
 // The market prompts number every input, so name the numbers that are that
 // one person and add the identity text the library keeps for them.
 type refPerson struct {
@@ -49,7 +49,7 @@ var viewNamesZh = map[string]string{
 	"full_body": "全身", "face_closeup": "面部特写", "smile": "微笑", "back": "背面", "source_photo": "原始照片",
 }
 
-// talentNotes: one line per talent, e.g. "图3、图4 是同一位模特（正面、左 3/4 侧）：…人物特征：…".
+// talentNotes groups each person's image numbers, viewpoints and identity traits on a single line.
 func talentNotes(people []refPerson) string {
 	var order []string
 	nums := map[string][]string{}

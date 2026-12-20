@@ -18,8 +18,8 @@ export function talentMeta(t: Talent) {
 }
 
 /**
- * 选择模特弹窗（设计稿 13）：搜索 + 两列选角卡（图片 153px）。只列出可用的模特（授权过期 / 停用的不出现）。
- * `selected` 里的模特带勾；点一位就回调 `onPick` 并关闭。
+ * Search active talent in two columns of 153 px previews. Exclude expired or disabled entries, mark
+ * selected people and close after onPick.
  */
 export function TalentPickerDialog({ open, onOpenChange, selected = [], onPick, desc = '选中的模特会作为身份参考。' }: {
   open: boolean
@@ -63,14 +63,14 @@ export function TalentPickerDialog({ open, onOpenChange, selected = [], onPick, 
   )
 }
 
-/** 从模特库选一位模特：应用表单和画布「模特」节点共用。按钮显示当前模特，点开是选择模特弹窗 */
+/** Shared picker for app forms and canvas talent nodes. Show the current person on the trigger. */
 export function TalentPicker({ value, onChange, compact }: { value?: string | number; onChange: (id: string) => void; compact?: boolean }) {
   const list = useTalentStore((s) => s.list)
   const [open, setOpen] = useState(false)
   useEffect(() => {
     void useTalentStore.getState().load()
   }, [])
-  // 旧画布里存的是数字 id，新的是公开 hash id：按字符串比较都能对上
+  // Compare IDs as strings to support legacy numeric IDs and newer public IDs.
   const cur = value ? list.find((t) => t.id === String(value)) : undefined
 
   return (

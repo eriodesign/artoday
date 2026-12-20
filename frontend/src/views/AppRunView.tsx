@@ -39,12 +39,15 @@ import { favoriteByUrl } from '@/api/library'
 import { useTasksStore, viralTaskReview } from '@/stores/tasks'
 import { useT } from '@/stores/locale'
 
-/** 一项里每个成品格的状态：图、正在生成、等待中、失败 */
+/** Each output cell can show an image, generation in progress, a queued item or a failure. */
 interface Cell { key: string; title: string; value?: FlowValue; state?: 'running' | 'waiting' | 'failed' }
 
 const finalRefsOf = (run: FlowRun) => (run.graph?.outputs?.final ?? '').split(',').map((s) => s.trim().replace(/^node:/, '')).filter(Boolean)
 
-/** 一项的成品格：有终点节点时一格一个（跑完的显示图，正在跑的「正在生成」，其余「等待中」）；跑完后按 final 补齐 */
+/**
+ * Start with one cell per terminal node, reflecting current progress. Fill remaining cells from final
+ * after completion.
+ */
 function cellsOf(run: FlowRun, item: FlowItem, names: Record<string, string>): Cell[] {
   const refs = finalRefsOf(run)
   const finals = item.final ?? []
@@ -68,8 +71,8 @@ function cellsOf(run: FlowRun, item: FlowItem, names: Record<string, string>): C
 const STEP_STATE_LABEL = { done: '完成', running: '生成中', waiting: '等待中', failed: '失败' } as const
 
 /**
- * 运行结果（设计稿「路由补充 06 / 07」）：左边按项列出成品格（跑完的图、正在生成、等待中），底部是对选中成品的操作；
- * 右边「运行详情」：应用、状态、进度、结算，和每一步（或每一项）的状态。
+ * List outputs by item and actions for the current selection on the left. Show the app, status, progress,
+ * settled costs and step or item details on the right.
  */
 export default function AppRunView() {
   const t = useT()
@@ -87,12 +90,12 @@ export default function AppRunView() {
   const [faved, setFaved] = useState<string[]>([])
   const [faving, setFaving] = useState<Record<string, boolean>>({})
   const { edits, reload: reloadEdits } = useQuickEdits(runId ?? '')
-  // 打开结果页就算看过了（任务中心的小圆点）
+  // Mark a result as seen when its page opens.
   useEffect(() => { if (runId) useTasksStore.getState().markSeen(runId) }, [runId, run?.status])
 
   const names = useMemo(() => Object.fromEntries((run?.nodes ?? []).map((n) => [n.ref, n.name || OP_BY_TOOL[n.tool]?.title || n.tool])), [run?.nodes])
   const cells = useMemo(() => (run ? (run.items ?? []).map((it) => cellsOf(run, it, names)) : []), [run, names])
-  // 默认选中第一张出了图的成品
+  // Select the first available result by default.
   useEffect(() => {
     if (!run) return
     if (sel) {
@@ -214,7 +217,7 @@ export default function AppRunView() {
   }
   const selectedRow = selItem && itemRow(run, selItem)
 
-  // 单项运行：右侧按步骤列状态；多项：按项列
+  // Show per-step progress for one item and per-item progress for batches.
   const item0 = run.items[0]
   const emptyFailure = single && run.status === 'failed' && !!item0 && !cells[0]?.some((cell) => cell.value?.url) && run.app_id.startsWith('market:')
   const stepRows = single && item0
@@ -383,7 +386,7 @@ export default function AppRunView() {
               )
             })}
 
-            {/* 对选中成品的操作（设计稿面板底部的提交条） */}
+            {/* Actions for the selected output. */}
             {emptyFailure ? <div className="flex justify-end p-3">
               <Button variant="flat" onClick={() => setSteps(steps === 0 ? null : 0)}><ListTree />{steps === 0 ? '收起步骤' : '查看失败步骤'}</Button>
             </div> : <div className="output-tools">
@@ -579,7 +582,10 @@ function EditStepDialog({ run, item, nodeRef, onClose, onRun }: { run: FlowRun; 
   )
 }
 
-/** 结果表格（CLAUDE.md §35 T2）：每项一行——原图名、状态、审核、成品完整链接、质检分、积分；表格批量带上原表格的行号 */
+/**
+ * Export one row per item with source name, status, review, full output URL, quality score and credits.
+ * Include original row numbers for spreadsheet batches.
+ */
 function downloadResultCsv(run: FlowRun) {
   const abs = (u?: string) => (!u ? '' : /^https?:/.test(u) ? u : `${window.location.origin}${u}`)
   const rowsOf = (run.meta as any)?.batch?.rows as number[] | undefined

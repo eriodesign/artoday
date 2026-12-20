@@ -84,7 +84,7 @@ export function TopBar() {
         )}
       </div>
 
-      {/* Center: 设计画布 ↔ 工作流 */}
+      {/* Center controls switch between design canvas and workflow. */}
       <div className="flex items-center gap-0.5 rounded-full border border-card-border/80 bg-editor-bg p-0.5">
         <button
           type="button"
@@ -100,7 +100,7 @@ export function TopBar() {
         </span>
       </div>
 
-      {/* Right: 引擎状态 + 主题 + 运行控制 */}
+      {/* Right controls show service status, theme and execution. */}
       <div className="flex shrink-0 items-center gap-2">
         <ProviderCredentialsDialog>
           <button

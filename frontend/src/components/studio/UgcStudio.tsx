@@ -130,7 +130,7 @@ function Images({ refs, change }: { refs: string[]; change: (ids: string[]) => v
       <Button variant="outline" size="sm" disabled={uploading} title={labels[role]} onClick={() => file.current?.click()}>
         {uploading ? <LoaderCircle className="animate-spin" /> : <Upload />}{t('上传')}
       </Button>
-      {/* 出镜人可以直接用模特库的模特（正面） */}
+      {/* Use a front view from the talent library for the presenter. */}
       <TalentBoardButton size="sm" disabled={uploading} views={['front']} onAdded={ids => {
         const next = [refs[0] ?? '', ids[0]]
         change(next)

@@ -28,7 +28,7 @@ export const VALID_LOCALES = new Set<string>(LOCALES.map((l) => l.code))
 
 const CJK_RE = /[\u4e00-\u9fff]/
 // formatCost() already writes the unit in the interface language ("5 credits"). Fold it back
-// to 积分 so one "{0} 积分" template key serves a Chinese sentence in every locale.
+// to the source credit unit so one count template serves all interface languages.
 const CREDIT_UNIT_RE = /(\d[\d,.]*)\s*(?:credits?|크레딧|クレジット|créditos?|crédits?|Credits?)(?![\p{L}])/gu
 const dictCache = new Map<TargetLocale, Record<string, string>>()
 const memoCache = new Map<TargetLocale, Map<string, string>>()
@@ -113,7 +113,7 @@ function translateCore(text: string, locale: TargetLocale, dict: Record<string, 
   const late = translateByLatePattern(text, locale, rec)
   if (late) return late
 
-  // Leading decorative symbol prefix: e.g. "+ 选用", "· 选用后保存到素材库", "→ 查看应用", "↵ 开始"
+  // Separate leading decorative symbols such as plus signs and arrows.
   const leadSym = text.match(/^([+×•·←→↗↵⏎]\s+)([\s\S]+)$/)
   if (leadSym && depth < 4) {
     const [, prefix, rest] = leadSym
@@ -121,7 +121,7 @@ function translateCore(text: string, locale: TargetLocale, dict: Record<string, 
     if (next !== rest) return prefix + next
   }
 
-  // Trailing punctuation / arrow / middot normalization: e.g. "来源与授权 ↗", "查看同款 ·", "保存…"
+  // Normalize trailing punctuation, arrows and middle dots.
   const punct = text.match(/^([\s\S]+?)(\s*[↗→←·•]+|[…：:？?！!。]+)$/)
   if (punct && depth < 4) {
     const [, head, tail] = punct
@@ -139,7 +139,7 @@ function translateCore(text: string, locale: TargetLocale, dict: Record<string, 
     }
   }
 
-  // Trailing parenthetical suffix: e.g. "收藏 (3)" or "昵称（选填）"
+  // Handle parenthesized counts and optional-field markers.
   const paren = text.match(/^([\s\S]+?)\s*[（(]([^（）()]+)[）)]$/)
   if (paren && depth < 4) {
     const [, main, inner] = paren
@@ -150,7 +150,7 @@ function translateCore(text: string, locale: TargetLocale, dict: Record<string, 
     }
   }
 
-  // Composite delimiters: " · ", "　/　", " / ", " → ", " — ", "："
+  // Recognize composite separators including slashes, arrows, middle dots, dashes and full-width colons.
   if (depth < 4) {
     for (const sep of [' · ', '　/　', ' / ', ' → ', ' — ', '：', ': ']) {
       if (!text.includes(sep)) continue

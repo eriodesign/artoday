@@ -18,7 +18,7 @@ export function RatioCards({ label, value, options, display = compactRatioGrid, 
     options={options.map(o => typeof o === 'string' ? { value: o, label: o } : o)} />
 }
 
-/** 工具栏、逐图设置等空间有限的位置，展开后显示相同的比例卡片。 */
+/** Reuse the same aspect ratio cards when a compact toolbar or per-image control expands. */
 export function RatioPicker({ className, showLabel, ...props }: RatioProps & { className?: string; showLabel?: boolean }) {
   const valueId = useId()
   const [open, setOpen] = useState(false)

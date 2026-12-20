@@ -21,8 +21,8 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 模特库复用已生成的自有 CDN 图片。上传原照、授权文件和本地旧图仍存放在签名的私有目录。
-// 真人模特必须有授权（第三方 AI 处理同意，旧记录保留有效期），到期后定时任务停用，文件链接返回 410。
+// Reuse generated images on our CDN. Keep original photos, consent files and legacy local images in private storage with signed links.
+// Real people require consent for third-party AI processing. Honor existing expiry dates. Scheduled expiry disables access and links return 410.
 
 var talentViews = map[string]bool{
 	"front": true, "3q_left": true, "3q_right": true, "profile_left": true, "profile_right": true, "back": true,
@@ -52,7 +52,7 @@ func (c *talentConsent) validate() (sql.NullString, error) {
 	if err != nil {
 		return sql.NullString{}, errors.New("授权有效期格式应为 YYYY-MM-DD")
 	}
-	exp = exp.Add(24*time.Hour - time.Second) // 当天有效
+	exp = exp.Add(24*time.Hour - time.Second) // Valid through the end of the day.
 	if !exp.After(time.Now()) {
 		return sql.NullString{}, errors.New("授权有效期必须晚于今天")
 	}
@@ -557,7 +557,7 @@ func strPtrDef(p *string) string {
 }
 
 // UpdateTalent: PUT /api/talents/{id}. Changing identity_spec bumps spec_version
-// (views made under the old description are flagged「需重生成」).
+// (views generated from the previous description are marked for regeneration).
 func (a *App) UpdateTalent(w http.ResponseWriter, r *http.Request) {
 	uid, id := httpx.UserID(r), httpx.PathInt64(r, "id")
 	t, err := a.loadTalent(r.Context(), uid, id)

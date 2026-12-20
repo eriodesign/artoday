@@ -1,6 +1,6 @@
 import http from '@/lib/http'
 
-/** 开放 API（CLAUDE.md §35 T3）：个人密钥、回调签名密钥、应用的 API 规格 */
+/** Personal API keys, webhook signing secrets and application API specifications. */
 export interface ApiKey {
   id: string
   name: string
@@ -8,7 +8,7 @@ export interface ApiKey {
   last_used_at: string | null
   revoked: boolean
   created_at: string
-  /** 只在创建时返回一次 */
+  /** Returned once at creation. */
   key?: string
 }
 
@@ -27,5 +27,5 @@ export const putAppSpec = (appId: string, body: { title: string; graph: unknown;
   http.put<any, AppSpec>(`/apps/${encodeURIComponent(appId)}/spec`, body)
 export const deleteAppSpec = (appId: string) => http.delete(`/apps/${encodeURIComponent(appId)}/spec`)
 
-/** 已启用 API 的应用（网页里用登录凭据调同一个接口） */
+/** Apps with API access enabled. Browser requests use login credentials on the same endpoint. */
 export const listApiApps = () => http.get<any, Array<{ app_id: string; title: string; inputs: SpecSlot[]; settings: SpecField[] }>>('/v1/apps')

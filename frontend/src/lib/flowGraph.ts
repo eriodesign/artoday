@@ -3,8 +3,9 @@ import { OP_BY_TOOL, TEXT_ARGS, promptKey, type PortKind } from '@/lib/opNodes'
 import { recipeConnectionError, recipeSkill, type Recipe } from '@/lib/recipes'
 
 /**
- * 把流程模板（画布节点 + 连接）编译成服务端运行的图：端口在这里换成工具参数名（端口规格只在前端维护），
- * 服务端按图逐项执行（backend/internal/flowrun）。同一个模板在画布里和应用里跑，参数和结果一致。
+ * Compile canvas nodes and connections into a server graph. Map ports to tool arguments here because the
+ * frontend owns port definitions. backend/internal/flowrun executes each item with the same parameters as
+ * the canvas.
  */
 
 export interface GraphInput {
@@ -37,10 +38,13 @@ export interface ServerGraph {
 }
 
 export interface CompileOptions {
-  /** 逐项处理的列表插槽（每个元素一项，多个列表按序号配对） */
+  /** List slots expand into individual items. Pair multiple lists by index. */
   fanout?: string[]
   outputs?: Record<string, string>
-  /** 节点级补充：端口角色（如人物参考）、取文本 / 全部图片 / 指定结果字段、失败重试、质检门槛 */
+  /**
+   * Per-node options include port roles, text or image selection, specific output fields, retries and
+   * quality thresholds.
+   */
   extra?: Record<string, {
     roles?: Record<string, string>
     picks?: Record<string, 'images' | 'text' | string>
@@ -71,7 +75,7 @@ export function compileRecipe(recipe: Recipe, opts: CompileOptions = {}): Server
     }
     const extra = opts.extra?.[n.ref] ?? {}
     const inputs: GraphInput[] = []
-    // 按端口规格的顺序排列（和画布 assembleRun 一致，文本按这个顺序填进 {1} {2}…）
+    // Use port declaration order to match canvas assembleRun and fill text placeholders {1}, {2} and so on.
     for (const port of spec.inputs) {
       const links = n.links.filter((l) => l.port === port.key)
       if (!links.length) continue
@@ -81,7 +85,7 @@ export function compileRecipe(recipe: Recipe, opts: CompileOptions = {}): Server
         if (port.multi) input.multi = true
         const role = extra.roles?.[port.key]
         if (role) input.role = role
-        // 画布里「上游最近一次运行的整批 / 全部产出」：服务端每项每个节点只跑一次，就是这个节点这次的全部图片
+        // One server execution per node and item produces every image in that node's latest batch.
         const batchOut = (port.allOutputs || port.runOutputs) && l.from.startsWith('op:')
         // Saved templates store connections, not CompileOptions. The analyzer's
         // primary result can be a still prompt, while video needs the motion script.

@@ -12,7 +12,7 @@ import (
 type Service struct {
 	DB *sql.DB
 
-	// 积分账本（ledger.go）：CREDITS_MODE / CREDITS_PER_USD / 预留超时退回
+	// Ledger mode, credits per USD and release of expired reservations
 	Mode       Mode
 	PerUSD     float64
 	StaleAfter time.Duration

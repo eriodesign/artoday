@@ -168,7 +168,7 @@ test('video presets compile to editable native nodes with translated labels', as
     assert.equal(p.nodes.at(-1).tool, 'concat_video')
     assert.equal(p.nodes.at(-1).links.length, 3)
   }
-  // 服装走秀：人可以来自模特库，服装另给（可选），每个关键帧先人后衣
+  // Runway keyframes take the person first and an optional garment second. The person can come from the library.
   const lookbook = presets.find(p => p.id === 'lookbook')
   assert.deepEqual(lookbook.inputs.map(i => [i.key, !!i.person, !!i.optional]), [['source', true, false], ['outfit', false, true]])
   for (const frame of lookbook.nodes.filter(n => n.tool === 'generate_image')) {

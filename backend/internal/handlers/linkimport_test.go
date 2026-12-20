@@ -24,7 +24,7 @@ import (
 	"creator-backend/internal/storage"
 )
 
-// 商品链接导入：只连 httptest 本地服务，不产生外网请求、不调用模型。
+// Product import tests use only a local httptest server and never call a model.
 
 func postImport(t *testing.T, ts *httptest.Server, uid int64, body any) (int, string, map[string]any) {
 	t.Helper()
@@ -55,7 +55,7 @@ func TestImportLinkRejectsAndRateLimits(t *testing.T) {
 		"http://127.0.0.1/admin":        "url_not_allowed",
 		"http://169.254.169.254/latest": "url_not_allowed",
 		"http://192.168.0.10/":          "url_not_allowed",
-		ts.URL + "/api/health":          "url_not_allowed", // 本机随机端口
+		ts.URL + "/api/health":          "url_not_allowed", // Random local port.
 		"gopher://example.com/":         "invalid_url",
 		"":                              "invalid_url",
 	} {
@@ -64,7 +64,7 @@ func TestImportLinkRejectsAndRateLimits(t *testing.T) {
 			t.Errorf("%q: %d %q %v (want %s with a Chinese message)", in, code, msg, data, want)
 		}
 	}
-	// 每用户每分钟 20 次（上面已用 6 次）
+	// Each user gets 20 requests per minute. Six were used above.
 	for i := 0; i < 14; i++ {
 		if code, _, _ := postImport(t, ts, uid, map[string]any{"url": "http://10.0.0.1/"}); code != http.StatusBadRequest {
 			t.Fatalf("call %d should still be allowed, got %d", i+7, code)
@@ -87,7 +87,7 @@ func TestImportLinkSavesAssets(t *testing.T) {
 		t.Skipf("no database: %v", err)
 	}
 	defer sqlDB.Close()
-	// 不跑迁移（避免把别的分支正在写的迁移提前记成已执行）；ai_assets 是最早的表，没有就跳过
+	// Skip migrations so another branch's work cannot be marked complete. Skip this test if the original ai_assets table is missing.
 	var one int
 	if err := sqlDB.QueryRowContext(context.Background(), `SELECT 1 FROM ai_assets LIMIT 1`).Scan(&one); err != nil && !errors.Is(err, sql.ErrNoRows) {
 		t.Skipf("ai_assets not available: %v", err)
@@ -137,7 +137,7 @@ func TestImportLinkSavesAssets(t *testing.T) {
 	if img["width"] != 900.0 || img["height"] != 1200.0 || img["source_url"] != fixture.URL+"/p/1.png" || len(u) < 10 || u[:17] != "/storage/imports/" {
 		t.Fatalf("image: %+v", img)
 	}
-	// 和上传的图一样记进 ai_assets（flowrun 的 checkRef 按 user_id + url 查这张表）
+	// Register imported files like uploads. The flowrun checkRef lookup uses user_id and url.
 	var src, meta string
 	var w, h int
 	if err := sqlDB.QueryRow(`SELECT source, width, height, CAST(metadata_json AS CHAR) FROM ai_assets WHERE user_id=? AND url=?`, uid, u).Scan(&src, &w, &h, &meta); err != nil {
@@ -150,7 +150,7 @@ func TestImportLinkSavesAssets(t *testing.T) {
 		t.Fatalf("stored file: %v", err)
 	}
 
-	// 页面没有可用的图 → link_blocked + 中文提示
+	// Pages without usable images return link_blocked and a Chinese message.
 	shop.HandleFunc("/login", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `<title>请登录</title>`) })
 	code, msg, data = postImport(t, ts, uid, map[string]any{"url": fixture.URL + "/login"})
 	if code != http.StatusUnprocessableEntity || data["error"] != "link_blocked" || msg != "这个页面拦截了自动访问或需要登录，请把商品图另存后上传" {

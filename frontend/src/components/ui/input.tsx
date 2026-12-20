@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 
 export type InputProps = React.InputHTMLAttributes<HTMLInputElement>
 
-// 设计稿 .field：面板色底 + 细线、5px 圆角、13px / 500
+// Field with a panel background, thin border, 5 px radius and 13 px type at weight 500.
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, type, ...props }, ref) => (
     <input

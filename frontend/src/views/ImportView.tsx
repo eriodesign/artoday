@@ -30,8 +30,9 @@ const NEW_PROJECT = '__new__'
 const selectCls = 'h-[39px] w-full rounded-md border border-field-line bg-field px-2.5 text-[13px] font-medium text-editor-text outline-none focus:border-mark'
 
 /**
- * 从商品页导入（设计稿 路由补充 14 / 15，CLAUDE.md §28）：书签在用户已登录的商品页上收集图片链接，打开这一页；
- * 这里挑图、选放到哪里，服务端只下载选中的图（防 SSRF、升级原图、去重）。没有数据时是安装说明页。
+ * The bookmarklet sends product image URLs from a signed-in page. Choose images and their destination
+ * here. The server validates, upgrades and deduplicates selected URLs. Show setup instructions when no
+ * payload is available.
  */
 export default function ImportView() {
   const navigate = useNavigate()
@@ -54,7 +55,7 @@ export default function ImportView() {
     listProjects().then(setProjects).catch(() => {})
   }, [payload])
 
-  // 预览：用不带来源的图片请求测尺寸（防盗链），长边够 300 的默认选中（和服务端的门槛一致），预览失败的默认不选
+  // Probe dimensions without a referrer. Select successfully loaded previews with a long edge of at least 300 px, matching the server threshold.
   useEffect(() => {
     if (!payload) return
     let alive = true
@@ -107,9 +108,9 @@ export default function ImportView() {
         navigate(`/projects/${pid}`)
         return
       }
-      // 只存进素材库：按商品标题放进一个商品分组
+      // Group library-only imports under the product title.
       const group = (title || '商品导入').trim().slice(0, 60)
-      // 接口每张图都带素材 id（类型里没写，lib/boardUpload 不是这里的文件）
+      // Each image includes an asset ID that the shared boardUpload type omits.
       const ids = res.images.map((im) => (im as { id?: string | number }).id).filter((x): x is string | number => x != null)
       await Promise.all(ids.map((id) => updateLibraryAsset(String(id), { group })))
       showPageSuccess(`已存进素材库「${group}」`)

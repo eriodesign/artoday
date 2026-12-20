@@ -3,7 +3,7 @@ import type { LinkImport } from '@/lib/boardUpload'
 import type { FlowValue } from '@/api/flows'
 import type { ViralVideoRef } from '@/lib/viralVideo'
 
-/** 首页「智能开始」带到模板表单的预填：素材按插槽、参数按节点 */
+/** Prefill template inputs by slot and parameters by node from the home composer. */
 export interface PendingForm {
   recipeId: string
   canvasProjectId?: string
@@ -12,7 +12,7 @@ export interface PendingForm {
   talentId?: string
   /** The first reference carries timing and provenance beyond FlowValue. */
   viralVideo?: ViralVideoRef
-  /** 从哪来：首页 / 示例 / 上一次运行（表单顶部的提示用） */
+  /** Indicate whether the form came from home, an example or the previous run. */
   from?: string
 }
 
@@ -21,7 +21,7 @@ export type BoardTool = 'select' | 'hand'
 interface StudioUiState {
   tool: BoardTool
   showMinimap: boolean
-  /** ⌘K / 「/」：按名字或编号跳到画布元素 */
+  /** Use Command-K or slash to locate canvas elements by name or number. */
   jumpOpen: boolean
   setJumpOpen: (open: boolean) => void
   panelOpen: boolean
@@ -34,40 +34,43 @@ interface StudioUiState {
   composerFocusNonce: number
   dragging: boolean
   setDragging: (v: boolean) => void
-  /** 画布元素正被拖到对话输入框上方 */
+  /** A canvas element is being dragged over the composer. */
   chatDropHover: boolean
   setChatDropHover: (v: boolean) => void
-  /** 只切换连线，不改变图层可见性或视口。 */
+  /** Toggle connections without changing layer visibility or the viewport. */
   showRelations: boolean
   setShowRelations: (v: boolean) => void
-  /** 右侧面板：对话 / 参数（检查器） */
+  /** Right sidebar for chat and parameter inspection. */
   panelTab: 'chat' | 'inspect'
   setPanelTab: (tab: 'chat' | 'inspect') => void
-  /** 打开某一步的参数（检查器里显示这个 AI 节点） */
+  /** Inspect the AI node for a particular step. */
   inspect: (opId: string) => void
   inspectOpId: string | null
-  /** 左侧图层面板（图层列表 + 选中元素属性） */
+  /** Left sidebar with layers and selected element properties. */
   showLayers: boolean
   toggleLayers: () => void
-  /** 正在画布上直接编辑文字的元素 */
+  /** Element being edited as text directly on the canvas. */
   editingTextId: string | null
   setEditingText: (id: string | null) => void
-  /** 正在改名的节点（放在 store 里：节点重渲染 / 重新挂载时不丢编辑状态） */
+  /** Keep the node being renamed in the store so editing survives rerenders and remounts. */
   renamingOp: string | null
-  /** 首页「从模板开始」：新项目打开后自动套用的模板 id */
+  /** Recipe ID to apply automatically when a new project opens from home. */
   marketDialog: { id: string; inputs: string[] } | null
   pendingRecipe: string | null
   setPendingRecipe: (id: string | null) => void
-  /** 收藏夹导入：/import 页导入完成后跳到画布，画布加载好再把图放上去 */
+  /** After a bookmarklet import, wait for the destination canvas to load before placing the images. */
   pendingImport: LinkImport | null
   setPendingImport: (res: LinkImport | null) => void
-  /** 首页「智能开始」选中 / 识别到的模特：画布打开后放上关键视图并在指令里引用 */
+  /**
+   * Place the selected or recognized person's key views on the canvas and reference them in the initial
+   * instruction.
+   */
   pendingTalentIds: string[]
   setPendingTalentIds: (ids: string[]) => void
-  /** 多模型对比弹窗对应的节点（CLAUDE.md §35 T5） */
+  /** Node associated with the model comparison dialog. */
   modelCompareOp: string | null
   setModelCompareOp: (id: string | null) => void
-  /** 首页「智能开始」→ 模板表单的预填 */
+  /** Template form prefill from the home composer. */
   pendingForm: PendingForm | null
   setPendingForm: (f: PendingForm | null) => void
   setRenamingOp: (id: string | null) => void

@@ -47,7 +47,7 @@ func (a *App) AgentExecuteTool(w http.ResponseWriter, r *http.Request) {
 	a.Agent.StreamDirectTool(r.Context(), stream, uid, &req)
 }
 
-// AgentDetectText lists the text blocks in an image (for the 改文字 dialog).
+// AgentDetectText locates text blocks for the text replacement dialog.
 func (a *App) AgentDetectText(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		ImageURL  string `json:"image_url"`

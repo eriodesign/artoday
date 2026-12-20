@@ -31,10 +31,10 @@ import { cleanError } from '@/lib/brand'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
-const MAX_ROWS = 120 // 每人最多 2 个在跑 + 10 个排队，每个运行 12 行
+const MAX_ROWS = 120 // Allow two active runs and ten queued runs per user with twelve rows per run.
 const PER_RUN = 12
 
-/** 表格批量（CLAUDE.md §35 T2）：一行一个商品，每 12 行一个服务端运行，进任务中心排队 */
+/** Use one spreadsheet row per product. Queue a server run in the task center for every twelve rows. */
 export function TableBatchDialog({
   open,
   onOpenChange,
@@ -50,7 +50,7 @@ export function TableBatchDialog({
   recipe: Recipe
   shape: TemplateShape
   appId: string
-  /** 表单里已经填的（单张留空时继承） */
+  /** Inherit the form value for any blank item field. */
   baseValues: Record<string, FlowValue[]>
   compile: (batchSlots: string[]) => ServerGraph | null
   perItemUsd?: number
@@ -145,7 +145,7 @@ export function TableBatchDialog({
       }
       if (!graph) throw new Error('无法编译流程，请检查应用设置')
       setBusy('核对素材')
-      // 1. 本地文件上传（同名只传一次）
+      // 1. Upload local files once per filename.
       const byName = new Map<string, FlowValue>()
       const sources = [...new Set(use.flatMap((r) => Object.values(r.images).flatMap(imageNames)))]
       const names = sources.filter((v) => !/^https?:\/\//i.test(v) && !v.startsWith('/storage/'))
@@ -167,7 +167,7 @@ export function TableBatchDialog({
         )
         done += part.length
       }
-      // 2. 链接下载进素材库（顺序和输入一一对应）
+      // 2. Import linked assets in input order.
       const urls = sources.filter((v) => /^https?:\/\//i.test(v))
       const bad = new Set<string>()
       for (const part of chunk(urls, 60)) {

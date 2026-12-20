@@ -11,7 +11,7 @@ import { focusOnBoard } from '../shell/focus'
 
 const KIND: Record<string, string> = { image: '图片', video: '视频', text: '文本', op: '节点', frame: '画板', film: '影片' }
 
-/** ⌘K / 「/」：按名字或编号（如「图3」）跳到画布上的元素，回车选中并移到视野里 */
+/** Command-K or slash searches by element name or number. Enter selects and reveals the result. */
 export function JumpPalette() {
   const open = useStudioUi((s) => s.jumpOpen)
   // Mounted only while open: the list reads the whole board.
@@ -29,7 +29,7 @@ function JumpDialog() {
   const items = useMemo(() => visibleElements(scoped).filter((el) => el.kind !== 'pending').reverse()
     .map((el) => ({ el, name: layerDisplayName(el) })), [scoped])
   const q = query.trim().toLowerCase()
-  // Exact names and numbers first (「图3」 before 「图32」), then prefixes, each in layer order.
+  // Rank exact names and numbers before prefixes, preserving layer order within each group.
   const results = useMemo(() => {
     const rank = ({ el, name }: { el: { label?: string }; name: string }) => {
       const keys = [name.toLowerCase(), el.label?.toLowerCase()]

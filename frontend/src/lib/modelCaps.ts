@@ -1,11 +1,11 @@
 import type { ModelOption } from '@/lib/models'
 
 /**
- * 模型能力表：画幅、清晰度、参考图上限、视频分辨率等随所选模型变化。
- * 优先采用当前线路的分辨率价目，缺失时才按模型家族推断。
+ * Derive ratios, quality tiers, reference limits and video sizes from the active model. Prefer published
+ * resolution prices and fall back to family defaults.
  */
 
-/** Nano Banana 系列支持的 14 种画幅（含超长横竖幅） */
+/** Fourteen Nano Banana ratios, including extra-wide and extra-tall formats. */
 export const BANANA_ASPECTS = ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9', '1:4', '4:1', '1:8', '8:1']
 export const COMMON_ASPECTS = ['1:1', '3:4', '4:3', '9:16', '16:9', '2:3', '3:2', '21:9']
 export const VIDEO_ASPECTS = ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9']
@@ -17,9 +17,9 @@ export interface ImageCaps {
   aspects: string[]
   resolutions: ImageRes[]
   maxRefs: number
-  /** 文字渲染可靠（海报、改文字推荐） */
+  /** Reliable text rendering for posters and text edits. */
   text: boolean
-  /** Nano Banana 3 等新一代模型：推荐 */
+  /** Recommended newer models such as Nano Banana 3. */
   flagship: boolean
 }
 
@@ -68,7 +68,7 @@ export function imageSizeLabel(size: string) {
   return size === 'auto' ? '自动尺寸' : size
 }
 
-/** 应用优先显示常用档。仅有低清档时明确显示实际档位。 */
+/** Prefer common tiers in apps and show the actual tier when only lower resolutions exist. */
 export function marketResolutions(model?: ModelOption, code = model?.code): string[] {
   if (automaticImageSize(code)) return ['auto']
   const { resolutions } = imageCaps(model)
@@ -97,7 +97,7 @@ function familyCaps(m?: ModelOption | null): ImageCaps {
   return { aspects: m ? COMMON_ASPECTS : BANANA_ASPECTS, resolutions: ['1K', '2K', '4K'], maxRefs, text: false, flagship: false }
 }
 
-/** 多个模型同时选中（对比）时取能力交集 */
+/** Intersect capabilities across all comparison selections. */
 export function sharedImageCaps(models: Array<ModelOption | undefined>): ImageCaps {
   const list = models.filter(Boolean) as ModelOption[]
   if (!list.length) return imageCaps(null)
@@ -150,7 +150,10 @@ export function videoCaps(m?: ModelOption | null): VideoCaps {
   }
 }
 
-/** 选项不在新模型支持范围内时换成可用值：清晰度取最高档（prefer = last），画幅取第一个 */
+/**
+ * Replace unsupported settings after a model change. Prefer the highest quality and the first aspect
+ * ratio.
+ */
 export function fitOption<T extends string>(value: T, options: T[], prefer: 'first' | 'last' = 'first'): T {
   if (options.includes(value)) return value
   return prefer === 'last' ? options[options.length - 1] : options[0]

@@ -1,5 +1,5 @@
--- 模特库（talent）：一位模特 = 档案 + 身份描述 + 多视图 / 视频资产。
--- 真人模特必须有授权（consent_json + consent_expires_at），到期后由定时任务停用，文件链接同时失效。
+-- Each talent profile includes identity notes, multiple views and optional video.
+-- Real people require consent_json and consent_expires_at. Expiration disables the profile and invalidates file links.
 -- Re-runnable: IF NOT EXISTS guards the table creates.
 CREATE TABLE IF NOT EXISTS `ai_talents` (
   `id`                 BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS `ai_talent_assets` (
   KEY `idx_talent_assets_user` (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 授权使用凭据：哪次运行的哪一项用了哪位模特
+-- Record which item in which run used each talent profile under consent.
 CREATE TABLE IF NOT EXISTS `ai_talent_usages` (
   `id`          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `talent_id`   BIGINT UNSIGNED NOT NULL,

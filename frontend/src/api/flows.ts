@@ -4,7 +4,7 @@ import { bindWorkRun } from '@/lib/workBinding'
 import { teamRequest } from './work'
 import type { ServerGraph } from '@/lib/flowGraph'
 
-/** 服务端流程运行（应用 / 模特库生成）：关页不中断，前端轮询进度 */
+/** App and talent runs continue on the server after the tab closes. The client polls for progress. */
 
 export interface FlowValue {
   kind: 'image' | 'video' | 'text'
@@ -42,7 +42,7 @@ export type FlowItemStatus = 'queued' | 'running' | 'done' | 'needs_review' | 'f
 export type FlowProgress = {
   ref: string
   text: string
-  /** 0 表示暂无百分比。 */
+  /** Zero means no percentage is available yet. */
   pct: number
   pct_source?: 'provider' | 'stage'
   draft_script?: string
@@ -94,16 +94,19 @@ export interface FlowRunSummary {
   failed_count: number
   cost_usd: number
   estimate_usd: number
-  /** 排队中的运行前面还有几个（1 = 下一个开始，0 = 没在排队） */
+  /** Queue position. One means next to start, zero means outside the queue. */
   queue_position?: number
-  /** 这次运行的积分：创建时按预计预留，逐步结算，结束后退回多余的 */
+  /**
+   * Reserve the estimated credits when creating the run, settle each step and return any excess on
+   * completion.
+   */
   credits?: { reserved: number; charged: number; refunded: number; held: number }
   max_cost_usd: number
   meta: Record<string, any> | null
   created_at: string
   finished_at: string | null
   preview?: string[] | null
-  /** 列表里也带：任务中心直接显示失败原因 */
+  /** Include the failure reason in list responses for the task center. */
   error?: string | null
 }
 
@@ -144,7 +147,10 @@ export interface CreateFlowRun {
   max_cost_usd?: number
   max_credits?: number
   project_id?: string
-  /** 每一项自己的节点参数（按节点 ref），和展开后的项按顺序对应——表格批量每行的标题 / 平台不同 */
+  /**
+   * Per-item node overrides keyed by ref follow expanded item order. Spreadsheet rows can use different
+   * titles and destinations.
+   */
   item_overrides?: Array<Record<string, Record<string, any>>>
 }
 
@@ -154,7 +160,7 @@ export const estimateFlowRun = async (body: CreateFlowRun, signal?: AbortSignal)
 export const createFlowRun = async (body: CreateFlowRun) => {
   const request = await bindWorkRun(body, false)
   const res = await http.post<any, { id: string; estimate: FlowEstimate; queue_position?: number }>('/flow-runs', request, teamRequest())
-  window.dispatchEvent(new Event('creator:run-created')) // 任务中心马上刷新（stores/tasks.ts）
+  window.dispatchEvent(new Event('creator:run-created')) // Refresh the task center immediately via stores/tasks.ts.
   return res
 }
 
@@ -220,7 +226,7 @@ export const rerunFlowItem = (id: string, index: number, body: RerunChanges & { 
 export const reviewFlowItem = (id: string, index: number, status: 'approved' | 'rejected' | 'pending') =>
   http.post(`/flow-runs/${id}/items/${index}/review`, { status }, teamRequest())
 
-/** 下载结果 zip（带登录凭据，所以用 blob 而不是直接链接） */
+/** Fetch the results ZIP as a blob so the request includes login credentials. */
 export async function downloadFlowRun(id: string, onlyApproved = false, seriesCover?: string) {
   let blob = await http.get<any, Blob>(`/flow-runs/${id}/download`, { ...teamRequest(), params: onlyApproved ? { only: 'approved' } : {}, responseType: 'blob', timeout: 120_000 })
   // Keep the server's authenticated, review-filtered ZIP. A separately

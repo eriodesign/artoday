@@ -71,7 +71,7 @@ func (a *App) UploadAsset(w http.ResponseWriter, r *http.Request) {
 	if projectID > 0 {
 		pid = projectID
 	}
-	// 素材库：上传时可以直接放进某个商品分组
+	// Uploads may target a product group directly.
 	var group any
 	if g := truncateRunes(strings.TrimSpace(r.FormValue("group")), 120); g != "" {
 		group = g

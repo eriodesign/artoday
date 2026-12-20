@@ -215,7 +215,7 @@ func pickModel(vals ...string) string {
 	return last
 }
 
-// resolutionArg reads the resolution param; the node's 「默认」 option (auto)
+// resolutionArg reads the resolution parameter. The default node option (auto)
 // means unset, so preferences (or the mode's own default, e.g. 4K upscale) apply.
 func resolutionArg(args map[string]any) string {
 	if v := strArg(args, "resolution"); v != "auto" {
@@ -365,7 +365,7 @@ func (e *Engine) toolUpdatePlan(stream *AGUIStream, args map[string]any) map[str
 // ─── text ───
 
 var textStyleSystemPrompts = map[string]string{
-	// 模特库：身份描述只写脸、肤色、体型，不写头发 / 妆容 / 服装（商品从别处来，不能被模特自己的头发带偏）
+	// Describe only face, skin tone and build. Excluding hair, makeup and clothes avoids overriding the product.
 	"identity_spec": "You write the identity description of a fashion model for an image generator. Output ONE paragraph of plain English, 50-90 words, no markdown. Describe ONLY: apparent age, heritage, skin tone and undertone, face shape, eyes (shape and colour), eyebrows, nose, lips, cheekbones and jaw, distinctive marks, body type and height impression. Never describe hair, makeup, clothing, pose or background.",
 	"xiaohongshu":   "你是顶级小红书爆款内容总监，请输出吸睛标题（带适量 emoji）、真诚有网感的种草正文、核心卖点清单和 5-8 个高热度标签。",
 	"ecommerce":     "你是资深电商视觉与转化文案专家，请输出主图大字卖点、副标题、核心利益点（3-5条）及详情页首屏话术。",
@@ -675,7 +675,7 @@ func (e *Engine) toolGenerateImage(ctx context.Context, stream *AGUIStream, req 
 		return nil, sizeErr
 	}
 	count := clampInt(intArg(args, "count", maxInt(req.Preferences.Count, 1)), 1, 4)
-	// raw：提示词原样发送（不补参考图角色说明），节点里写的就是模型收到的
+	// Raw mode passes the node prompt verbatim without role descriptions.
 	raw := boolArg(args, "raw", false)
 
 	sources, err := parseVideoSources(args, len(refs))
@@ -731,15 +731,15 @@ func (e *Engine) toolGenerateImage(ctx context.Context, stream *AGUIStream, req 
 		}
 	}
 	aspect = clampAspect(aspect, mkey)
-	// 「@图1 换一个黑人模特」：这是换模特，不是以图生图——重新生成会把发质、面料一起改掉。
-	// 画布节点和原样发送严格按参数执行，不做这种改写
+	// Use person replacement to preserve hair and fabric texture when changing the model.
+	// Canvas nodes and raw prompts always keep their explicit parameters.
 	if len(refs) == 1 && len(sources) == 0 && !raw && req.Source != "node" && modelSwapIntent(userPrompt) {
 		return e.toolModelSwap(ctx, stream, req, userID, apiKey, tcID, map[string]any{
 			"image": firstNonEmpty(refs[0].ID, refs[0].URL), "mode": "model_swap",
 			"model_desc": userPrompt, "keep": inferKeep(userPrompt), "model": strArg(args, "model"),
 		})
 	}
-	// 参考图角色（人物一致 / 商品还原 / 场景 / 风格）与需要精确渲染的画面文字
+	// Attach reference roles and any text that must be rendered exactly.
 	roles := garmentRoles(args, prompt)
 	variant := strArg(args, "market_variant")
 	shotKind := strArg(args, "market_shot")
@@ -833,7 +833,7 @@ func (e *Engine) toolGenerateImage(ctx context.Context, stream *AGUIStream, req 
 			NegativePrompt: strArg(args, "negative_prompt"),
 			AspectRatio:    aspect,
 			Resolution:     resolution,
-			N:              1, // 引擎线路对 n 的支持不一致（WaveSpeed 文生图直接拒绝 n>1）：多张由这里并发
+			N:              1, // Run multiple requests concurrently because some routes accept only one image per request.
 			Async:          e.Cfg.RustAIImageAsync || budget(ctx).perCall > 0,
 			MaxCostMicro:   budget(ctx).perCall,
 		}
@@ -870,12 +870,12 @@ func (e *Engine) toolGenerateImage(ctx context.Context, stream *AGUIStream, req 
 				defer wg.Done()
 				var s shot
 				if len(refs) > 0 {
-					// 带参考图的应用按单张预算校验图片来源与交付画幅。
+					// Check reference usage and output aspect ratio within each app image's budget.
 					s.imgs, s.model, s.cost, s.err = e.generateFramedEdit(ctx, userID, req.ProjectID.Int64(), apiKey, imgReq, progress, nil, delivery, app != "")
 				} else {
 					used := model
 					res, err := e.RustAI.GenerateImage(ctx, apiKey, imgReq, progress)
-					// 线路报可重试错误（例如 WaveSpeed 线路不接受纯文生图请求）：换同一模型的另一条线路再试一次
+					// On a retryable error, try another route for the same model once.
 					if err != nil && !e.RustAI.HasImagePolicy() && ctx.Value(plannedMedia{}) == nil && rustai.Retryable(err) {
 						if alt := e.siblingLine(model); alt != "" {
 							log.Printf("[agent] %s failed for text-to-image (%v), retrying on %s", model, err, alt)
@@ -1094,7 +1094,7 @@ func (e *Engine) toolEditImage(ctx context.Context, stream *AGUIStream, req *Str
 	}
 	before := len(refs)
 	rm, isReplace := replaceModes[mode]
-	// 克隆版式反过来用：image = 要模仿的版式（如竞品详情页的一段），参考图 = 我们的商品实拍
+	// In reverse layout transfer, image supplies the composition and the references supply the product photos.
 	flipLayout := layoutFromImage(mode, args)
 	if flipLayout {
 		rm.refRole, rm.missing = "product", "请连接参考图（要换上的商品实拍图）"
@@ -1114,7 +1114,7 @@ func (e *Engine) toolEditImage(ctx context.Context, stream *AGUIStream, req *Str
 	if mode == "style_transfer" && len(extra) != 0 && len(refs) == 1 {
 		return nil, errors.New("请检查参考图连线")
 	}
-	// 电商改图：对话里没显式给参考图时，用用户标了对应角色的 @ 参考（画布节点严格按连线）
+	// Chat can infer a missing commerce reference from a matching mention. Canvas nodes use explicit connections.
 	if isReplace && len(refs) == before && rm.refRole != "" && req.Source != "node" {
 		if x := req.refWithRole(rm.refRole); x != nil {
 			refs = appendUniqueRef(refs, resolvedRef{URL: firstNonEmpty(x.URL, x.RemoteURL), Remote: x.RemoteURL, ID: x.ID})
@@ -1187,7 +1187,7 @@ func (e *Engine) toolEditImage(ctx context.Context, stream *AGUIStream, req *Str
 	screen := ""
 	switch mode {
 	case "remove_bg":
-		// 模型输出不了透明通道：放到纯色幕布上，回来再抠成透明 PNG
+		// Ask for a solid backdrop and remove it locally when the model cannot produce an alpha channel.
 		screen = e.Storage.ScreenColorFor(src.URL)
 		prompt = cutoutPrompt(screen, strArg(args, "subject"), instruction)
 	case "retext":
@@ -1207,7 +1207,7 @@ func (e *Engine) toolEditImage(ctx context.Context, stream *AGUIStream, req *Str
 	default:
 		prompt = buildEditPrompt(mode, instruction, aspect, hasExtra, hasStyle)
 	}
-	// 原样发送：指令就是完整提示词（图 1 = 原图，之后按连接顺序是参考图）
+	// Send the full instruction verbatim, with the original first and references in connection order.
 	raw := mode == "edit" && boolArg(args, "raw", false)
 	wigIndex := -1
 	if raw {
@@ -1248,7 +1248,7 @@ func (e *Engine) toolEditImage(ctx context.Context, stream *AGUIStream, req *Str
 	} else if hasExtra && mode != "style_transfer" {
 		prompt = refRolePreamble(req, refs[before:], before) + prompt
 	}
-	// 透明底贴纸：模型画不出透明通道，让它画在纯色幕布上，回来按「智能抠图」的办法抠成透明 PNG
+	// For transparent stickers, key out the solid backdrop with the smart cutout algorithm.
 	if fields, _ := args["market_fields"].(map[string]any); screen == "" && strArg(args, "market_app") == "sticker_studio" && fields["paper"] == "transparent" {
 		screen = e.Storage.ScreenColorFor(src.URL)
 		prompt += "\n" + screenBackdrop(screen)
@@ -1317,19 +1317,19 @@ func (e *Engine) toolEditImage(ctx context.Context, stream *AGUIStream, req *Str
 			}
 			imgReq.ReferenceImages = append(imgReq.ReferenceImages, in)
 		}
-		// 原地编辑：校验模型确实用了原图（比例对得上），丢了参考图就换线路重试
+		// Verify the original aspect ratio and retry a dropped reference on another route.
 		var err error
-		// 原地修改类（改图、局部重绘、高清、改文字、去背景）结果应和原图结构相关；变体、扩图、换镜头本来就会变
+		// Local edits, inpainting, upscaling, text changes and cutouts should preserve structure. Variations, outpainting and reframing may change it.
 		var valid func([]byte) bool
 		switch mode {
 		case "edit", "inpaint", "upscale", "retext", "remove_bg":
-			// 原样发送的指令可能本来就要大改画面（例如「其余全部换成绿幕」），只靠签名和画幅判断丢图
+			// Raw instructions may replace most of the scene, so use only provenance and aspect ratio for this check.
 			if !raw && !recompose {
 				valid = e.relatedTo(src.URL)
 			}
 		default:
-			// 电商改图里原地修改的模式（换商品 / 换背景 / 消除…）同样要求和原图结构相关；克隆版式会重新构图，
-			// 但反过来用时图 1 就是版式，结果应和它结构相关
+			// Apply the structure check to local commerce edits. Layout transfer can reframe the source,
+			// except when image one is itself the layout to match.
 			if isReplace && (rm.inPlace || flipLayout) {
 				valid = e.relatedTo(src.URL)
 			}
@@ -1360,7 +1360,7 @@ func (e *Engine) toolEditImage(ctx context.Context, stream *AGUIStream, req *Str
 	}
 	result := e.imageResult(mode, imgs, prompt, instruction, usedModel, aspect, resolution, costUSD, refIDs(refs))
 	result["engine_prompt"] = prompt
-	// 只有真的抠成透明图才标记；抠图失败时结果是纯色幕布底，按普通图片显示
+	// Mark transparency only after successful extraction. Show failed cutouts with their solid backdrop.
 	if screen != "" && !e.isMock(apiKey) {
 		result["transparent"] = true
 	}
@@ -1905,7 +1905,7 @@ func (e *Engine) toolGenerateVideo(ctx context.Context, stream *AGUIStream, req 
 	if slices.Contains(sources, "look") && !guide.replaceGarment {
 		return nil, ErrVideoLook
 	}
-	// 人物 / 商品参考图：目录里不支持参考图的模型不传（R2V 模式下优先保留商品图和角色图）
+	// Pass references only to supported models. Prioritize product and identity views in R2V mode.
 	if len(sources) > 0 {
 		prompt = sources.bindCastMode(prompt, model, true, refPeople(req, refs), videoDirector(ctx))
 	} else {
@@ -1940,8 +1940,8 @@ func (e *Engine) toolGenerateVideo(ctx context.Context, stream *AGUIStream, req 
 			if hasLast {
 				return nil, errors.New("尾帧与参考音视频不能同时使用")
 			}
-			// Omni-Reference (R2V) 模式与首尾帧互斥：将所有参考视频/参考图放入 reference_* 数组，
-			// 分源复刻使用分析时的原速区间，其他视频任务继续使用原有的截取策略。
+			// R2V uses reference arrays instead of first and last frames.
+			// For split-source reproduction use the normal-speed analysis interval. Keep the existing clipping policy for other jobs.
 			ctx = withVideoCatalog(ctx, catalog)
 			var actualRefSec float64
 			for _, rv := range refVideos {
@@ -1979,7 +1979,7 @@ func (e *Engine) toolGenerateVideo(ctx context.Context, stream *AGUIStream, req 
 				vReq.ReferenceVideoSeconds = probed
 			}
 			if hasFirst {
-				// 避免在 R2V 模式漏掉用户绑定的首图（如商品图）：放入 reference_images 首位
+				// Place the bound opening image first in reference_images to retain it in R2V mode.
 				found := false
 				for _, r := range refs {
 					if r.URL == first.URL {
@@ -1993,8 +1993,8 @@ func (e *Engine) toolGenerateVideo(ctx context.Context, stream *AGUIStream, req 
 			}
 		} else {
 			if !hasFirst && len(refVideos) > 0 && len(refs) > 0 {
-				// 切换到不支持参考视频的模型（如 Veo 3.1 / Sora 2 / Grok）时平滑降级：
-				// 取第一张参考图（首帧或商品图）作为 I2V 起始帧继续生成。
+				// If the selected model lacks video references, fall back to image-to-video
+				// using the first reference, such as the opening frame or product image.
 				first, hasFirst = refs[0], true
 				refs = refs[1:]
 			}
@@ -2013,9 +2013,9 @@ func (e *Engine) toolGenerateVideo(ctx context.Context, stream *AGUIStream, req 
 				vReq.EndImageURL = in
 			}
 		}
-		// 视频模型的参考图：优先复用已有公网 HTTPS URL（R2 CDN 等）；本地私有模特照片（/storage/private/talents/...）
-		// 经 engineImage 转为 data:image/png（与生图/改图一致），由算汐 materialize_reference_images 自动落库为公网图，
-		// 确保无论真人模特原照还是 AI 模特多视图都不会在本地或线上被静默跳过。
+		// Reuse public HTTPS links whenever possible. For local private talent images,
+		// engineImage supplies PNG data URLs for SuanXi to materialize as accessible references.
+		// Keep both original photos and generated identity views available across deployments.
 		for i, r := range refs {
 			if detailed {
 				stream.ToolCallProgress(tcID, fmt.Sprintf("正在准备参考图 %d/%d…", i+1, len(refs)), 0)
@@ -2369,7 +2369,7 @@ func mockDims(aspect string) (int, int) {
 
 func (e *Engine) saveMockArtwork(ctx context.Context, userID, projectID int64, prompt, aspect string, idx int) persistedImage {
 	w, h := mockDims(aspect)
-	// 不出现紫色：只用蓝 / 天蓝 / 青 / 琥珀 / 石板灰，且蓝色不和红粉相邻
+	// Use blue, sky, cyan, amber and slate. Avoid purple and keep blue away from red and pink.
 	palettes := [][2]string{
 		{"#0ea5e9", "#14b8a6"},
 		{"#f59e0b", "#ef4444"},

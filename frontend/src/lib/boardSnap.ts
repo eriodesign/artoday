@@ -16,7 +16,7 @@ interface Match {
   at: number
 }
 
-// 边缘互相对齐，中心只对中心。偏移相同时优先标注最近的对象。
+// Match edges to edges and centers to centers. Break equal-offset ties in favor of the closest object.
 function closest(box: Rect, targets: Rect[], vertical: boolean, tolerance: number) {
   const pos = vertical ? 'x' : 'y'
   const size = vertical ? 'w' : 'h'

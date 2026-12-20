@@ -18,7 +18,7 @@ function credits(locale: TargetLocale, amount: string) {
   return amount + ' ' + creditUnitFor(locale, Number(amount))
 }
 
-// Names inside 「」 joined with 、 (slot labels, node titles), translated one by one.
+// Translate quoted lists of slot labels and node titles one item at a time.
 const QUOTES: Record<TargetLocale, [string, string, string]> = {
   en: ['“', '”', ', '], ko: ['‘', '’', ', '], ja: ['「', '」', '、'], es: ['«', '»', ', '], fr: ['« ', ' »', ', '], de: ['„', '“', ', '],
 }
@@ -27,7 +27,7 @@ function quoted(locale: TargetLocale, names: string, tr: (s: string) => string) 
   return names.split('、').map(n => open + tr(n.trim()) + close).join(sep)
 }
 
-// TemplateAppView: "先上传「商品图、模特图」，选择模特，写画面描述，填「卖点」".
+// TemplateAppView combines missing uploads, talent selection, descriptions and selling points.
 const MISSING_ACTIONS: Record<TargetLocale, { upload: (x: string) => string; talent: string; prompt: string; fill: (x: string) => string; say: (list: string[]) => string }> = {
   en: { upload: x => `upload ${x}`, talent: 'choose a model', prompt: 'write the scene description', fill: x => `fill in ${x}`, say: l => { const s = l.join(', '); return s[0].toUpperCase() + s.slice(1) + ' first' } },
   ko: { upload: x => `${x} 업로드`, talent: '모델 선택', prompt: '장면 설명 작성', fill: x => `${x} 입력`, say: l => `먼저 ${l.join(', ')}을(를) 해 주세요` },
@@ -46,7 +46,7 @@ function missingNote(locale: TargetLocale, text: string, tr: (s: string) => stri
   return a.say(list)
 }
 
-// "首页的 2 张图、3 项设置" → the counts in the interface language.
+// Localize home page image and setting counts.
 function prefillParts(locale: TargetLocale, text: string) {
   const sep = { en: ' and ', ko: ', ', ja: '、', es: ' y ', fr: ' et ', de: ' und ' }[locale]
   return text.split('、').map(part => {
@@ -58,7 +58,7 @@ function prefillParts(locale: TargetLocale, text: string) {
 }
 
 export const PATTERN_RULES: PatternRule[] = [
-  // StudioTopBar run confirmation: "运行此流程 · 6 步，预计 12 积分？" (the cost is already localized).
+  // StudioTopBar combines the step count and an already localized estimate when confirming a run.
   r(/^(.+?) · (\d+) 步，预计 (.+?)？$/, {
     en: (m, tr) => `${tr(m[1])} · ${m[2]} step${m[2] === '1' ? '' : 's'}, about ${m[3]}?`,
     ko: (m, tr) => `${tr(m[1])} · ${m[2]}단계, 약 ${m[3]}?`,
@@ -76,7 +76,7 @@ export const PATTERN_RULES: PatternRule[] = [
     fr: (m, tr) => missingNote('fr', m[0], tr),
     de: (m, tr) => missingNote('de', m[0], tr),
   }),
-  // TemplateAppView: "已带入首页的 2 张图、3 项设置，检查一下再开始。"
+  // TemplateAppView confirms the number of images and settings imported from home.
   r(/^已带入(.+?)的((?:\s*\d+ (?:张图|项设置))(?:、\s*\d+ (?:张图|项设置))*)，检查一下再开始。$/, {
     en: (m, tr) => `Filled in ${prefillParts('en', m[2])} from ${tr(m[1])}. Check them before you start.`,
     ko: (m, tr) => `${tr(m[1])}에서 ${prefillParts('ko', m[2])}을(를) 가져왔습니다. 시작하기 전에 확인하세요.`,
@@ -85,7 +85,7 @@ export const PATTERN_RULES: PatternRule[] = [
     fr: (m, tr) => `${prefillParts('fr', m[2])} repris depuis ${tr(m[1])}. Vérifiez-les avant de commencer.`,
     de: (m, tr) => `${prefillParts('de', m[2])} aus ${tr(m[1])} übernommen. Vor dem Start bitte prüfen.`,
   }),
-  // ModelCompareDialog: "「生成图像」改用 Nano Banana 3，下游用这张"
+  // ModelCompareDialog reports the new model and the selected downstream output.
   r(/^「(.+?)」改用 (.+?)(，下游用这张)?$/, {
     en: (m, tr) => `${QUOTES.en[0]}${tr(m[1])}${QUOTES.en[1]} now uses ${m[2]}${m[3] ? '; downstream steps use this image' : ''}`,
     ko: (m, tr) => `‘${tr(m[1])}’에서 ${m[2]} 사용${m[3] ? ', 다운스트림은 이 이미지 사용' : ''}`,
@@ -1464,7 +1464,7 @@ export const PATTERN_RULES: PatternRule[] = [
     fr: (m) => `${m[1]} importées ; ${m[2]} ignorées (trop petites, doublons ou inaccessibles)`,
     de: (m) => `${m[1]} importiert; ${m[2]} übersprungen (zu klein, doppelt oder nicht ladbar)`,
   }),
-  // Model swap results from the server (agent/modelswap.go): the kept part is 头发 / 服装 / 头发和服装 / 商品.
+  // Server model swaps in agent/modelswap.go may preserve hair, clothes, both or the product.
   r(/^模型重画了构图（对齐度\s*(-?\d+)%），没法贴回原图(.+?)像素；这张\2可能有变化，建议重试或换一个模型$/, {
     en: (m, tr) => `The model redrew the composition (alignment ${m[1]}%), so the original pixels (${tr(m[2])}) couldn't be pasted back and may have changed. Try again or use another model.`,
     ko: (m, tr) => `모델이 구도를 다시 그려(정렬도 ${m[1]}%) 원본 픽셀(${tr(m[2])})을 되붙일 수 없었습니다. 달라졌을 수 있으니 다시 시도하거나 다른 모델을 사용하세요.`,
@@ -1491,7 +1491,7 @@ export const PATTERN_RULES: PatternRule[] = [
   }),
   // App cards and run titles: an app or node name behind a fixed prefix or a running number.
   // Each steps aside (null) when the name has no translation.
-  // talent_pack summary from the server: "模特「Amara」· front / left profile".
+  // The server's talent_pack summary includes a person's name and a list of views.
   r(/^模特「(.+?)」\s*·\s*(.+)$/, {
     en: (m, tr) => `Model “${m[1]}” · ${tr(m[2])}`,
     ko: (m, tr) => `모델 ‘${m[1]}’ · ${tr(m[2])}`,
@@ -1503,10 +1503,10 @@ export const PATTERN_RULES: PatternRule[] = [
 
 ]
 
-// General rules around a translatable name ("打开…", "…输入", "… 第 N 张"). They run after the
-// number templates, so a registered template such as "批量 {0} 张目标 · 共用一次分析" always wins.
+// Apply general rules for names in open actions, inputs and indexed images after the
+// numeric templates so registered batch count templates always take precedence.
 export const LATE_PATTERN_RULES: PatternRule[] = [
-  // Board ports: "参考图 · 图片输入，拖到空白处添加上游" splits on " · "; the second half lands here.
+  // Board port text splits on the middle dot. Handle the input type and connection hint here.
   r(/^([^·]+?)输入，拖到空白处添加上游$/, {
     en: (m, tr) => `${tr(m[1]).replace(/\bImages\b/g, 'Image')} input · drag to an empty spot to add an upstream node`,
     ko: (m, tr) => `${tr(m[1])} 입력 · 빈 곳으로 끌어 업스트림 노드 추가`,
@@ -1515,7 +1515,7 @@ export const LATE_PATTERN_RULES: PatternRule[] = [
     fr: (m, tr) => `Entrée ${tr(m[1])} · faites glisser vers un espace vide pour ajouter un nœud en amont`,
     de: (m, tr) => `Eingang ${tr(m[1])} · in einen leeren Bereich ziehen, um einen vorgelagerten Knoten hinzuzufügen`,
   }),
-  // Result cards: "改图、贴回原图头发 等已完成。"
+  // Result cards list completed operations.
   r(/^(.+?)( 等)?已完成。$/, {
     en: (m, tr) => `Completed: ${m[1].split('、').map(tr).join(', ')}${m[2] ? ' and more' : ''}.`,
     ko: (m, tr) => `완료: ${m[1].split('、').map(tr).join(', ')}${m[2] ? ' 등' : ''}.`,
@@ -1524,7 +1524,7 @@ export const LATE_PATTERN_RULES: PatternRule[] = [
     fr: (m, tr) => `Terminé : ${m[1].split('、').map(tr).join(', ')}${m[2] ? ' et plus' : ''}.`,
     de: (m, tr) => `Fertig: ${m[1].split('、').map(tr).join(', ')}${m[2] ? ' und weitere' : ''}.`,
   }),
-  // "未命名画布的更多操作": a project or file name in front; user names stay as they are.
+  // Keep user-authored project or file names intact before the actions label.
   r(/^(.+?)的更多操作$/, {
     en: (m, tr) => { const x = tr(m[1].trim()); return x === m[1].trim() ? null : `More actions for ${x}` },
     ko: (m, tr) => { const x = tr(m[1].trim()); return x === m[1].trim() ? null : `${x} 추가 작업` },
@@ -1573,7 +1573,7 @@ export const LATE_PATTERN_RULES: PatternRule[] = [
     fr: (m, tr) => { const x = tr(m[1].trim()); return x === m[1].trim() ? null : `${x} · image ${m[2]}` },
     de: (m, tr) => { const x = tr(m[1].trim()); return x === m[1].trim() ? null : `${x} · Bild ${m[2]}` },
   }),
-  // "改图失败" on a canvas node, "添加商品图" / "填写新模特" in app forms and step lists.
+  // Handle failed node labels and form or step prompts to add images or select talent.
   r(/^([^·/→，：]+?)失败$/, {
     en: (m, tr) => { const x = tr(m[1].trim()); return x === m[1].trim() ? null : `${x} failed` },
     ko: (m, tr) => { const x = tr(m[1].trim()); return x === m[1].trim() ? null : `${x} 실패` },
@@ -1598,7 +1598,7 @@ export const LATE_PATTERN_RULES: PatternRule[] = [
     fr: (m, tr) => { const x = tr(m[1].trim()); return x === m[1].trim() ? null : `Renseigner ${x}` },
     de: (m, tr) => { const x = tr(m[1].trim()); return x === m[1].trim() ? null : `${x} ausfüllen` },
   }),
-  // Port labels: "参考图输入", "图片输出". Last on purpose, and it steps aside (null) when the
+  // Handle port input and output labels last. Return null when the
   // label has no translation, so later steps such as number templates still get their turn.
   r(/^(.+?)(输入|输出)$/, {
     en: (m, tr) => { const x = tr(m[1].trim()); return x === m[1].trim() ? null : `${x.replace(/\bImages\b/g, 'Image')} ${m[2] === '输入' ? 'input' : 'output'}` },

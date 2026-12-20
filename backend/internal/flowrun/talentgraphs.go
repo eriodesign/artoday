@@ -5,11 +5,11 @@ import (
 	"strings"
 )
 
-// 模特库的生成流程（服务端构建，前端不需要知道节点细节）：
-//   - candidates：一句话 → 身份描述（只写脸 / 肤 / 体型）→ 4 张正面棚拍候选
-//   - views：每个视图一项（并发）：模特身份包 → 按视图生成 → 身份质检（不过就重画一次）
-//   - video：360° 转身 / 动作片段，首帧 = 正面基准，参考 = 已通过视图
-// 结果由运行完成回调存进模特档案（handlers.talentAfterItem），关页也不会丢。
+// The server builds talent generation workflows so clients need no node details.
+//   - candidates builds a face, skin and body description and generates four front-facing studio portraits.
+//   - views generates each requested angle in parallel, checks identity and retries once on failure.
+//   - video starts a turn or motion clip from the frontal view and uses approved views as references.
+// handlers.talentAfterItem saves results to the profile even if the browser closes.
 
 // ViewInstructions: camera / pose wording per view. left / right = the side of the image the face points to.
 var ViewInstructions = map[string]string{

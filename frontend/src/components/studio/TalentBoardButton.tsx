@@ -8,8 +8,9 @@ import { useBoardStore } from '@/stores/board'
 import { useT } from '@/stores/locale'
 
 /**
- * 视频编辑器里的「模特库」：把模特的几张视图放到画布上（带模特 id，后端按同一个人处理），
- * 再交给调用方当角色 / 出镜人参考。真人模特没有生成视图时用原始照片。
+ * Add several library views to the video editor as one person using a shared talent ID. Return them as
+ * character or presenter references. Fall back to original photos for real people without generated
+ * views.
  */
 export function TalentBoardButton({ views, disabled, onAdded, size }: {
   views: TalentView[]

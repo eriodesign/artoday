@@ -3,8 +3,8 @@ import { OP_BY_TOOL } from '@/lib/opNodes'
 import type { Recipe } from '@/lib/recipes'
 import type { TemplateShape } from '@/lib/templateApp'
 
-// 品牌预设 → 表单参数（CLAUDE.md §35 N4）
-// 只填模板没有特意设定的参数（节点里的值等于默认值或没写）：「详情页 · 英文版」特意设了 English，预设的中文不会盖掉它。
+// Apply brand presets to form parameters.
+// Only fill unset or default parameters. Preserve an explicitly English template when the preset language is Chinese.
 
 const PLANNERS = new Set(['detail_page', 'compose_document', 'storyboard'])
 const KEYS: Array<keyof BrandPresetValues & string> = ['platform', 'language', 'text_style', 'resolution']
@@ -34,14 +34,14 @@ export function applyBrandPreset(recipe: Recipe, shape: TemplateShape, preset: B
     set(f.ref, f.spec.key, v)
     applied.push(`${f.ref}.${f.spec.key}`)
   }
-  // 文案语气不是表单字段：直接写进规划类步骤
+  // Apply tone directly to planning steps because it has no form field.
   if (preset.tone?.trim()) {
     for (const n of recipe.nodes) if (PLANNERS.has(n.tool)) set(n.ref, 'brand_tone', preset.tone.trim())
   }
   return { overrides, applied }
 }
 
-/** 画布里新建单个节点时：参数是默认值的才用预设 */
+/** Apply presets only to default values when creating a single canvas node. */
 export function presetArgsFor(tool: string, args: Record<string, any>, preset: BrandPresetValues | undefined) {
   if (!preset) return args
   const spec = OP_BY_TOOL[tool]

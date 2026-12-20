@@ -24,7 +24,7 @@ import (
 // DefaultDisplayName is the user-facing engine name used when none is configured.
 const DefaultDisplayName = config.DefaultEngineDisplayName
 
-// Client talks directly to the live production Suanxi AI Compute Hub
+// Client talks directly to the live SuanXi API
 // (default: https://api.suanxi.app). DisplayName is the only engine name
 // that may appear in user-visible text.
 type Client struct {
@@ -387,7 +387,7 @@ func (c *Client) AccountBalance(ctx context.Context, apiKey string) (*BalanceRes
 	}
 	var raw map[string]any
 	_ = json.Unmarshal(body, &raw)
-	// 网关字段是 available_usd（字符串）/ available_micro，旧字段名留作兼容
+	// Read available_usd as a string or available_micro. Keep legacy field names for compatibility.
 	bal := extractFloat(raw, "available_usd", -1)
 	if bal < 0 {
 		if micro := extractFloat(raw, "available_micro", -1); micro >= 0 {
@@ -694,7 +694,7 @@ func (c *Client) fetchPublicLlmsTxtModels(ctx context.Context) ([]ModelInfo, err
 		id := strings.TrimSpace(m[1])
 		mod := normalizeModality(strings.TrimSpace(m[2]))
 		code := strings.TrimSpace(m[3])
-		// 同一个 id 可能对应多条线路（不同 code），按 code 去重才能保留全部可选模型
+		// Multiple routes may share an ID. Deduplicate by code to keep every option.
 		if id == "" || code == "" || seen[code] {
 			continue
 		}
@@ -1274,7 +1274,7 @@ func (c *Client) GenerateVideo(ctx context.Context, apiKey string, reqBody Video
 			reqBody.EndImageURL = reqBody.LastFrameURL
 		}
 	} else {
-		// 参考视频/音频模式与首尾帧互斥，清理帧字段防止上游拒单
+		// Clear first and last frames when using video or audio references. The upstream modes are mutually exclusive.
 		reqBody.SourceImageURL = ""
 		reqBody.EndImageURL = ""
 	}

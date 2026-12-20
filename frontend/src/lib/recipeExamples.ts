@@ -4,10 +4,9 @@ import { finalRefs } from '@/lib/templateApp'
 import { APP_EXAMPLE_DATA, CONTACT_SHEET_DATA, GENERATED_EXAMPLES, HAND_PICKED_EXAMPLES } from '@/lib/recipeExamplesData'
 
 /**
- * 模板卡片的示例与「将产出」示意（界面打磨 P2 / P4）。
- *
- * 示例图只用**这个模板（或同一条链路）真实跑出来的结果**（数据在 recipeExamplesData.ts，图在 `public/examples/`）。
- * 没有真实示例的模板不配图，画一个按成品规格（张数、比例、长图屏数、页数、视频）推导出来的示意，不拿别的结果冒充。
+ * Show only real outputs from this template or its exact workflow. Examples live in recipeExamplesData.ts
+ * and public/examples/. When no sample exists, diagram the specified count, ratio, sections, pages or
+ * video.
  */
 
 export interface RecipeExample {
@@ -17,21 +16,21 @@ export interface RecipeExample {
 
 export const RECIPE_EXAMPLES: Record<string, RecipeExample> = { ...GENERATED_EXAMPLES, ...HAND_PICKED_EXAMPLES }
 
-/** 封装好的应用（不是画布模板）的示例 */
+/** Examples for dedicated apps. */
 export const APP_EXAMPLES: Record<string, RecipeExample> = APP_EXAMPLE_DATA
 
-/** 登录页印样：模特视图、实拍、成品 */
+/** Sign-in page samples include talent views, original photos and outputs. */
 export const CONTACT_SHEET = CONTACT_SHEET_DATA
 
 export type OutputKind = 'image' | 'long' | 'slides' | 'doc' | 'video' | 'text'
 
-/** 成品的一种规格：几张、什么比例；长图带屏数 */
+/** One output specification describes a count and ratio, plus the section count for long images. */
 export interface OutputSpec {
   kind: OutputKind
   count: number
-  /** 宽 / 高 */
+  /** Width divided by height. */
   aspect: number
-  /** 长图的屏数 */
+  /** Number of sections in a long image. */
   sections?: number
   label: string
 }
@@ -56,8 +55,8 @@ const ratioLabel = (a: number) => {
 }
 
 /**
- * 从模板的终点节点推导成品规格（`args` 可传表单里改过的参数）：
- * 拼接 → 长图（屏数取上游详情页 / 切图）；详情页 → N 屏；图文策划 → N 页；视频；白底排版 → 方图；生图 → 张数 × 比例；改图 → 每张输入一张。
+ * Infer outputs from terminal nodes and any form overrides in args. Account for stitched sections,
+ * product screens, document pages, videos, square listings, image batches and one edit per input.
  */
 export function recipeOutputs(recipe: Recipe, argsOf: (ref: string) => Record<string, any> = (ref) => recipe.nodes.find((n) => n.ref === ref)?.args ?? {}): OutputSpec[] {
   const byRef = new Map(recipe.nodes.map((n) => [n.ref, n]))
@@ -129,13 +128,13 @@ export function recipeOutputs(recipe: Recipe, argsOf: (ref: string) => Record<st
         break
       default: {
         const c = n.tool === 'generate_image' ? num(a.count, 1) : 1
-        // 批量端口上的改图：每张输入出一张
+        // Batch image edits produce one result per input.
         const batch = n.links.some((l) => l.from.startsWith('in:') && OP_BY_TOOL[n.tool]?.inputs.find((p) => p.key === l.port)?.batch)
         specs.push({ kind: 'image', count: c, aspect: ratio(a.aspect_ratio, 3 / 4), label: batch ? '每张输入出 1 张' : '' })
       }
     }
   }
-  // 并列的同规格成品合并（主图套图 = 4 张 1:1）；没写规格说明的按「N 张 比例」补上
+  // Combine identical parallel formats and fill in missing labels from the count and ratio.
   const merged: OutputSpec[] = []
   for (const s of specs) {
     const last = merged[merged.length - 1]
@@ -151,7 +150,7 @@ export function recipeOutputs(recipe: Recipe, argsOf: (ref: string) => Record<st
   return merged
 }
 
-/** 一句话的成品说明：「4 张 1:1」「750 宽长图 · 5 屏 + 4 张 3:4」 */
+/** Summarize image counts, ratios, long image widths and section counts in one line. */
 export function outputsLabel(specs: OutputSpec[]) {
   return specs.map((s) => s.label).filter(Boolean).join(' + ')
 }

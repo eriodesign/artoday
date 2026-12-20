@@ -1,5 +1,5 @@
--- 服务端流程运行（应用 / 模特库生成）：一次运行 = 一张流程图 × 若干项（每张图一项），
--- 每一步一行记录（并行分支互不覆盖；从某一步重跑时把下游标成 superseded）。
+-- Each server run applies a graph to a batch of items, one per image.
+-- A row per step isolates parallel branches. A rerun marks downstream steps as superseded.
 -- Re-runnable: IF NOT EXISTS guards the table creates.
 CREATE TABLE IF NOT EXISTS `ai_flow_runs` (
   `id`            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

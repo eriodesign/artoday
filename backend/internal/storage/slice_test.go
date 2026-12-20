@@ -24,7 +24,7 @@ func sectionsImage(w int, sections []int, bandH int, cols []color.NRGBA) *image.
 		c := cols[i%len(cols)]
 		for yy := y; yy < y+sh; yy++ {
 			for x := 0; x < w; x++ {
-				d := uint8((x*7 + yy*3) % 60) // 纹理：每一行都不是纯色
+				d := uint8((x*7 + yy*3) % 60) // Every row contains texture.
 				img.SetNRGBA(x, yy, color.NRGBA{c.R - min(c.R, d), c.G - min(c.G, d/2), c.B - min(c.B, d/3), 255})
 			}
 		}
@@ -53,36 +53,36 @@ func TestSliceCountAndHeight(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 默认等分 4 段，覆盖整张图且首尾相接
+	// Default to four equal sections with continuous coverage.
 	if info.Mode != "count" || len(rects) != 4 || rects[0].Min.Y != 0 || rects[3].Max.Y != 1000 || rects[1].Min.Y != rects[0].Max.Y || rects[2].Dx() != 300 {
 		t.Fatalf("count default: %v %+v", rects, info)
 	}
 	if rects, _, _ := SliceRanges(img, SliceOptions{Count: 3}); len(rects) != 3 || rects[0].Dy() != 333 || rects[1].Dy() != 334 {
 		t.Fatalf("count 3: %v", rects)
 	}
-	// count 夹在 2–14
+	// Clamp count to 2–14.
 	if rects, _, _ := SliceRanges(img, SliceOptions{Count: 1}); len(rects) != 2 {
 		t.Fatalf("count clamps to 2: %d", len(rects))
 	}
 	if rects, _, _ := SliceRanges(img, SliceOptions{Count: 50}); len(rects) != 14 {
 		t.Fatalf("count clamps to 14: %d", len(rects))
 	}
-	// 按高度：1000 / 300 → 300 300 300 100
+	// A 1000 px image at height 300 splits into 300, 300, 300 and 100.
 	rects, info, _ = SliceRanges(img, SliceOptions{Mode: "height", Size: 300})
 	if got := lengths(rects, false); len(got) != 4 || got[0] != 300 || got[3] != 100 || info.Mode != "height" || info.Size != 300 || info.Enlarged {
 		t.Fatalf("height 300: %v %+v", got, info)
 	}
-	// 剩下不到一成（1000 = 4×245 + 20）并进最后一段
+	// Merge a remainder under 10% into the last section (1000 = 4 × 245 + 20).
 	if got := lengths(must(SliceRanges(img, SliceOptions{Mode: "height", Size: 245})), false); len(got) != 4 || got[3] != 265 {
 		t.Fatalf("short remainder should join the last piece: %v", got)
 	}
-	// 高度低于下限按 200；段数超过上限时加长每段
+	// Enforce a minimum height of 200 and increase it as needed to respect the section count limit.
 	tall := solid(100, 6000, color.NRGBA{0, 0, 0, 255})
 	rects, info, _ = SliceRanges(tall, SliceOptions{Mode: "height", Size: 50, MaxPieces: 10})
 	if len(rects) != 10 || !info.Enlarged || info.Size != 600 {
 		t.Fatalf("height capped by max pieces: %d %+v", len(rects), info)
 	}
-	// 横向：从左到右切成竖条
+	// Slice horizontally into vertical strips from left to right.
 	wide := solid(1200, 200, color.NRGBA{10, 10, 10, 255})
 	rects, _, _ = SliceRanges(wide, SliceOptions{Horizontal: true, Count: 3})
 	if len(rects) != 3 || rects[0] != image.Rect(0, 0, 400, 200) || rects[2] != image.Rect(800, 0, 1200, 200) {
@@ -98,7 +98,7 @@ func must(r []image.Rectangle, _ SliceInfo, err error) []image.Rectangle {
 }
 
 func TestSliceAutoFindsWhiteBands(t *testing.T) {
-	// 3 段内容（各 400px）之间是 40px 的白色留白带 → 在留白中间切成 3 段
+	// Separate three 400 px sections at the centers of their 40 px white gaps.
 	img := sectionsImage(300, []int{400, 400, 400}, 40, sectionCols)
 	rects, info, err := SliceRanges(img, SliceOptions{Mode: "auto"})
 	if err != nil {
@@ -108,28 +108,28 @@ func TestSliceAutoFindsWhiteBands(t *testing.T) {
 	if info.Mode != "auto" || info.Fallback || info.Bands != 2 || len(got) != 3 {
 		t.Fatalf("auto: %v %+v", got, info)
 	}
-	// 切口在留白带中间：400 + 20
+	// Place the cut in the middle of the gap at 400 + 20.
 	if rects[0].Max.Y != 420 || rects[1].Max.Y != 860 || rects[2].Max.Y != 1280 {
 		t.Fatalf("cuts should sit in the middle of the bands: %v", rects)
 	}
-	// 太薄的留白（小于 min_gap）不算分隔 → 识别不到，退回等分
+	// Ignore gaps below min_gap and fall back to equal sections if none qualify.
 	thin := sectionsImage(300, []int{400, 400, 400}, 8, sectionCols)
 	rects, info, _ = SliceRanges(thin, SliceOptions{Mode: "auto", Count: 3})
 	if !info.Fallback || info.Mode != "count" || len(rects) != 3 {
 		t.Fatalf("thin bands should fall back to equal pieces: %d %+v", len(rects), info)
 	}
-	// 段内的小留白切出来的碎段（< 150px / 8%）并到相邻段：第二段里 60px 的小块不会单独成段
+	// Merge small fragments under the 150 px or 8% threshold. Keep the 60 px block within section two.
 	img = sectionsImage(300, []int{500, 60, 440, 500}, 30, sectionCols)
 	rects, info, _ = SliceRanges(img, SliceOptions{Mode: "auto"})
 	if got := lengths(rects, false); len(got) != 3 || info.Bands != 3 {
 		t.Fatalf("short piece should merge into a neighbour: %v %+v", got, info)
 	}
-	// 段数上限：留白带很多时去掉最窄的几刀
+	// Enforce the section limit by discarding cuts at the narrowest gaps.
 	many := sectionsImage(200, []int{300, 300, 300, 300, 300, 300}, 30, sectionCols)
 	if rects, _, _ := SliceRanges(many, SliceOptions{Mode: "auto", MaxPieces: 4}); len(rects) != 4 {
 		t.Fatalf("auto capped at max pieces: %d", len(rects))
 	}
-	// 横向也能识别竖直留白带
+	// Detect vertical gaps when slicing horizontally.
 	side := image.NewNRGBA(image.Rect(0, 0, img.Rect.Dy(), 300))
 	for y := 0; y < img.Rect.Dy(); y++ {
 		for x := 0; x < 300; x++ {
@@ -193,7 +193,7 @@ func TestSliceImageStoresPieces(t *testing.T) {
 	if err != nil || !strings.HasSuffix(tiles[3].URL, ".png") || last.NRGBAAt(2050, 4) != grid.NRGBAAt(4100, 8) {
 		t.Fatalf("last pixel changed: %v", err)
 	}
-	// 不透明 → JPEG
+	// Use JPEG for opaque output.
 	files, info, err := s.SliceImage(save(sectionsImage(300, []int{400, 400, 400}, 40, sectionCols)), SliceOptions{Mode: "auto"}, "generated")
 	if err != nil {
 		t.Fatal(err)
@@ -213,10 +213,10 @@ func TestSliceImageStoresPieces(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c := out.NRGBAAt(150, 220); c.G < 100 || c.R > 80 { // 第二段是绿色内容
+	if c := out.NRGBAAt(150, 220); c.G < 100 || c.R > 80 { // The second section is green.
 		t.Fatalf("second piece should be the green section: %v", c)
 	}
-	// 带透明 → PNG
+	// Use PNG for transparent output.
 	clear := solid(200, 600, color.NRGBA{20, 120, 200, 128})
 	files, _, err = s.SliceImage(save(clear), SliceOptions{Count: 2}, "generated")
 	if err != nil {
@@ -225,7 +225,7 @@ func TestSliceImageStoresPieces(t *testing.T) {
 	if len(files) != 2 || !strings.HasSuffix(files[0].URL, ".png") || files[1].Height != 300 {
 		t.Fatalf("alpha pieces: %+v", files)
 	}
-	// 超过 4000 万像素直接拒绝（只看文件头，不解码）
+	// Reject images over 40 megapixels by reading the header before decoding.
 	if _, _, err := s.SliceImage(s.saveHeaderOnlyPNG(t, 8000, 6000), SliceOptions{}, "generated"); err == nil || !strings.Contains(err.Error(), "4000 万像素") {
 		t.Fatalf("huge image must be refused: %v", err)
 	}
@@ -239,7 +239,7 @@ func (s *Service) saveHeaderOnlyPNG(t *testing.T, w, h int) string {
 	ihdr := make([]byte, 13)
 	binary.BigEndian.PutUint32(ihdr[0:], uint32(w))
 	binary.BigEndian.PutUint32(ihdr[4:], uint32(h))
-	ihdr[8], ihdr[9] = 8, 2 // 8 位 RGB
+	ihdr[8], ihdr[9] = 8, 2 // Eight-bit RGB.
 	_ = binary.Write(&buf, binary.BigEndian, uint32(len(ihdr)))
 	chunk := append([]byte("IHDR"), ihdr...)
 	buf.Write(chunk)
@@ -251,7 +251,7 @@ func (s *Service) saveHeaderOnlyPNG(t *testing.T, w, h int) string {
 	return sf.URL
 }
 
-// 每段内部也有和本段底色相同的大片留白（标题和图片之间）：只能在段与段之间的白色分隔条下刀，不能把一段切开
+// Large spaces inside a section share its background color. Cut only at the white bars between sections.
 func TestSliceAutoIgnoresGapsInsideSections(t *testing.T) {
 	img := image.NewNRGBA(image.Rect(0, 0, 750, 2700))
 	fill := func(x0, y0, x1, y1 int, c color.NRGBA) {
@@ -266,8 +266,8 @@ func TestSliceAutoIgnoresGapsInsideSections(t *testing.T) {
 	y := 0
 	for _, c := range cols {
 		fill(0, y, 750, y+860, c)
-		fill(80, y+120, 670, y+420, color.NRGBA{245, 235, 215, 255})  // 文字块
-		fill(260, y+480, 490, y+760, color.NRGBA{250, 250, 250, 255}) // 商品图
+		fill(80, y+120, 670, y+420, color.NRGBA{245, 235, 215, 255})  // Text block.
+		fill(260, y+480, 490, y+760, color.NRGBA{250, 250, 250, 255}) // Product image.
 		y += 920
 	}
 	rects, info, err := SliceRanges(img, SliceOptions{Mode: "auto"})

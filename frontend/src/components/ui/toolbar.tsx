@@ -3,8 +3,8 @@ import { Slot } from '@radix-ui/react-slot'
 import { cn } from '@/lib/utils'
 
 /**
- * 浮动工具条（设计稿 .dock）：纸面 + 1px 细线、6px 圆角、4px 内边距，按钮之间 2px。
- * 按钮 32px；选中项是面板色底 + 深橄榄图标。常用操作带 12px 文字，其余只放图标并给 aria-label。
+ * Floating toolbar with 32 px buttons and 2 px gaps. Highlight selected actions in olive. Label common
+ * actions and provide accessible names for icon buttons.
  */
 export function Toolbar({ className, vertical, ...rest }: React.HTMLAttributes<HTMLDivElement> & { vertical?: boolean }) {
   return (
@@ -23,13 +23,13 @@ export function Toolbar({ className, vertical, ...rest }: React.HTMLAttributes<H
 }
 
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  /** 无障碍名称 + 悬停提示；showLabel 时也是可见文字 */
+  /** Accessible name and tooltip, also visible when showLabel is enabled. */
   label: string
   showLabel?: boolean
   active?: boolean
   danger?: boolean
   asChild?: boolean
-  /** 文字后面的补充（例如等宽的预计费用） */
+  /** Optional suffix such as a monospaced cost estimate. */
   suffix?: React.ReactNode
 }
 

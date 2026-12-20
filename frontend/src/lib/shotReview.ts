@@ -29,7 +29,7 @@ export function switchShotRun(shot: StoryShot, next: ShotRun): StoryShot {
   return { ...shot, ...next, previous, confirmedKey: undefined }
 }
 
-// 旧版仅能恢复脚本、时长和任务引用。首帧变化后仍允许查看历史，不能把旧片当成新片。
+// Older runs restore only the script, duration and job reference. Keep history accessible when a new first frame invalidates the old output.
 export function restoreShotRun(url: string, shot: StoryShot, next: ShotRun) {
   if (!next.versionKey) return
   try {

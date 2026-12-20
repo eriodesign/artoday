@@ -9,10 +9,10 @@ import (
 	"creator-backend/internal/skills"
 )
 
-// Skill 技能管理接口：
-//   - 平台系统级 Skill（scope = system）：由平台管理员通过 /api/admin/skills 维护，全平台用户可见可用；
-//     普通用户可通过 /api/skills/{id}/preference 单独开启/停用或置顶，也可 /fork 复制一份为自己的账户级 Skill。
-//   - 账户级 Skill（scope = user）：每个登录用户通过 /api/skills 自由创建、编辑、导入导出和删除，仅本人可见生效。
+// Skill management endpoints.
+//   - Admins maintain system skills at /api/admin/skills. All users can see and use them.
+// Use /api/skills/{id}/preference to enable, disable or pin a skill, or /fork to make a private copy.
+//   - Users manage private skills at /api/skills, including creation, editing, import, export and deletion.
 
 func writeSkillErr(w http.ResponseWriter, err error) {
 	if ve, ok := skills.AsValidationError(err); ok {

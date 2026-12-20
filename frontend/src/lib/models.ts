@@ -4,11 +4,9 @@ import { useAuthStore } from '@/stores/auth'
 import { creditUnitFor, intlLocaleFor } from '@/i18n'
 import { currentLocale, t } from '@/stores/locale'
 /**
- * 引擎模型目录归一化：把网关返回的原始模型条目整理成 UI 可直接使用的选项。
- *
- * - 统一使用 `code` 作为请求时的模型标识（同一个 id 可能对应多条线路）。
- * - 展示名去掉上游渠道前缀，只保留模型家族与版本，并标注所属厂商。
- * - 能力（多图参考、首尾帧、仅图生视频、工具调用）以后端字段为准，缺失时按命名推断。
+ * Normalize the model catalog for display. Send code because routes may share an ID. Strip routing
+ * prefixes from display names. Prefer explicit capability fields for references, frame support and tool
+ * use, then infer missing values from names.
  */
 
 export type Modality = 'text' | 'vision' | 'image' | 'video' | 'audio'
@@ -67,23 +65,23 @@ export interface ModelOption {
   maxRefs: number
   /** Video models may explicitly disallow images. Older catalogs omit this field. */
   referenceImageLimit?: number
-  /** 最多支持几条参考视频（0 = 不支持视频直参考，自动走拆解+首帧方案） */
+  /** Maximum reference videos. Zero uses analysis and a first frame instead of direct video input. */
   maxReferenceVideos: number
-  /** 最多支持几条参考音频 */
+  /** Maximum reference audio tracks. */
   maxReferenceAudios: number
-  /** 参考视频总时长上限（秒） */
+  /** Maximum total duration of video references in seconds. */
   maxReferenceVideoSeconds: number
-  /** 上游是否按「生成时长 + 参考视频时长」叠加计费 */
+  /** Whether billing adds reference duration to generated video duration. */
   billReferenceVideo: boolean
-  /** 只能图生视频（必须提供首帧） */
+  /** Image-to-video only. A first frame is required. */
   requiresImage: boolean
-  /** 支持首尾帧（end frame） */
+  /** Supports both start and end frames. */
   endFrame: boolean
-  /** 文本模型是否支持工具调用（智能体规划需要） */
+  /** Whether a text model supports tool calls for agent planning. */
   tools: boolean
   vision: boolean
   fast: boolean
-  /** 引擎在该模态下的默认模型（「自动」时实际使用它） */
+  /** Default model for the modality used by automatic selection. */
   isDefault: boolean
   family?: string
   roles?: string[]
@@ -93,7 +91,7 @@ export interface ModelOption {
   durations?: number[]
 }
 
-/** 「自动」= 交给后端按模态选择默认模型 */
+/** Let the backend choose the default model for this modality. */
 export const AUTO_MODEL = ''
 
 const UPPER_WORDS: Record<string, string> = {
@@ -382,7 +380,7 @@ export function formatCost(usd: number | null | undefined, unit = true): string 
   return amount.toLocaleString(intlLocaleFor(loc)) + (unit ? ' ' + creditUnitFor(loc, amount) : '')
 }
 
-/** 美元原值（只给调试 / 管理用，界面上一律用 formatCost） */
+/** Raw USD value for debugging and administration. Use formatCost for display. */
 export function formatUsd(v: number | null | undefined): string {
   if (v == null || !Number.isFinite(v)) return '—'
   if (v === 0) return '$0'
@@ -412,7 +410,7 @@ export function modelNameForCode(models: ModelOption[], code: unknown, fallback 
   return modelDisplay(findModel(models, code), code)
 }
 
-/** 智能体规划默认模型：目录里 `agent` 角色的模型优先，其次任何能调用工具的对话模型。 */
+/** Prefer the catalog's agent role for planning, then any chat model with tool support. */
 export function pickDefaultAgentModel(models: ModelOption[]): string {
   const planners = models.filter((m) => m.modality === 'text' && m.tools)
   return (planners.find((m) => m.roles?.includes('agent')) ?? planners[0])?.code ?? AUTO_MODEL

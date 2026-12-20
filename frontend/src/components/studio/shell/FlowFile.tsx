@@ -9,7 +9,7 @@ import { recipeFromOps } from '@/lib/recipes'
 import { toast } from '@/lib/toast'
 import type { OpElement } from '@/types/board'
 
-/** 存为我的应用要保存的节点：选中了节点就存选中的，否则存整个流程 */
+/** Save selected nodes to My Apps or the entire workflow if none are selected. */
 export function saveTargets(scope?: Set<string>): { target: OpElement[]; picked: boolean; total: number } {
   const st = useBoardStore.getState()
   const ops = st.elements.filter((e): e is OpElement => e.kind === 'op' && (!scope || scope.has(e.id)))
@@ -17,7 +17,7 @@ export function saveTargets(scope?: Set<string>): { target: OpElement[]; picked:
   return { target: picked.length ? picked : ops, picked: picked.length > 0, total: ops.length }
 }
 
-/** 存为我的应用（弹窗）：素材变成插槽，套用时按顺序接上 */
+/** Turn assets into ordered slots when saving an app for reuse. */
 export function SaveAppDialog({ open, onOpenChange, targets }: { targets?: Set<string>; open: boolean; onOpenChange: (v: boolean) => void }) {
   const [name, setName] = useState('')
   const { target, picked, total } = saveTargets(targets)
@@ -49,7 +49,7 @@ export function SaveAppDialog({ open, onOpenChange, targets }: { targets?: Set<s
   )
 }
 
-/** 流程 JSON 导出（CLAUDE.md §35 T4） */
+/** Export the workflow as JSON. */
 export function exportFlowJson(targets?: Set<string>) {
   const { target } = saveTargets(targets)
   if (!target.length) { toast.error('画布上还没有节点'); return }
@@ -57,7 +57,7 @@ export function exportFlowJson(targets?: Set<string>) {
   if (r) downloadRecipeJson(r)
 }
 
-/** 流程 JSON 导入：选中的素材按顺序接到插槽上 */
+/** Import workflow JSON and connect selected assets to slots in order. */
 export function useFlowJsonImport() {
   const ref = useRef<HTMLInputElement>(null)
   const input = (

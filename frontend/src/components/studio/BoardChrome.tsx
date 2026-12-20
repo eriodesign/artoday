@@ -87,9 +87,8 @@ function OverlapRepair() {
 }
 
 /**
- * 画布四周的控件（设计稿 04 / 06）：
- * 左上 = 来源关系、撤销、重做（画布）或 添加节点（节点工作流）；右上 = 素材库 或 连线图例 + 运行历史；
- * 左侧 = 选择、平移、画板、文字和图片，左下 = 缩放（上方的画布概览由 BoardCanvas 画，开关是 studioUi.showMinimap）。
+ * Canvas controls include history and provenance or workflow node creation, the asset library or
+ * connection legend, tools and zoom. BoardCanvas draws the minimap when studioUi.showMinimap is set.
  */
 export function BoardChrome({ spaceDown, libraryAt, setLibraryAt }: {
   spaceDown: boolean
@@ -125,7 +124,7 @@ export function BoardChrome({ spaceDown, libraryAt, setLibraryAt }: {
   return (
     <>
       <DraftUpload />
-      {/* 顶部 */}
+      {/* Top controls. */}
       <div className="canvas-top-tools pointer-events-none absolute left-3 right-3 top-3 z-40 flex flex-wrap items-start justify-between gap-2">
         <div className="pointer-events-auto flex flex-wrap items-center gap-2">
           <Popover open={paletteOpen} onOpenChange={setPaletteOpen}>
@@ -206,7 +205,7 @@ export function BoardChrome({ spaceDown, libraryAt, setLibraryAt }: {
         </div>
       </div>
 
-      {/* 底部 */}
+      {/* Bottom controls. */}
       <div className="canvas-footer pointer-events-none absolute bottom-[15px] left-4 right-4 z-40 flex items-end justify-between gap-2">
         <Dock label="画布工具">
           <DockButton
@@ -314,7 +313,7 @@ export function BoardChrome({ spaceDown, libraryAt, setLibraryAt }: {
   )
 }
 
-/** 画板图标（设计稿的 # 形） */
+/** Hash-shaped artboard icon. */
 function FrameIcon() {
   return (
     <svg
@@ -333,7 +332,7 @@ function FrameIcon() {
   )
 }
 
-/** 图片：上传 / 素材库 / 商品链接导入 / 套用应用 */
+/** Upload an image, pick an asset, import a product link or apply an app. */
 function AddImageMenu({ onUpload, onLibrary, onApps, onSketch }: {
   onUpload: () => void; onLibrary: () => void; onApps: () => void; onSketch: () => void
 }) {

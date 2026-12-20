@@ -52,7 +52,7 @@ func (m *memWindow) allow(uid int64, max int, window time.Duration) (bool, int) 
 		return false, int(window-now.Sub(list[0]))/int(time.Second) + 1
 	}
 	m.hits[uid] = append(list, now)
-	if len(m.hits) > 10000 { // 防止长期运行时 map 无限增长：清掉已过期的用户
+	if len(m.hits) > 10000 { // Remove expired entries to bound map growth in long-running processes.
 		for k, v := range m.hits {
 			if len(v) == 0 || now.Sub(v[len(v)-1]) >= window {
 				delete(m.hits, k)

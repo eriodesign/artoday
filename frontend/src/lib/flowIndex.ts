@@ -1,11 +1,9 @@
 import type { BoardElement, OpElement } from '@/types/board'
 
 /**
- * 从画布数据推导流程关系（不单独存）：
- * - producer：产出 → 生成它的 AI 节点
- * - intermediate：被下游节点用掉的产出（绿幕、遮罩、提示词…）。作品视图里收起，只在流程视图出现。
- *   上传的原图、手动添加的元素永远不是中间结果；同一节点的多个版本只要下游跟随这个节点，就都算过程产物。
- * - chain(id)：生成这张图经过的全部节点（含上游），按执行顺序排列
+ * Derive workflow relations from the canvas. producer maps outputs to nodes. intermediate hides consumed
+ * results in the output view, including followed versions but excluding uploads and manual elements.
+ * chain(id) returns upstream and producing nodes in execution order.
  */
 export interface FlowIndex {
   producer: Map<string, OpElement>
@@ -46,34 +44,34 @@ export function buildFlowIndex(elements: BoardElement[]): FlowIndex {
   return { producer, intermediate, chain }
 }
 
-/** 作品视图里要不要显示这个元素：AI 节点和中间结果不显示 */
+/** Hide AI nodes and intermediate results from the outputs view. */
 export function visibleInDesign(el: BoardElement, index: FlowIndex) {
   return el.kind !== 'op' && !index.intermediate.has(el.id)
 }
 
-/** 产出这个元素的 AI 节点（生成步骤） */
+/** The AI node that produced this element. */
 export function producerOf(id: string | undefined, elements: BoardElement[]): OpElement | undefined {
   if (!id) return undefined
   return elements.find((e): e is OpElement => e.kind === 'op' && e.outputIds.includes(id))
 }
 
-/** 作品视图里一次生成的「来源 → 成品」关系（界面打磨 C1 / C3） */
+/** A source-to-output relationship for one generation in the outputs view. */
 export interface DesignRelation {
-  /** 产出成品的那一步 */
+  /** The step that produced the final output. */
   op: OpElement
-  /** 作品视图里看得到的成品（按位置从左到右） */
+  /** Visible outputs ordered from left to right. */
   outputs: string[]
-  /** 作品视图里看得到的来源素材：顺着上游一直找到上传的原图等（中间结果、隐藏的步骤跳过） */
+  /** Trace upstream to visible sources such as uploads, skipping intermediate outputs and hidden steps. */
   sources: string[]
-  /** 链路里「模特」步骤选的模特 */
+  /** The person selected by the talent step in the chain. */
   talentIds: string[]
-  /** 链路上的生成步骤（按执行顺序，不含「模特」「提示词模板」这类准备步骤） */
+  /** Generation steps in execution order, excluding setup such as talent and prompt templates. */
   steps: OpElement[]
 }
 
 /**
- * 作品视图把 AI 步骤和中间结果收起来了，原图和成品之间看不出关系：这里按节点数据推导「哪些看得到的素材做出了哪些看得到的成品」。
- * 每个产出可见成品的步骤一组；来源顺着输入往上找（上游节点 → 它的输入；中间结果 → 产出它的节点），直到碰到作品视图里可见的元素。
+ * Group visible outputs by producing step. Trace each input through hidden nodes and intermediate outputs
+ * until a visible source is found, preserving provenance in the simplified outputs view.
  */
 export function designRelations(elements: BoardElement[], index = buildFlowIndex(elements)): DesignRelation[] {
   const byId = new Map(elements.map((e) => [e.id, e]))

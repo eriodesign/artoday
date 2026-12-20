@@ -1,6 +1,6 @@
 -- Workflow → App mode. When `is_app=1`, the canvas chrome hides and a
--- simple form is rendered against `app_config_json` so non-builders (运营 /
--- 设计师) can re-run the flow without seeing the graph.
+-- simple form uses app_config_json so operators and designers
+-- can rerun the workflow without opening the graph.
 --
 -- app_config_json shape (all fields optional; sensible defaults derived from
 -- graph if absent):

@@ -8,9 +8,9 @@ import (
 	"creator-backend/internal/pubid"
 )
 
-// 模特私有文件的目录：/storage/private/talents/{talent}/…
-// 新文件的目录名是对外 id（pubid.Encode），不暴露自增主键；早期（和本机开发数据里）的文件在数字目录下，
-// 读取、签名、归属校验、删除都同时认这两种目录。
+// Private talent files live under /storage/private/talents/{talent}/…
+// New directories use pubid.Encode to hide numeric keys. Legacy and local development files may still use numeric directories.
+// Reading, signing, ownership checks and deletion support both formats.
 
 // TalentURLPrefix is the URL prefix of every talent's private files.
 const TalentURLPrefix = PrivatePrefix + "talents/"

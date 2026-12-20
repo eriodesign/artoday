@@ -3,15 +3,16 @@ import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 
 /**
- * 平台页面容器（设计稿 .workspace）：最宽 1530，左右 55px（手机 16px），上 30 下 48。
+ * Workspace container up to 1530 px wide with 55 px side gutters (16 px on mobile) and 30 px top and 48
+ * px bottom spacing.
  */
 export function Workspace({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('mx-auto max-w-[1460px] px-4 pb-11 pt-[34px] sm:px-[26px] xl:px-11', className)}>{children}</div>
 }
 
 /**
- * 页头（设计稿 .workspace h1）：40px 粗体紧字距标题 + 一行 14px 说明，右边一个主操作。
- * crumbs 只在二级页面用（介绍页、运行页），写在标题上方。
+ * Page header with a bold 40 px title, 14 px subtitle and a primary action on the right. Secondary pages
+ * can add breadcrumbs above the title.
  */
 export function PageHeader({ crumbs, eyebrow, title, desc, actions, children }: {
   crumbs?: Array<{ label: string; to?: string }>
@@ -46,7 +47,7 @@ export function PageHeader({ crumbs, eyebrow, title, desc, actions, children }: 
   )
 }
 
-/** 列表工具条（设计稿 .list-toolbar）：一条细线下，左边筛选、右边搜索 / 次要操作 */
+/** List toolbar below a divider with filters on the left and search or secondary actions on the right. */
 export function ListToolbar({ left, right, className }: { left?: ReactNode; right?: ReactNode; className?: string }) {
   return (
     <div className={cn('mb-[13px] mt-[23px] flex flex-wrap items-center justify-between gap-[9px] border-t border-line pt-[13px]', className)}>

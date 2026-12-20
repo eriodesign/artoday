@@ -5,14 +5,14 @@ import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 
 /**
- * 收藏夹导入书签：拖到浏览器书签栏，在商品页上点它（点这个按钮本身只提示怎么用）。
- * `primary` = 青柠主按钮 + 链接图标（设计稿 路由补充 14「商品图导入工具」）；默认是画布里用的虚线小按钮。
- * 拖进书签栏后，书签名就是按钮上的文字。
+ * Drag the import bookmarklet to the bookmarks bar and run it on a product page. Clicking here shows
+ * instructions. primary selects a lime link button. The default is a small dashed button. The label
+ * becomes the bookmark title.
  */
 export function BookmarkletButton({ className, variant = 'dashed', label = '导入到 Artoday' }: { className?: string; variant?: 'dashed' | 'primary'; label?: string }) {
   const ref = useRef<HTMLAnchorElement>(null)
   useEffect(() => {
-    // React 19 会拦下 href 里的 javascript:，只能直接设置属性
+    // React 19 filters javascript: URLs in href. Set the bookmarklet attribute directly.
     ref.current?.setAttribute('href', bookmarkletHref())
   }, [])
   const Icon = variant === 'primary' ? Link2 : BookmarkPlus

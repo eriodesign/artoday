@@ -6,9 +6,8 @@ import { cn } from '@/lib/utils'
 import type { ImageElement } from '@/types/board'
 
 /**
- * 选中图片后的两个 AI 面板（挂在选中工具条下方）：
- * - 改文字：先识别图中文字（一次视觉调用），逐条改写或删除，也可整体翻译；
- * - 镜头光影：同一画面换角度 / 光线 / 景深 / 调色。
+ * Image selection opens two AI panels. Detect text in one vision call to rewrite, delete or translate it,
+ * or adjust camera angle, lighting, depth of field and color.
  */
 
 interface DetectedText {
@@ -30,7 +29,7 @@ export function RetextPanel({ el, onDone }: { el: ImageElement; onDone: () => vo
     http.post<unknown, { items: DetectedText[] }>('/agent/vision/text', { image_url: el.url, remote_url: el.remoteUrl })
       .then((res) => {
         if (!alive) return
-        // 多行文字在单行输入框里用空格连接（模型按语义匹配原文）
+        // Join lines with spaces in single-line inputs. The model matches the source semantically.
         const items = (Array.isArray(res?.items) ? res.items : []).map((i) => ({ ...i, text: i.text.replace(/\s*\n+\s*/g, ' ') }))
         setRows(items.map((i) => ({ from: i.text, to: i.text })))
         setNote(items.length ? '' : '没有识别到文字，可以手动填写要替换的原文')

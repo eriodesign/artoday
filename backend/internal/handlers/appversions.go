@@ -12,10 +12,10 @@ import (
 	"creator-backend/internal/pubid"
 )
 
-// 我的应用的版本历史（CLAUDE.md §35 T1 / T4）：ai_templates 存当前内容，ai_template_versions 每次保存记一版（流程 + 表单配置 + 一句说明），
-// 可以恢复到任意一版（恢复本身也记一版，历史不丢）。只有作者能改、能看版本。
+// Keep the current app in ai_templates. Snapshot its graph, form settings and summary in ai_template_versions on save.
+// Only the author can view or edit revisions. A restore adds a new revision without deleting history.
 
-// recordTemplateVersion 追加一版；version = 这个模板已有的最大版本 + 1
+// recordTemplateVersion appends a revision numbered one above the template's highest version.
 func (a *App) recordTemplateVersion(ctx context.Context, tx *sql.Tx, templateID, uid int64, name, workflowJSON, note string) (int, error) {
 	var v int
 	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(version), 0) FROM ai_template_versions WHERE template_id = ? FOR UPDATE`, templateID).Scan(&v); err != nil {
@@ -53,7 +53,7 @@ func (a *App) UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 		httpx.Error(w, "template_not_found", http.StatusNotFound)
 		return
 	}
-	// 老模板第一次改之前没有版本记录：先把改之前的样子记成一版，才能恢复回去
+	// Snapshot an unversioned template before the first edit so the original can be restored.
 	var n int
 	_ = tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM ai_template_versions WHERE template_id = ?`, id).Scan(&n)
 	if n == 0 {
@@ -92,7 +92,7 @@ func (a *App) UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, map[string]any{"id": pubid.Of(id), "name": name, "version": ver})
 }
 
-// ListTemplateVersions: GET /api/templates/{id}/versions —— 新的在前
+// ListTemplateVersions returns GET /api/templates/{id}/versions in descending order.
 func (a *App) ListTemplateVersions(w http.ResponseWriter, r *http.Request) {
 	uid := httpx.UserID(r)
 	id := httpx.PathInt64(r, "id")
@@ -120,7 +120,7 @@ func (a *App) ListTemplateVersions(w http.ResponseWriter, r *http.Request) {
 	httpx.OK(w, out)
 }
 
-// RestoreTemplateVersion: POST /api/templates/{id}/versions/{version}/restore —— 把那一版的内容设为当前，并记成新的一版
+// RestoreTemplateVersion makes the selected content current and records it as a new revision.
 func (a *App) RestoreTemplateVersion(w http.ResponseWriter, r *http.Request) {
 	uid := httpx.UserID(r)
 	id := httpx.PathInt64(r, "id")
