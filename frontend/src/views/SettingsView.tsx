@@ -163,7 +163,9 @@ export default function SettingsView() {
   return (
     <div className="cape">
       <div className="page">
-        <TrailTitle title="设置" sub={workspace.name + '　/　' + title} />
+        <TrailTitle title="设置" sub={workspace.name + '　/　' + title}>
+          {user?.admin_studio && <Link className="action" to="/bm">管理后台</Link>}
+        </TrailTitle>
         <div className="prefs">
           <div className="prefnav">
             <small>个人</small>

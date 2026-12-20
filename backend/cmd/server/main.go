@@ -32,6 +32,9 @@ func main() {
 	if strings.TrimSpace(cfg.AppKey) == "" {
 		log.Fatal("[creator-go] APP_KEY is required")
 	}
+	if err := validateSlot(cfg); err != nil {
+		log.Fatal(err)
+	}
 	pubid.SetKey(cfg.AppKey) // 对外 id（不暴露自增主键）；换 APP_KEY 会改变全部对外 id
 	log.Printf("[creator-go] starting %s (%s) — HTTP :%d, WS :%d",
 		cfg.AppName, cfg.AppVersion, cfg.AppPort, cfg.CollabWSPort)
@@ -55,7 +58,9 @@ func main() {
 	}
 
 	resolveGatewayMode(context.Background(), cfg, sqlDB)
-	bootstrapAdmin(context.Background(), sqlDB)
+	if os.Getenv("CREATOR_CURRENT") == "" {
+		bootstrapAdmin(context.Background(), sqlDB)
+	}
 	if billing.ParseMode(cfg.CreditsMode) == billing.ModeEnforce && cfg.AuthMode != "jwt" {
 		log.Fatal("[creator-go] enforced credits require AUTH_MODE=jwt")
 	}

@@ -15,3 +15,15 @@ output
 .dev-logs
 .data-copy*
 **/public/storage
+
+# Legacy Docker builders read this instead of web.Dockerfile.dockerignore
+**/.env.*
+**/.server.*
+frontend/public/references
+frontend/public/wechat-contact.jpg
+.claude
+.codex
+.agents
+scripts/oss
+
+.artoday

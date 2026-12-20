@@ -92,9 +92,6 @@ func New(o Options) (*gateway.Gateway, []string, error) {
 // passthrough provider (and remote mode) talk to.
 func HostedBaseURL() string { return hosted().BaseURL }
 
-// HostedDisplayName is the user-facing name of that hosted gateway.
-func HostedDisplayName() string { return hosted().DisplayName }
-
 // HostedImageRoutes are the default automatic image routes on that gateway.
 func HostedImageRoutes() (primary, fallback string) {
 	h := hosted()

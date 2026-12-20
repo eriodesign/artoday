@@ -17,41 +17,67 @@
 
 ## 快速开始
 
-需要 Docker（含 Compose）。
+### 让 AI 帮你安装
+
+把下面这句话发给能操作本机终端的 AI 助手。
+
+> 请从 https://github.com/eriodesign/artoday 获取 Artoday，阅读仓库根目录的 INSTALL.md，按 AI 安装流程完成本机安装。验证登录页和健康检查，告诉我访问地址和初始密码文件位置。不要展示密钥、覆盖旧数据或调用付费模型。
+
+### 本机安装（无需 Docker）
+
+在 macOS 或 Linux 上准备 Python 3.9+、Go 1.24+、Node.js 22+、npm、MySQL 8 服务端和客户端、Redis 7+、FFmpeg。首次构建需要联网。无需手动建库或启动数据库服务。
 
 ```bash
-cp .env.example .env
-# 设置 APP_KEY（openssl rand -hex 32）
-# 推荐：设置 SUANXI_API_KEY（在 https://suanxi.app 申请）
-docker compose up
+git clone https://github.com/eriodesign/artoday.git
+cd artoday
+./install.sh
 ```
 
-打开 <http://localhost:5173>。首次启动会创建管理员账号，密码只在后端日志里打印一次：
+打开终端返回的登录地址，用 `admin@localhost` 和本机 `.artoday/.env` 中的 `ADMIN_PASSWORD` 登录。可直接体验演示模式。希望自动选择本机或 Docker 时，首次运行用 `./install.sh auto`。详见[安装、停止和更新](INSTALL.md)。
+
+### 直接使用 Docker Compose
+
+以下命令适用于单独的新安装，使用独立的数据卷。已经用安装器启动过的用户，请继续用 `./install.sh` 管理。
+
+安装带 Compose v2 的 Docker。首次构建需要联网下载镜像和依赖。没有模型密钥也能体验。
 
 ```bash
-docker compose logs backend | grep "first account"
+git clone https://github.com/eriodesign/artoday.git
+cd artoday
+docker compose up -d --build --wait
+docker compose logs backend
 ```
 
-设置 `SUANXI_API_KEY` 后即可使用算汐的全部文本、图片和视频模型；也可以改填自己的 `GEMINI_API_KEY`、`OPENAI_API_KEY`、`FAL_KEY` 或 `REPLICATE_API_TOKEN`。一个密钥都没有时，内置网关使用**演示服务商**：所有功能都能完整跑通，图片和视频是占位内容，请求不会离开你的电脑。
+1. 在日志里找到 `first account`，保存该行的初始密码。打开 <http://localhost:5173/login>，用 `admin@localhost` 登录。无需注册或邮件验证码。日志包含密码，请勿公开。
+2. 登录后点「新建画布」，尝试文字生图。未配置模型密钥时，演示模式提供占位图片、示例视频和模拟回复，不能用来评估真实生成质量。管理入口在「设置 → 管理后台」或 [/bm](http://localhost:5173/bm)。
+3. 要接入真实模型，请先保存初始密码，再将 `.env.example` 复制为 `.env`（已有文件时直接编辑）。按 [模型配置](docs/providers.md) 填写密钥，再运行 `docker compose up -d --wait`。请同时检查终端环境里已有的密钥，真实调用可能产生费用。
+
+默认只在本机开放网页端口，API 和文件使用同一地址。若 5173 被占用，在 `.env` 写入 `WEB_PORT=5174` 再启动。启动异常时检查 `docker compose ps` 和 `docker compose logs --tail=80 backend frontend`。
+
+**保留数据**　用 `docker compose stop` 和 `docker compose start` 暂停和恢复。备份数据库、`backend_storage` 和 `backend_keys` 卷。不要用 `down -v`，也不要更换已有的 `APP_KEY`，它关系到登录和项目编号。旧安装请保留原来的 `.env`、密钥和 Compose 项目名。账号仅在空库创建，重建容器不会重置密码。可在首次启动前设置 `ADMIN_EMAIL` 和 `ADMIN_PASSWORD`，设置 `ADMIN_STUDIO=false` 可将管理员限制在后台。
 
 ## 本地开发
 
-需要 Go 1.24+、Node.js 20+、MySQL 8、Redis 7、FFmpeg（视频工具）。
+需要 Go 1.24+、Node.js 22+、MySQL 8、Redis 7、FFmpeg（视频工具）。
 
 ```bash
 # 后端：读取 backend/.env（参考 .env.example），启动时自动执行数据库迁移
-cd backend && go run ./cmd/server
+cp -n .env.example backend/.env
+# 先创建空数据库。在 backend/.env 设置 APP_KEY（openssl rand -hex 32）、
+# DB_HOST、DB_DATABASE、DB_USERNAME、DB_PASSWORD 和 REDIS_HOST。
+(cd backend && go run ./cmd/server)
 
 # 前端：Vite 运行在 http://localhost:5173，/api 代理到后端
-cd frontend && npm install && npm run dev
+(cd frontend && npm ci && npm run dev)
 ```
 
 检查：
 
 ```bash
-cd backend && go test ./...
-cd frontend && npm run typecheck && node --test tests/*.test.mjs
-cd mcp && npm test
+(cd backend && go test ./... -skip TestFullStackEndToEndWithLiveRustAI)
+(cd frontend && npm run typecheck && node --test tests/*.test.mjs)
+(cd mcp && npm ci && npm test)
+python3 scripts/test-compose.py
 ```
 
 ## 架构

@@ -1,0 +1,12 @@
+**
+!docker/default.conf
+!mcp/
+!frontend/
+**/.*
+**/node_modules
+**/dist
+**/*.log
+**/*.tsbuildinfo
+frontend/public/references
+frontend/public/wechat-contact.jpg
+frontend/public/mcp/artoday-canvas.mjs*

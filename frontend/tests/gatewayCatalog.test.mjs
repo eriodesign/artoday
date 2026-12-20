@@ -45,3 +45,12 @@ test('text-to-video falls back within the catalog family', () => {
   assert.equal(textVideoModel(models, 'gemini-veo'), 'gemini-veo')
 })
 
+
+test('demo labels do not expose internal route names', async () => {
+  const { publicModelText, modelNameForCode } = await server.ssrLoadModule('/src/lib/models.ts')
+  assert.equal(publicModelText('mock-image'), 'Demo Image')
+  assert.equal(publicModelText('Mock Video'), 'Demo Video')
+  const catalog = normalizeModels([{ code: 'mock-image', id: 'mock-image', modality: 'image' }])
+  assert.equal(modelNameForCode(catalog, 'mock-image'), 'Demo Image')
+  assert.equal(catalog[0].code, 'mock-image')
+})

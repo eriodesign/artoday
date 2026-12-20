@@ -1,9 +1,4 @@
-# One-command dev stack (Go Backend + Suanxi AI Compute Hub + React Frontend).
-#
-#   docker compose up --build     # build & start full stack
-#   docker compose up -d          # detached
-#   docker compose logs -f backend
-
+# Local install. Run docker compose up -d --build --wait
 services:
   mysql:
     image: mysql:8.0
@@ -14,8 +9,6 @@ services:
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     volumes:
       - mysql_data:/var/lib/mysql
-    ports:
-      - "3306:3306"
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pcreator_root"]
       interval: 5s
@@ -27,25 +20,18 @@ services:
     restart: unless-stopped
     volumes:
       - redis_data:/data
-    ports:
-      - "6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 2s
       retries: 10
 
-  yjs:
-    image: node:20-alpine
-    restart: unless-stopped
-    command: sh -c "npx -y y-websocket --port 1234 --host 0.0.0.0"
-    ports:
-      - "1234:1234"
-
   backend:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      target: runtime
+    command: ["sh", "/app/compose-start.sh"]
     restart: unless-stopped
     depends_on:
       mysql:
@@ -55,7 +41,7 @@ services:
     environment:
       APP_BIND_HOST: "0.0.0.0"
       APP_PORT: 8788
-      COLLAB_WS_PORT: 8789
+      COLLAB_WS_PORT: 0
       APP_ENV: "${APP_ENV:-local}"
       WORKSPACE_COLLAB: "${WORKSPACE_COLLAB:-}"
       DB_HOST: mysql
@@ -70,6 +56,10 @@ services:
       # or bring provider keys for the built-in gateway; with no key it runs the offline demo.
       SUANXI_API_KEY: ${SUANXI_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_TEXT_MODEL: ${GEMINI_TEXT_MODEL:-}
+      GEMINI_IMAGE_MODEL: ${GEMINI_IMAGE_MODEL:-}
+      GEMINI_PRO_IMAGE_MODEL: ${GEMINI_PRO_IMAGE_MODEL:-}
+      GEMINI_VIDEO_MODEL: ${GEMINI_VIDEO_MODEL:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
       OPENAI_TEXT_MODEL: ${OPENAI_TEXT_MODEL:-}
@@ -85,16 +75,21 @@ services:
       RUST_AI_IMAGE_ASYNC: ${RUST_AI_IMAGE_ASYNC:-true}
       CREDITS_MODE: ${CREDITS_MODE:-off}
       # First account of a fresh install (password printed in the log when unset).
+      ADMIN_STUDIO: ${ADMIN_STUDIO:-true}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@localhost}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       CREDITS_PER_USD: ${CREDITS_PER_USD:-100}
       AUTH_MODE: ${AUTH_MODE:-jwt}
-      APP_KEY: ${APP_KEY:-please_generate_with_openssl_rand_hex_32}
-      APP_URL: http://localhost:8788
-    ports:
-      - "8788:8788"
-      - "8789:8789"
+      APP_KEY: ${APP_KEY:-}
+      APP_URL: http://localhost:${WEB_PORT:-5173}
+      ACCOUNT_MAIL_URL: ${ACCOUNT_MAIL_URL:-}
+      ACCOUNT_MAIL_KEY: ${ACCOUNT_MAIL_KEY:-}
+      REGISTER_INVITE_CODE: ${REGISTER_INVITE_CODE:-}
+      RUST_AI_JOB_WAIT_MINUTES: ${RUST_AI_JOB_WAIT_MINUTES:-45}
+      RUST_AI_IMAGE_PRIMARY: ${RUST_AI_IMAGE_PRIMARY:-}
+      RUST_AI_IMAGE_FALLBACK: ${RUST_AI_IMAGE_FALLBACK:-}
     volumes:
+      - backend_keys:/app/keys
       - backend_storage:/app/public/storage
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8788/api/health"]
@@ -104,25 +99,26 @@ services:
       start_period: 10s
 
   frontend:
-    image: node:20-alpine
-    working_dir: /app
-    command: sh -c "npm install --no-audit --no-fund && npm run dev -- --host 0.0.0.0"
-    environment:
-      VITE_API_BASE: /api
-      VITE_PROXY_BACKEND: http://backend:8788
-      VITE_COLLAB_WS: ${VITE_COLLAB_WS:-}
-      VITE_COLLAB_MODE: ${VITE_COLLAB_MODE:-simple}
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      args:
+        VITE_COLLAB_WS: ${VITE_COLLAB_WS:-}
+        VITE_COLLAB_MODE: ${VITE_COLLAB_MODE:-simple}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
     ports:
-      - "5173:5173"
-    volumes:
-      - ./frontend:/app
-      - ./mcp:/mcp:ro
-      - mcp_node_modules:/mcp/node_modules
-      - frontend_node_modules:/app/node_modules
+      - "127.0.0.1:${WEB_PORT:-5173}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1/ && wget -qO /dev/null http://127.0.0.1/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
 volumes:
   mysql_data:
   redis_data:
   backend_storage:
-  mcp_node_modules:
-  frontend_node_modules:
+  backend_keys:

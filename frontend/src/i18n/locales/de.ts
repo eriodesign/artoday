@@ -1,4 +1,6 @@
 const messages: Record<string, string> = {
+  "模拟积分": "Demo-Credits",
+  "演示模式 · 使用示例素材，不扣积分": "Demomodus · Beispielinhalte ohne Credit-Abzug",
   "参考范围": "Vorlage",
   "整张画面": "Ganzes Bild",
   "单页封面": "Flaches Cover",

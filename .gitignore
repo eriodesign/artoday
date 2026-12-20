@@ -37,3 +37,11 @@ frontend/public/mcp/artoday-canvas.mjs.sha256
 
 # Local renders, browser and MCP verification captures
 /output/
+
+# Local secrets in any service or frontend build mode
+.env
+.env.*
+!.env.example
+
+# Isolated local installation (private database, keys, logs and files)
+/.artoday/

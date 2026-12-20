@@ -20,6 +20,8 @@ export interface AuthUser {
   credits_per_usd?: number
   is_admin?: boolean
   is_super_admin?: boolean
+  admin_studio?: boolean
+  demo_mode?: boolean
   creation_defaults?: Settings | null
   created_at: string
 }

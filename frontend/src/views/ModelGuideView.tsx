@@ -37,7 +37,7 @@ function QuietTrack({ duration, gaps, trial }: { duration: number; gaps: ModelTr
 export default function ModelGuideView() {
   const t = useT()
   const locale = useLocale()
-  const inWorkspace = useAuthStore(s => !!s.user && !s.user.is_super_admin)
+  const inWorkspace = useAuthStore(s => !!s.user && (!s.user.is_super_admin || !!s.user.admin_studio))
   const lang = intlLocaleFor(locale)
   const [params, setParams] = useSearchParams()
   const sample = modelTrials.find(group => group.id === params.get('scene')) ?? modelTrials[0]

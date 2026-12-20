@@ -17,6 +17,19 @@ import (
 	"creator-backend/internal/storage"
 )
 
+// A managed rolling slot must never serve demo data or unmetered generations,
+// even if the new release has been pointed at an empty database.
+func validateSlot(cfg *config.Config) error {
+	if os.Getenv("CREATOR_CURRENT") == "" {
+		return nil
+	}
+	if cfg.GatewayMode != config.GatewayRemote || cfg.RustAIBaseURL == "" ||
+		cfg.CreditsMode != "enforce" || cfg.AuthMode != "jwt" || strings.TrimSpace(os.Getenv("SUANXI_API_KEY")) != "" {
+		return fmt.Errorf("managed slot requires remote gateway URL, platform credentials, JWT and enforced billing")
+	}
+	return nil
+}
+
 // resolveGatewayMode keeps existing deployments on their hosted gateway: when
 // GATEWAY_MODE is not set but a hosted-gateway key is configured (in the
 // environment or stored by an admin), the server stays in remote mode.
@@ -24,12 +37,6 @@ func resolveGatewayMode(ctx context.Context, cfg *config.Config, db *sql.DB) {
 	defer func() {
 		if cfg.GatewayMode != config.GatewayRemote {
 			return
-		}
-		// A hosted gateway keeps its own name unless ENGINE_DISPLAY_NAME says otherwise.
-		if strings.TrimSpace(os.Getenv("ENGINE_DISPLAY_NAME")) == "" {
-			if name := builtin.HostedDisplayName(); name != "" {
-				cfg.EngineDisplayName = name
-			}
 		}
 		// Its tested automatic image routes apply only when talking to it.
 		if sameOrigin(cfg.RustAIBaseURL, builtin.HostedBaseURL()) {
@@ -81,7 +88,7 @@ func startBuiltinGateway(cfg *config.Config, store *storage.Service) *gateway.Ga
 	}
 	cfg.RustAIAPIKey = "gw_" + hex.EncodeToString(token)
 	cfg.RustAIBaseURL = gateway.InprocBaseURL
-	gw, _, err := builtin.New(builtin.Options{
+	gw, enabled, err := builtin.New(builtin.Options{
 		ModelsFile: cfg.GatewayModelsFile,
 		Roles:      cfg.GatewayRoles,
 		Mock:       cfg.GatewayMock,
@@ -91,6 +98,7 @@ func startBuiltinGateway(cfg *config.Config, store *storage.Service) *gateway.Ga
 	if err != nil {
 		log.Fatalf("[creator-go] gateway: %v", err)
 	}
+	cfg.DemoOnly = len(enabled) == 1 && enabled[0] == "mock"
 	// Image route preferences name hosted-gateway models; drop unknown ones.
 	if _, ok := gw.Registry().Get(cfg.RustAIImagePrimary); !ok {
 		cfg.RustAIImagePrimary = ""

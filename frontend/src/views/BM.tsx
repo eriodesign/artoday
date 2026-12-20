@@ -1142,6 +1142,7 @@ function Defaults() {
   )
 }
 export default function BM() {
+  const studio = useAuthStore(s => s.user?.admin_studio)
   const { section = 'overview' } = useParams()
   const navigate = useNavigate()
   const name = sections.flatMap(([, items]) => items).find(([id]) => id === section)?.[1]
@@ -1169,6 +1170,7 @@ export default function BM() {
       <div className="bm">
         <div className="menu" role="navigation" aria-label="管理后台">
           <TrailLogo />
+          {studio && <Link to="/">返回首页</Link>}
           {sections.map(([group, items]) => (
             <BMGroup key={group} group={group} items={items} section={section} />
           ))}

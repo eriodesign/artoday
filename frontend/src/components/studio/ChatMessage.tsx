@@ -16,6 +16,8 @@ import {
 import { sameItems, useBoardValue } from '@/stores/board'
 import { useEngineStore } from '@/stores/engine'
 import { useStudioStore, type PlanStep, type StudioMessage, type StudioPart } from '@/stores/studio'
+import { useAuthStore } from '@/stores/auth'
+import { useT } from '@/stores/locale'
 import { findModel, modelDisplay, formatCost } from '@/lib/models'
 import { cn } from '@/lib/utils'
 import { GenerationFailure } from './GenerationFailure'
@@ -408,6 +410,8 @@ const SELECT = 'h-7 rounded-md border border-line bg-sheet px-2 text-xs'
 
 /** 执行前确认（设计稿 05 .approve）：深橄榄描边的面板卡——要做什么、规格和预计积分、确认运行 / 取消 */
 function ConfirmCard({ msgId, part }: { msgId: string; part: Extract<StudioPart, { type: 'confirm' }> }) {
+  const demo = useAuthStore(s => s.user?.demo_mode)
+  const translate = useT()
   const approve = useStudioStore((s) => s.approve)
   const reject = useStudioStore((s) => s.reject)
   const models = useEngineStore((s) => s.models)
@@ -439,7 +443,7 @@ function ConfirmCard({ msgId, part }: { msgId: string; part: Extract<StudioPart,
     <div className="rounded-lg border border-mark bg-panel p-2.5">
       <strong className="block text-[13px] font-bold">运行{count > 1 ? ` ${count} 张` : ''}「{part.title}」？</strong>
       <p className="mb-2 mt-1 text-xs text-mute">
-        {spec ? `${spec}。` : ''}{est.calls ? `预计 ${formatCost(est.usd)}，${est.calls} 次模型调用，按引擎标价预估。` : '本地处理，不耗积分。'}
+        {spec ? `${spec}。` : ''}{demo ? translate('演示模式 · 使用示例素材，不扣积分') : est.calls ? `预计 ${formatCost(est.usd)}，${est.calls} 次模型调用，按引擎标价预估。` : '本地处理，不耗积分。'}
       </p>
       <textarea
         value={String(args[promptKey] ?? '')}

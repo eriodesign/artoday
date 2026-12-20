@@ -28,45 +28,67 @@ keys, or run the offline demo with none.
 
 ## Quick start
 
-Requirements: Docker with Compose.
+### Ask an AI assistant to install
+
+Paste this into a coding assistant with access to your local terminal.
+
+> Get Artoday from https://github.com/eriodesign/artoday and follow the AI installation steps in INSTALL.md. Verify the login page and health endpoint. Return the local URL and path to the initial password file. Keep secrets private, preserve existing data and skip paid models.
+
+### Native installation without Docker
+
+On macOS or Linux, install Python 3.9+, Go 1.24+, Node.js 22+, npm, MySQL 8 server and client, Redis 7+ and FFmpeg. The initial build needs internet access. The installer starts its own database services.
 
 ```bash
-cp .env.example .env
-# set APP_KEY (openssl rand -hex 32)
-# recommended: set SUANXI_API_KEY (get one at https://suanxi.app)
-docker compose up
+git clone https://github.com/eriodesign/artoday.git
+cd artoday
+./install.sh
 ```
 
-Open <http://localhost:5173>. The first start creates an administrator account; its password is
-printed once in the backend log:
+Open the printed URL and sign in as `admin@localhost` using `ADMIN_PASSWORD` in your local `.artoday/.env`. Demo mode works without model keys. To select native or Docker automatically, use `./install.sh auto` for the first start. See [installation and maintenance](INSTALL.md).
+
+### Direct Docker Compose
+
+Use this option for a separate new installation with its own volumes. If you started with the installer, keep using `./install.sh` to manage it.
+
+Install Docker with Compose v2. The first build downloads images and dependencies. You can try the studio without a model key.
 
 ```bash
-docker compose logs backend | grep "first account"
+git clone https://github.com/eriodesign/artoday.git
+cd artoday
+docker compose up -d --build --wait
+docker compose logs backend
 ```
 
-With `SUANXI_API_KEY` set, every text, image and video model of 算汐 is available. You can instead
-add your own `GEMINI_API_KEY`, `OPENAI_API_KEY`, `FAL_KEY` or `REPLICATE_API_TOKEN`. With no key at all
-the built-in gateway runs a **demo provider**: everything works end to end with placeholder images
-and sample videos, and nothing leaves your machine.
+1. Save the password on the `first account` log line. Sign in at <http://localhost:5173/login> as `admin@localhost`. You can skip registration and email setup. Keep the log private.
+2. Choose **New canvas** and try a text-to-image request. Without keys the demo returns placeholder images, sample clips and simulated replies. Open **Settings → Admin console** or [/bm](http://localhost:5173/bm) for administration.
+3. For real generation, save the initial password before recreating containers. Copy `.env.example` to `.env` if it does not already exist, add a key following [provider setup](docs/providers.md), then run `docker compose up -d --wait`. Check keys already exported in your shell too. Live requests may incur charges.
+
+The web port is bound to loopback. API and media use the same address. If 5173 is busy, put `WEB_PORT=5174` in `.env` and start again. For startup issues, check `docker compose ps` and `docker compose logs --tail=80 backend frontend`.
+
+**Keep your data.** Pause and resume with `docker compose stop` and `docker compose start`. Back up the database, `backend_storage` and `backend_keys`. Avoid `down -v`. Keep your Compose project name and existing `.env` when upgrading. Changing `APP_KEY` changes public IDs and invalidates sessions. Only empty databases get an initial account. Optionally set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before first startup. Set `ADMIN_STUDIO=false` to restrict the administrator to the console.
 
 ## Development
 
-Requirements: Go 1.24+, Node.js 20+, MySQL 8, Redis 7, FFmpeg (video tools).
+Requirements: Go 1.24+, Node.js 22+, MySQL 8, Redis 7, FFmpeg (video tools).
 
 ```bash
 # backend — reads backend/.env (see .env.example); runs migrations on start
-cd backend && go run ./cmd/server
+cp -n .env.example backend/.env
+# Set APP_KEY (openssl rand -hex 32), DB_HOST, DB_DATABASE, DB_USERNAME, DB_PASSWORD
+# and REDIS_HOST in backend/.env. Create the empty database first.
+(cd backend && go run ./cmd/server)
 
 # frontend — Vite on http://localhost:5173, proxies /api to the backend
-cd frontend && npm install && npm run dev
+(cd frontend && npm ci && npm run dev)
 ```
 
 Checks:
 
 ```bash
-cd backend && go test ./...
-cd frontend && npm run typecheck && node --test tests/*.test.mjs
-cd mcp && npm test
+(cd backend && go test ./... -skip TestFullStackEndToEndWithLiveRustAI)
+(cd frontend && npm run typecheck && node --test tests/*.test.mjs)
+(cd mcp && npm ci && npm test)
+python3 scripts/test-compose.py
 ```
 
 ## Architecture

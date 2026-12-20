@@ -11,6 +11,20 @@ COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/creator-server ./cmd/server && \
     CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /out/creator-migrate ./cmd/migrate
 
+FROM alpine:3.21 AS runtime
+
+WORKDIR /app
+RUN apk add --no-cache ca-certificates tzdata ffmpeg && mkdir -p /app/public/storage
+
+COPY --from=builder /out/creator-server /app/creator-server
+COPY --from=builder /out/creator-migrate /app/creator-migrate
+COPY database/migrations /app/database/migrations
+
+COPY compose-start.sh /app/compose-start.sh
+EXPOSE 8788 8789
+
+CMD ["/app/creator-server"]
+
 # Optional glibc runtime for the offline sherpa-onnx wheels. Build with
 # --target voices to include the pinned voice pack without bloating the default.
 FROM debian:bookworm-slim AS voices
@@ -26,15 +40,4 @@ COPY database/migrations /app/database/migrations
 EXPOSE 8788 8789
 CMD ["/app/creator-server"]
 
-FROM alpine:3.21
-
-WORKDIR /app
-RUN apk add --no-cache ca-certificates tzdata ffmpeg && mkdir -p /app/public/storage
-
-COPY --from=builder /out/creator-server /app/creator-server
-COPY --from=builder /out/creator-migrate /app/creator-migrate
-COPY database/migrations /app/database/migrations
-
-EXPOSE 8788 8789
-
-CMD ["/app/creator-server"]
+FROM runtime

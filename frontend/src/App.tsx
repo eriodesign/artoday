@@ -95,7 +95,10 @@ export default function App() {
   const theme = useThemeStore((st) => st.resolved)
   const user = useAuthStore(s => s.user)
   const ready = useAuthStore((s) => s.initialized)
-  const bm = !!user?.is_super_admin
+  // Only standalone owners can switch between the workspace and admin console.
+  const adminRoute = /^\/bm(?:\/|$)/.test(location.pathname) ||
+    ['/settings/platform', '/settings/platform-engine', '/admin/nodes'].includes(location.pathname)
+  const bm = !!user?.is_super_admin && (!user.admin_studio || adminRoute)
   const creator = user && !bm
   const isAdmin = useAuthStore((s) => s.user?.is_admin)
   const checkFailed = useAuthStore(s => s.checkFailed)

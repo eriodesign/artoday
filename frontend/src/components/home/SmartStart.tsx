@@ -492,6 +492,7 @@ export function SmartStart({
   }, [seed])
 
   const translate = useT()
+  const demo = useAuthStore(s => s.user?.demo_mode)
   const starting = useRef(false)
   const failedUpload = atts.some(a => a.status === 'error')
   const live = atts.filter((a) => a.status !== 'error')
@@ -1166,6 +1167,7 @@ export function SmartStart({
       </fieldset>
       <div className="compose-hint" id="home-draft-hint">
         <span role="status" className={failedUpload ? 'text-hot' : undefined}>
+          {demo && !uploading && !failedUpload && <strong>{translate('演示模式 · 使用示例素材，不扣积分')}　</strong>}
           {translate(guest && !uploading && !failedUpload ? '点击开始后，才需要登录或注册。' : hint)}
         </span>
         <span className="hidden sm:inline">{translate('Shift + Enter 换行')}</span>

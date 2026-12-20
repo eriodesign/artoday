@@ -16,16 +16,14 @@ three ways to connect them:
 SUANXI_API_KEY=sx-…
 ```
 
-That is all. The interface names the engine 「算汐」 (override with `ENGINE_DISPLAY_NAME`), and
-credits follow `CREDITS_MODE` (default `off` for your own key). `RUST_AI_BASE_URL` points the same
+The interface keeps a neutral service label. Credits follow `CREDITS_MODE` (default `off` for your own key). `RUST_AI_BASE_URL` points the same
 setup at another gateway that speaks the protocol.
 
 ## Demo mode (no keys)
 
 With no provider key set, the gateway serves an offline **mock** provider: chat and agent planning,
 placeholder images (edits are derived from your input image), short sample videos and silent audio.
-Every feature runs end to end, nothing is billed, and no request leaves your machine. Force it on or
-off with `GATEWAY_MOCK=on|off` (default `auto`: on only when no other provider is enabled).
+Demo responses do not call paid models. Remote imports and other network features still require connectivity. To include or disable demo models use `GATEWAY_MOCK=on|off` (default `auto`: on only when no other provider is enabled).
 
 ## Provider keys
 

@@ -107,6 +107,8 @@ func (a *App) loadUser(r *http.Request, uid int64) map[string]any {
 		"home_workspace_id": pubid.OfNull(home), "shared_workspace_id": pubid.OfNull(shared),
 		"creation_defaults": a.creationSettings(r.Context(), id),
 		"is_super_admin":    super,
+		"demo_mode":         a.Cfg.DemoOnly && !a.Billing.Enabled(),
+		"admin_studio":      super && a.Cfg.AdminStudio,
 		"id":                pubid.Of(id),
 		"email":             email,
 		"name":              db.NullStr(name),

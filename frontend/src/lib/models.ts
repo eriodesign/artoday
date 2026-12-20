@@ -2,7 +2,7 @@ import { stripModelRoute, publicStatusText } from './brand'
 import { wholeCredits } from '@/lib/credits'
 import { useAuthStore } from '@/stores/auth'
 import { creditUnitFor, intlLocaleFor } from '@/i18n'
-import { currentLocale } from '@/stores/locale'
+import { currentLocale, t } from '@/stores/locale'
 /**
  * 引擎模型目录归一化：把网关返回的原始模型条目整理成 UI 可直接使用的选项。
  *
@@ -125,6 +125,7 @@ function titleWord(w: string): string {
 }
 
 export function prettyModelName(id: string, channel?: string): string {
+  if (/^mock-(agent|image|video|speech)$/i.test(id)) return 'Demo ' + titleWord(id.slice(5))
   const raw = stripModelRoute(id, channel).toLowerCase().replace(/_/g, '-')
     .replace(/^(kling|wan|veo|seedance)-?(\d)(\d)(?=-|$)/, '$1-$2.$3')
   const parts = raw.split('/')
@@ -377,6 +378,7 @@ export function formatCost(usd: number | null | undefined, unit = true): string 
   if (usd == null || !Number.isFinite(usd)) return '—'
   const loc = currentLocale()
   const amount = costCredits(usd)
+  if (unit && useAuthStore.getState().user?.demo_mode) return amount.toLocaleString(intlLocaleFor(loc)) + ' ' + t('模拟积分')
   return amount.toLocaleString(intlLocaleFor(loc)) + (unit ? ' ' + creditUnitFor(loc, amount) : '')
 }
 
@@ -392,6 +394,7 @@ export function formatUsd(v: number | null | undefined): string {
 // Historical messages can contain raw provider codes or labels saved by older clients.
 export function publicModelText(value: string) {
   if (!value) return ''
+  if (/^mock[- ](agent|image|video|speech)$/i.test(value)) return prettyModelName(value.replace(' ', '-'))
   const clean = stripModelRoute(value)
   if (!clean || (clean !== value.trim() && /^(?:flash|pro|standard|fast|turbo|lite)$/i.test(clean))) return '模型'
   if (clean !== value.trim() || /^[\w.-]+\/[\w./-]+$/.test(clean)) return prettyModelName(clean)

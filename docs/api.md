@@ -215,7 +215,7 @@ Studio 保存已有画布时将上次读取或保存返回的 `revision` 原样�
 
 BM 在 /bm/engine 统一管理算汐密钥。用户在 /settings/topup 购买积分，在 /settings/ledger 查看明细。个人凭据接口禁止绑定平台引擎。生产环境使用 CREDITS_MODE=enforce，先预留再结算，余额不足时返回 insufficient_credits。
 
-登录、注册及 `GET /api/auth/me` 返回的用户对象包含 `is_admin`、`is_super_admin` 和 `creation_defaults`。默认值分为 `personal` 和 `platform`。服务端按当前账号和接口确定写入范围。
+登录、注册及 `GET /api/auth/me` 返回的用户对象包含 `is_admin`、`is_super_admin`、`admin_studio` 和 `creation_defaults`。仅自托管实例开启 `ADMIN_STUDIO` 时，超级管理员的 `admin_studio` 为真，允许在创作页与管理后台间切换。此字段不授予管理权限。仅启用了演示服务且积分记账关闭时，用户对象中的 `demo_mode` 为真，前端标记模拟报价。默认值分为 `personal` 和 `platform`。服务端按当前账号和接口确定写入范围。
 
 | 方法 | 路径 | 行为 |
 | --- | --- | --- |

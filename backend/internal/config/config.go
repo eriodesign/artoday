@@ -41,6 +41,8 @@ type Config struct {
 	// BindHost：HTTP 和协作 WS 默认仅监听回环地址，容器显式指定监听地址
 	BindHost string
 
+	AdminStudio   bool
+	DemoOnly      bool // Resolved at startup from the active provider set.
 	AuthMode      string
 	MockUserID    int64
 	JWTTTLSeconds int64
@@ -169,6 +171,7 @@ func Load() *Config {
 	}
 
 	return &Config{
+		AdminStudio:          os.Getenv("CREATOR_CURRENT") == "" && envBool("ADMIN_STUDIO", false),
 		WorkspaceCollab:      envStr("WORKSPACE_COLLAB", ""),
 		AppName:              envStr("APP_NAME", "creator-backend-go"),
 		AppEnv:               strings.ToLower(envStr("APP_ENV", "local")),
