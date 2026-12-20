@@ -37,6 +37,18 @@ class InstallTest(unittest.TestCase):
         self.assertIn("Docker Compose", result.stderr)
         self.assertFalse((self.state / ".env").exists())
 
+    def test_node_version_boundary(self):
+        # Other tools are absent from this isolated PATH. Check the Node warning alone.
+        node = self.root / "node"
+        for version, supported in (("22.12.0", False), ("22.13.0", True), ("24.0.0", True)):
+            with self.subTest(version=version):
+                node.write_text(f"#!/bin/sh\necho v{version}\n")
+                node.chmod(0o700)
+                result = self.invoke("doctor")
+                self.assertIn("Missing prerequisites", result.stderr)
+                self.assertEqual("node >= 22.13" in result.stderr, not supported)
+                self.assertFalse(self.state.exists())
+
     def test_auto_fallback(self):
         docker = self.root / "docker"
         docker.write_text("""#!/bin/sh

@@ -73,7 +73,7 @@ Use `./install.sh status` to find your URL, `./install.sh stop` to stop and `./i
 <details>
 <summary>Run natively without Docker</summary>
 
-Install Go 1.24+, Node.js 22+ with npm, MySQL 8 server and client, Redis 7+, FFmpeg and ffprobe. Run `./install.sh doctor`, then `./install.sh` for a fresh native installation. The installer starts isolated database services on your machine.
+Install Go 1.24+, Node.js 22.13+ with npm, MySQL 8 server and client, Redis 7+, FFmpeg and ffprobe. Run `./install.sh doctor`, then `./install.sh` for a fresh native installation. The installer starts isolated database services on your machine.
 
 </details>
 

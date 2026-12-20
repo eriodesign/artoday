@@ -41,7 +41,8 @@ def native_tools():
         tools["mysql"] = str(Path(mysqld).with_name("mysql"))
     missing = [key for key, value in tools.items() if not value]
     for cmd, args, pattern, minimum in (
-        ("node", ["-v"], r"v(\d+)\.(\d+)", (22, 0)),
+        # Match the engine requirement of the locked pdfjs-dist dependency.
+        ("node", ["-v"], r"v(\d+)\.(\d+)", (22, 13)),
         ("go", ["version"], r"go(\d+)\.(\d+)", (1, 24)),
         ("mysqld", ["--version"], r"Ver (\d+)\.(\d+)", (8, 0)),
         ("redis-server", ["--version"], r"v=(\d+)\.(\d+)", (7, 0)),
