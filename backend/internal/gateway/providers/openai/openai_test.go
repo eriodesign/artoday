@@ -138,3 +138,39 @@ func TestErrors(t *testing.T) {
 		t.Fatalf("video: %v", err)
 	}
 }
+
+func TestChatReplaysJSONWhenEndpointIgnoresStream(t *testing.T) {
+	for _, tc := range []struct {
+		finish string
+		want   string
+	}{
+		{"stop", "stop"}, {"length", "length"}, {"", "incomplete"},
+	} {
+		t.Run(tc.want, func(t *testing.T) {
+			p := fake(t, func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				_, _ = io.WriteString(w, `{"choices":[{"message":{"content":[{"type":"text","text":"manuscript"}],"reasoning_content":"notes"},"finish_reason":"`+tc.finish+`"}],"usage":{"completion_tokens":9}}`)
+			})
+			req := chatRequest(t, `{"model":"c","stream":true,"messages":[{"role":"user","content":"plan"}]}`)
+			resp, err := p.Chat(context.Background(), catalog.Model{Code: "c", Upstream: "demo"}, req, func(map[string]any) error {
+				t.Fatal("unexpected double delivery")
+				return nil
+			})
+			if err != nil || resp.Streamed || resp.Content != "manuscript" || resp.FinishReason != tc.want || resp.Reasoning != "notes" || resp.Usage.CompletionTokens != 9 {
+				t.Fatalf("replay = %+v, error = %v", resp, err)
+			}
+		})
+	}
+}
+
+func TestReplayToolCallsAndInvalidReplies(t *testing.T) {
+	out, err := decodeReplay([]byte(`{"choices":[{"message":{"tool_calls":[{"id":"one","function":{"name":"f","arguments":"{}"}}]},"finish_reason":"tool_calls"}]}`))
+	if err != nil || len(out.ToolCalls) != 1 || out.ToolCalls[0].Function.Name != "f" {
+		t.Fatalf("tool replay: %+v, %v", out, err)
+	}
+	for _, body := range []string{`{}`, `{"choices":[{}]}`, `{"choices":[{"message":{},"finish_reason":"content_filter"}]}`} {
+		if _, err := decodeReplay([]byte(body)); err == nil {
+			t.Fatalf("accepted invalid completion: %s", body)
+		}
+	}
+}

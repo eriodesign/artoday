@@ -132,7 +132,7 @@ func (p *Provider) Chat(ctx context.Context, m catalog.Model, req *wire.ChatRequ
 		if err != nil {
 			return nil, err
 		}
-		return decodeCompletion(full) // the server ignored stream=true; the gateway replays it
+		return decodeReplay(full)
 	}
 	out := &wire.ChatResponse{Streamed: true}
 	sc := bufio.NewScanner(resp.Body)
@@ -193,6 +193,41 @@ func decodeCompletion(raw []byte) (*wire.ChatResponse, error) {
 		if c["finish_reason"] == "content_filter" {
 			return nil, wire.ContentRejected("")
 		}
+	}
+	return out, nil
+}
+
+// A compatible endpoint may ignore stream=true. The SSE writer replays
+// normalized fields, whereas a regular JSON request returns Raw verbatim.
+func decodeReplay(raw []byte) (*wire.ChatResponse, error) {
+	out, err := decodeCompletion(raw)
+	if err != nil {
+		return nil, err
+	}
+	choices, _ := out.Raw["choices"].([]any)
+	if len(choices) == 0 {
+		return nil, fmt.Errorf("missing chat response choices")
+	}
+	first, _ := choices[0].(map[string]any)
+	msg, _ := first["message"].(map[string]any)
+	if msg == nil {
+		return nil, fmt.Errorf("missing chat response message")
+	}
+	out.Content = (wire.Message{Content: msg["content"]}).Text()
+	out.Reasoning, _ = msg["reasoning_content"].(string)
+	if calls := msg["tool_calls"]; calls != nil {
+		data, err := json.Marshal(calls)
+		if err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(data, &out.ToolCalls); err != nil {
+			return nil, fmt.Errorf("invalid chat tool calls: %w", err)
+		}
+	}
+	out.FinishReason, _ = first["finish_reason"].(string)
+	if out.FinishReason == "" {
+		// The gateway otherwise fabricates a successful stop for partial plans.
+		out.FinishReason = "incomplete"
 	}
 	return out, nil
 }
