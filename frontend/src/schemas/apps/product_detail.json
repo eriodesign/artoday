@@ -16,8 +16,9 @@
     {
       "n": "styleId",
       "t": "enum",
-      "d": "minimalist",
+      "d": "auto",
       "o": [
+        "auto",
         "minimalist",
         "tech",
         "nature",
@@ -29,6 +30,7 @@
       "widget": "select",
       "label": "详情风格 *",
       "labels": {
+        "auto": "智能匹配",
         "minimalist": "极简高级",
         "tech": "科技未来",
         "nature": "自然有机",

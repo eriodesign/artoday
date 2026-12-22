@@ -1,5 +1,6 @@
 import { isLookbook, lookCount, lookPosition, lookSlots, lookSource, lookZone, poseZone, type Look } from './lookbook'
 import { wigReferenceSlots } from './wigTryon'
+import { letteringStyle, supportsLettering } from './displayLettering'
 import { rendererFor } from './marketRenderers'
 import type { FlowRun, FlowRunSummary, FlowValue } from '@/api/flows'
 import { isHexColor } from './productColors'
@@ -10,6 +11,31 @@ import { defaults, formSpecs, outfitComparison, selectedPlacements, type Assets,
 // Legacy demo jobs were persisted as done. Free real jobs also exist, so check the actual model.
 export function hasPreviewSteps(run: Pick<FlowRun, 'items'>) {
   return run.items.some((item) => item.steps?.some((step) => step.result?.model === 'mock-preview'))
+}
+
+export const detailPasses = [
+  { ref: 'research', name: '商品与需求分析' },
+  { ref: 'direction', name: '美术指导与分镜' },
+  { ref: 'plan', name: '审稿与逐屏定稿' },
+] as const
+
+export function marketStepText(run: Pick<FlowRun, 'items'>, ref: string) {
+  const step = run.items[0]?.steps?.findLast(s => s.ref === ref)
+  return step?.status === 'failed' ? '' : step?.text?.trim() || ''
+}
+
+// A review must never treat interim research as the approved per-screen copy.
+export function marketPlanText(run: Pick<FlowRun, 'items'>) {
+  const steps = run.items[0]?.steps
+  if (steps?.length === 1 && !steps[0].ref && steps[0].status !== 'failed') return steps[0].text || ''
+  return marketStepText(run, 'plan')
+}
+
+export function detailRound(run: FlowRun) {
+  if (run.meta?.workflow !== 'product_detail' || run.status !== 'running' ||
+    !run.graph?.nodes?.some(n => n.ref === 'research')) return
+  const index = detailPasses.findIndex(step => !marketStepText(run, step.ref))
+  if (index >= 0) return { index: index + 1, name: detailPasses[index].name }
 }
 
 export type MarketState = { f: Fields; assets: Assets }
@@ -273,6 +299,8 @@ export function restoreProof(spec: MarketFormSpec, run: FlowRun): ResumedState {
 // Only restore editable fields. A new run must not carry approval or billing state.
 function editable(spec: MarketFormSpec, source: Fields) {
   const f = defaults(spec)
+  if (spec.id === 'product_detail' && source.detailUseProductRatio === true) f.detailUseProductRatio = true
+  if (supportsLettering(spec.id, source) && letteringStyle(source.detailLettering)) f.detailLettering = source.detailLettering
   // Existing try-on / pose jobs preserved the original crop before framing options existed.
   if (spec.renderer === 'editor' && !source.outfitFraming && selectedEditPreset(spec, source) === 'outfit') f.outfitFraming = 'original'
   if (spec.renderer === 'editor' && !source.poseFraming && selectedEditPreset(spec, source) === 'pose') f.poseFraming = 'original'

@@ -4,7 +4,7 @@ import { cameraFromArgs, cameraParams } from '@/lib/panorama'
 import { curveArgs, curveKeys, curvePresets, curveX } from '@/lib/toneCurve'
 import { storyOpticsLabel, storyOpticsNote, storyRoles } from '@/lib/storyFrames'
 import { imageRoute } from '@/lib/mediaRouting'
-import { posterReferenceLabel, purposes } from '@/lib/shotSpecs'
+import { posterReferenceLabel, purposesFor } from '@/lib/shotSpecs'
 import { SkillPicker } from '@/components/skills/SkillPicker'
 import { useSkillsStore } from '@/stores/skills'
 import { effectiveLocked, frameOwnerMap } from '@/lib/layers'
@@ -549,6 +549,7 @@ export function OpBody({ op, inCanvas, className, hideRun }: { op: OpElement; in
   const scope = referenceScope(brief, op.args.reference_scope)
   const scopeLabels = { scene: t('整张画面'), cover: t('单页封面'), artwork: t('独立图案') }
   const posterLayout = op.args.market_app === 'product_poster' && op.args.market_layout === 'reference'
+  const purposes = purposesFor(op.args.market_app, op.tool === 'analyze_image')
   const stateText = running ? (publicStatusText(op.statusText) || '运行中…')
     : op.status === 'error' ? '上次运行失败'
     : op.awaiting ? '文案已生成，确认后出图'
@@ -599,7 +600,7 @@ export function OpBody({ op, inCanvas, className, hideRun }: { op: OpElement; in
         <label key={i} className="flex items-center justify-between gap-2 text-xs">图 {i + 1} 用途
           <select className="nodrag rounded border border-line bg-sheet px-2 py-1" value={role} onChange={e => setArgs(op, { market_refs: roles.map((v,j) => i === j ? e.target.value : v) })}>
             {Object.entries(purposes).map(([key, title]) => (key !== 'pose' || op.args.market_shot !== 'no_model') &&
-              <option key={key} value={key}>{title}</option>)}
+              <option key={key} value={key}>{t(title)}</option>)}
           </select>
         </label>)}
       {panorama && <CameraEditor key={op.id} view={cameraFromArgs(op.args)} ratio={op.args.aspect_ratio || '16:9'}

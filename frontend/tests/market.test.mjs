@@ -267,7 +267,7 @@ test('manual screen references, copy confirmation and font constraints survive c
 
 test('all six product styles default to nine screens and honor the chosen count', () => {
   const { spec, f, assets } = sample('product_detail')
-  for (const styleId of ['minimalist', 'tech', 'nature', 'luxury', 'industrial', 'custom']) {
+  for (const styleId of ['auto', 'minimalist', 'tech', 'nature', 'luxury', 'industrial', 'custom']) {
     assert.equal(f.imageCount, 9)
     for (const imageCount of [3, 5, 9, 14]) {
       const fields = { ...f, styleId, styleInput: '新中式', imageCount }
@@ -277,7 +277,7 @@ test('all six product styles default to nine screens and honor the chosen count'
       const restored = restoreMarketRun(spec, { ...first, items: [{ inputs: first.bindings }] })
       assert.equal(restored.f.imageCount, imageCount)
       assert.deepEqual(first, compileMarket(spec, fields, assets).request)
-      const question = first.graph.nodes[0].args.question
+      const question = first.graph.nodes.find(n => n.ref === 'plan').args.question
       assert.doesNotMatch(question, /\{\{|\{完整提示词\}|九段|必须严格输出 9 段/)
       assert.ok(question.includes('严格按顺序输出 ' + imageCount + ' 段'))
     }
@@ -324,7 +324,8 @@ test('direct canvas launch creates all market workflows without requiring a form
 
 test('one draft image connects to every planned screen and disconnecting restores the hint', () => {
   const ops = marketDraft('product_detail').elements
-  assert.equal(ops.length, 10)
+  assert.equal(ops.length, 12)
+  assert.equal(ops.filter(op => op.tool === 'analyze_image').length, 3)
   const slot = unmetNeeds(ops[0])[0].slot
   assert.ok(slot)
   for (const op of ops) {
@@ -2217,4 +2218,112 @@ test('copy and review use only the current application’s mode field', async ()
   f.productMainMode = 'specified'
   assert.equal(specified(spec, f), true)
   assert.equal(review(spec, f), false)
+})
+
+test('lettering reaches eligible planners and original artwork without adding nodes or changing the source graph', async () => {
+  const { letteringStyles, supportsLettering } = await load('lib/displayLettering')
+  for (const id of ['product_main', 'extreme_detail', 'garment_detail', 'product_poster', 'promo_banner']) {
+    const { spec, f, assets } = sample(id)
+    assets.reference = photos(4).slice(3)
+    assert.ok(supportsLettering(id, f))
+    const baseline = compileMarket(spec, f, assets).request
+    const shape = request => request.graph.nodes.map(({ ref, inputs, tool, args }) => [ref, inputs, tool, args.model, args.count])
+    for (const style of letteringStyles) {
+      const request = compileMarket(spec, { ...f, detailLettering: style.id }, assets).request
+      assert.deepEqual(shape(request), shape(baseline))
+      assert.deepEqual(request.bindings, baseline.bindings)
+      for (const { tool, args } of request.graph.nodes) {
+        if (!['generate_image', 'analyze_image'].includes(tool)) continue
+        const text = args.prompt ?? args.question
+        assert.equal(text.split(style.rule).length, 2, id + ' ' + tool + ' ' + style.label)
+        assert.match(text, /光源相对主体/)
+        assert.doesNotMatch(text, /光合|可自由组合或舍弃的造字灵感/)
+        if (!spec.shotEditor) assert.ok(text.indexOf(style.rule) < text.indexOf('【本张唯一可见文案】'))
+      }
+      const restored = restoreMarketRun(spec, { ...request, items: [{ inputs: request.bindings }] })
+      assert.equal(restored.f.detailLettering, style.id)
+    }
+  }
+})
+
+test('direct art and campaign copy keep exact text, with no lettering in layout swaps, lookbooks or untitled photography', () => {
+  for (const id of ['product_poster', 'promo_banner']) {
+    const { spec, f, assets } = sample(id)
+    Object.assign(f, { imageCount: 2, detailLettering: 'brush', mainTitle: 'Into the light', priceTag: '£42' })
+    const render = () => compileMarket(spec, f, assets).request.graph.nodes[0].args.prompt
+    const text = render()
+    assert.match(text, /飞白行书/)
+    assert.match(text, /【本张唯一可见文案】\nInto the light/)
+    if (id === 'promo_banner') assert.match(text, /数字、单位、限制条件[\s\S]*£42/)
+    else assert.match(text, /透视、光线或空间关系/)
+    f.mainTitle = ''
+    assert.doesNotMatch(render(), /飞白行书|造字灵感/)
+    if (id === 'product_poster') {
+      f.mainTitle = 'Original'
+      assets.reference = photos(2).slice(1)
+      for (const mode of ['fashion', 'lookbook']) {
+        f.posterStyle = mode
+        assert.doesNotMatch(render(), /飞白行书|造字灵感|不同视觉焦点/)
+      }
+    }
+  }
+})
+
+test('planned shots honor reference roles, white backgrounds, existing typography and literal copy', () => {
+  for (const id of ['product_main', 'extreme_detail', 'garment_detail', 'product_detail']) {
+    const { spec, f, assets } = sample(id)
+    assets.reference = photos(3).slice(2)
+    Object.assign(f, { imageCount: 3, detailLettering: 'open', referenceRoles: ['lighting'],
+      shots: [{ kind: '白底主图' }, { kind: '模特展示' }, { kind: '使用场景' }] })
+    const frames = () => compileMarket(spec, f, assets).request.graph.nodes.filter(n => n.tool === 'generate_image').map(n => n.args.prompt)
+    const [white, model] = frames()
+    assert.doesNotMatch(white, /几何断笔|光源相对主体/)
+    assert.match(model, /从光影参考/)
+    assert.doesNotMatch(model, /从排版参考|从风格参考/)
+    if (id === 'garment_detail') assert.match(model, /穿搭/)
+    else assert.doesNotMatch(model, /展示穿搭/)
+    f.confirmed = ['本屏无文字', 'No text', '原文甲'].map(copy => ({ copy, visual: '内容层：保留原设计' }))
+    const confirmed = frames()
+    assert.doesNotMatch(confirmed[1], /几何断笔/)
+    assert.match(confirmed[2], /几何断笔[\s\S]*【用户最终确认文案｜最高优先级】\n原文甲/)
+    f.layerCopy = true
+    assert.doesNotMatch(frames().join(''), /几何断笔/)
+    f.layerCopy = false
+    f.fontPresetEnabled = true
+    assert.doesNotMatch(frames().join(''), /几何断笔/)
+  }
+})
+
+test('buyer photos, garment photography and clone keep separate constraints and do not pick up decorative titles', () => {
+  for (const id of ['buyer_show', 'garment_visual', 'clone_detail']) {
+    const { spec, f, assets } = sample(id)
+    Object.assign(f, { imageCount: 3, detailLettering: 'open' })
+    for (const mode of id === 'buyer_show' ? ['consistent', 'random'] : [undefined]) {
+      if (mode) f.buyerShowMode = mode
+      const { request } = compileMarket(spec, f, assets)
+      assert.equal(request.meta.input.detailLettering, undefined)
+      const frames = request.graph.nodes.filter(n => n.tool === 'generate_image')
+      assert.equal(frames.length, 3)
+      for (const { args } of frames) {
+        assert.doesNotMatch(args.prompt, /几何断笔|可自由组合或舍弃的造字灵感/)
+        if (id === 'buyer_show') {
+          assert.match(args.prompt, /配套物和生活痕迹/)
+          if (mode === 'consistent') assert.match(args.prompt, /本屏无文字/)
+          else assert.match(args.prompt, /个可拍瞬间/)
+        } else if (id === 'garment_visual') assert.match(args.prompt, /关节和服装受力/)
+        else assert.match(args.prompt, /重建反射、接触阴影与投影/)
+      }
+    }
+  }
+})
+
+test('product names do not activate hidden category-specific design instructions', () => {
+  for (const id of ['extreme_detail', 'clone_detail']) {
+    const { spec, f, assets } = sample(id)
+    const brief = name => {
+      const { args } = compileMarket(spec, { ...f, mainTitle: name }, assets).request.graph.nodes[0]
+      return (args.question ?? args.prompt).replaceAll(name, 'PRODUCT')
+    }
+    assert.equal(brief('Wig'), brief('Chair'))
+  }
 })

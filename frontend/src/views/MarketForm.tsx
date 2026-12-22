@@ -14,11 +14,15 @@ import { PanoramaEditor } from '@/components/market/PanoramaEditor'
 import { StoryEditor } from '@/components/market/StoryEditor'
 import { CurveEditor } from '@/components/market/CurveEditor'
 import { ShotEditor } from '@/components/market/ShotEditor'
+import { LetteringPicker } from '@/components/market/LetteringPicker'
+import { supportsLettering } from '@/lib/displayLettering'
 import { PlacementPicker } from '@/components/market/PlacementPicker'
 import { DraftTextarea } from '@/components/ui/DraftField'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useMarketDraft } from '@/components/market/useMarketDraft'
-import { frameValue, canRemakeFrame, restoreMarketFrame, restoreMarketLook, editMarketImage, outfitResults, marketSessionKey, readMarketDraft, restoreMarketPlacement, restoreMarketRun, restoreOutfit, restoreProof, type ResumedState, type MarketState } from '@/lib/marketSession'
+import { DetailProgress, DetailStrategy } from '@/components/market/DetailStrategy'
+import { useT } from '@/stores/locale'
+import { marketPlanText, frameValue, canRemakeFrame, restoreMarketFrame, restoreMarketLook, editMarketImage, outfitResults, marketSessionKey, readMarketDraft, restoreMarketPlacement, restoreMarketRun, restoreOutfit, restoreProof, type ResumedState, type MarketState } from '@/lib/marketSession'
 import { editorDraftScope, editorKey, editorRoute, editImagePath, marketPath } from '@/lib/marketEditor'
 import { workspaceRequest } from '@/stores/workspacePrefs'
 import { useConfirm } from '@/components/ui/confirm'
@@ -50,6 +54,7 @@ import { formatCredits } from '@/components/CreditsButton'
 import { isHexColor } from '@/lib/productColors'
 import { cloneInputs, formSpecs, imageCount, isDetail, outfitComparison, plans, selectedPlacements, type Assets, type Fields } from '@/lib/marketKit'
 import { batch, checkMarketInputs, compileMarket, editAction, inputLabel, outfitPreset, posePreset, parseScreens, review, selectedEditPreset, slots, marketIssue } from '@/lib/marketFlow'
+import { detailReferenceFrame } from '@/lib/productDetail'
 import { imageSrc } from '@/lib/imageUrl'
 import { fileMediaKind, uploadFile } from '@/lib/media'
 import { imageSizeLabel, marketResolutions } from '@/lib/modelCaps'
@@ -90,7 +95,7 @@ function initial({ id, feature, pending, inputs, close }: Props) {
     for (const [zone, keys] of Object.entries(f.assetRoles) as [string, string[]][]) {
       assets[zone === 'auxiliary' ? 'aux' : zone] = keys.flatMap((key) => pending.items[0].inputs[key] || [])
     }
-    f.confirmed = parseScreens(pending.items[0].steps?.[0]?.text || '', f.imageCount)
+    f.confirmed = parseScreens(marketPlanText(pending), f.imageCount)
   } else if (inputs) {
     const values = inputs.flatMap((key): FlowValue[] => {
       const el = useBoardStore.getState().get(key)
@@ -276,6 +281,7 @@ export default function MarketForm(props: Props) {
 
 function FormEditor(props: Props & { output: string | null; query: ReturnType<typeof useMarketOutput>; session: string; reuse?: ResumedState; handoff: React.MutableRefObject<Handoff | null>; keepDraft: (next: string | null) => void }) {
   const { id, close, pending, session, reuse } = props
+  const t = useT()
   const spec = formSpecs.get(id)!
   const editor = spec.renderer === 'editor'
   const wig = spec.renderer === 'wig'
@@ -386,6 +392,7 @@ function FormEditor(props: Props & { output: string | null; query: ReturnType<ty
   const [error, setError] = useState('')
   const initialPhase = reuse?.first ? 'first' : reuse?.proof
   const [storedPhase, setPhase] = useState<'first' | FlowValue | undefined>(initialPhase)
+  const [decisionRun, setDecisionRun] = useState(pending)
   const [parent, setParent] = useState(pending?.id || reuse?.reviewId)
   const [slices, setSlices] = useState(3)
   const userId = useAuthStore((s) => s.user?.id)
@@ -582,7 +589,8 @@ function FormEditor(props: Props & { output: string | null; query: ReturnType<ty
       }
       const run = await waitForRun(result.id, lifetime.current!.signal, follow)
       setParent(run.id)
-      set('confirmed', parseScreens(run.items[0].steps?.[0]?.text || '', n))
+      setDecisionRun(run)
+      set('confirmed', parseScreens(marketPlanText(run), n))
     } else if (close) {
       const ids = addToBoard(compiled)
       draft.clear()
@@ -600,7 +608,7 @@ function FormEditor(props: Props & { output: string | null; query: ReturnType<ty
     if (stage === 'master_analysis' && !assets.aux?.length) throw new Error('请先添加母版')
     setPreparing({ ...request, submitting: true })
     const run = await waitForRun((await createFlowRun(request)).id, lifetime.current!.signal, follow)
-    const patch = analysisFields(stage, run.items[0].steps?.[0]?.text || '')
+    const patch = analysisFields(stage, marketPlanText(run))
     update((prev) => ({ ...prev, ...patch }))
   })
   const slice = () => act('切图中…', async () => {
@@ -759,6 +767,7 @@ function FormEditor(props: Props & { output: string | null; query: ReturnType<ty
   const preview = zones.flatMap((s) => assets[s.zone] || []).concat(assets.reference || [],
     (f.skuVariants || []).flatMap((v: Fields) => assets[v.id] || []))
   const counts = !compare && !multiPlacement && !batch(f) && Array.isArray(spec.counts) ? spec.counts : []
+  const referenceFrame = detailReferenceFrame(spec, f, assets)
   const options = {
     aspectRatio: spec.ratios,
     resolution: resolutions,
@@ -909,8 +918,13 @@ function FormEditor(props: Props & { output: string | null; query: ReturnType<ty
               ? <>仅重做 {reuse.placement.label} · {reuse.placement.ratio}<Link to={marketPath(id, f) + '?run=' + params.get('reuse')}>返回原任务</Link></>
               : <>{reuse.proof ? wig ? f.wigSetting?.studio || assets.wigSettingstudio?.length ? '定妆首图' : '沿用棚拍定妆照' : '已恢复首图和逐屏策划' : '已复用任务参数和素材'}<Link to={marketPath(id, f)}>返回原表单</Link></>}</div>}
             {f.confirmed ? <>
+              {parent && parent === decisionRun?.id && <DetailStrategy run={decisionRun} />}
               <strong>逐屏确认文案</strong>
               <p>仅渲染已确认的文字。若不需要文字，请填写「本屏无文字」。</p>
+              {supportsLettering(id, f) && !f.fontPresetEnabled && !f.layerCopy && (!phase || phase === 'first') &&
+                <div className="mk-shots">
+                  <LetteringPicker value={f.detailLettering} onChange={value => set('detailLettering', value)} />
+                </div>}
               {spec.shotEditor && !close && !phase && !f.autoStitchLongImage && <label className="mk-row">
                 <input type="checkbox" checked={!!f.layerCopy} onChange={e => set('layerCopy', e.target.checked)} />生成无字底图，完成后在画布编辑文字
               </label>}
@@ -949,23 +963,38 @@ function FormEditor(props: Props & { output: string | null; query: ReturnType<ty
                 <select aria-label="切分段数" value={slices} onChange={(e) => setSlices(Number(e.target.value))}>
                   {Array.from({ length: 13 }, (_, i) => <option key={i} value={i + 2}>{i + 2} 段</option>)}
                 </select><button className="mk-secondary" onClick={slice}>等分切图</button></div>}
-              {spec.styleReferences && <details key={f.posterStyle} open={f.posterStyle === 'fashion' || undefined}><summary>{f.posterStyle === 'fashion' ? '版式参考图 *' : '添加风格参考'}</summary>{upload('reference', inputLabel(spec, f, 'reference'), 4, f.posterStyle === 'fashion')}</details>}
+              {spec.styleReferences && <details key={f.posterStyle} open={f.posterStyle === 'fashion' || undefined}>
+                <summary>{id === 'product_detail' ? t('添加品牌标识、字体或风格参考') : f.posterStyle === 'fashion' ? '版式参考图 *' : '添加风格参考'}</summary>
+                {upload('reference', id === 'product_detail' ? t('参考图') : inputLabel(spec, f, 'reference'), 4, f.posterStyle === 'fashion')}
+              </details>}
               {spec.shotEditor && <ShotEditor {...{ spec, f, assets, n, set }} />}
+              {!spec.shotEditor && supportsLettering(id, f) && !f.fontPresetEnabled &&
+                <div className="mk-shots">
+                  <LetteringPicker value={f.detailLettering} onChange={value => set('detailLettering', value)} />
+                </div>}
               {spec.placements && !reuse?.placement && <PlacementPicker {...{ spec, f, set }} />}
               <div className="prop-fields">
                 {spec.controls.filter(control => (!multiPlacement || control.key !== 'aspectRatio') && (!(isolated || target) || control.key !== 'imageCount')).map((control) => (
                   <div key={control.key} data-span={control.span}>
                     <SchemaField display={control.display} label={control.label} type={control.type} primary={control.primary}
                       name={control.key} value={control.key === 'imageCount' ? n : f[control.key]}
-                      options={options[control.key].map((v) => [v, control.key === 'resolution' ? imageSizeLabel(String(v)) : control.labels?.[String(v)] ?? String(v)])}
+                      options={options[control.key].map((v) => [v, control.key === 'resolution' ? imageSizeLabel(String(v))
+                        : control.key === 'aspectRatio' && v === 'auto' && referenceFrame && !f.detailUseProductRatio
+                          ? t('自动') : control.labels?.[String(v)] ?? String(v)])}
                       change={(v) => set(control.key, v)} />
+                    {control.key === 'aspectRatio' && f.aspectRatio === 'auto' && referenceFrame &&
+                      <label className="mk-check mt-2 text-xs">
+                        <input type="checkbox" checked={!f.detailUseProductRatio} onChange={e => set('detailUseProductRatio', !e.target.checked)} />
+                        {t('跟随参考图')} {referenceFrame.index} · {referenceFrame.ratio}
+                      </label>}
                   </div>
                 ))}
               </div>
               {!curve && !panorama && resolution === '1K' && <small role="status" className="text-mute">
                 当前模型仅支持 1K。如需更高分辨率，请切换模型。
               </small>}
-              {!curve && !story && !wig && !lookbook && !panorama && !multiPlacement && spec.assets.length > 0 && <small className="text-mute">
+              {!curve && !story && !wig && !lookbook && !panorama && !multiPlacement && spec.assets.length > 0 &&
+                !(referenceFrame && f.aspectRatio === 'auto') && <small className="text-mute">
                 {f.aspectRatio === 'auto' && id === 'clone_detail'
                   ? '每张成品跟随对应克隆参考图的比例。'
                   : f.aspectRatio === 'auto' && id === 'product_poster' && f.posterStyle === 'fashion'
@@ -983,6 +1012,7 @@ function FormEditor(props: Props & { output: string | null; query: ReturnType<ty
                 : <CreationFields {...{ id, f, count: n, assets, set, analysis, upload, applyPreset }} isolated={isolated} />}
               {renderer.tool !== 'transform_image' && modelSelect('modelId', spec.imageEdit ? '处理模型' : '生图模型')}
               {(plans(id, f) || id === 'promo_banner') && modelSelect('llmModelId', '策划模型')}
+              {id === 'product_detail' && !f.confirmed && <p className="text-xs text-mute">{t('三轮视觉策划')} · {t('分析需求、设计分镜、审稿定稿，均已计入预估。')}</p>}
             </>}
           </fieldset>
         </div>
@@ -1021,7 +1051,7 @@ function FormEditor(props: Props & { output: string | null; query: ReturnType<ty
           <div><span className="mk-kicker">{app.category}</span><h1>{title}</h1><p>{app.brief}</p></div>
           <button className="mk-mobile mk-primary" onClick={() => switchPage('form')}>填写参数 <ArrowRight size={16} /></button>
         </div>}
-        {preparing ? <div className="mk-flow-bar mk-inline" role="status"><Loader2 size={16} className="motion-safe:animate-spin" />{busy}</div>
+        {preparing ? <div className="mk-flow-bar mk-inline" role="status"><Loader2 size={16} className="motion-safe:animate-spin" /><DetailProgress run={preparing.run} fallback={busy} /></div>
           : output ? <MarketRun query={query} canvas={canvas} title={title}
           initialFrames={submitted?.id === output ? submitted.frames : marketFrames(undefined, assets, history.data?.find(run => run.id === output)?.meta?.input ?? f)}
           edit={returnToForm} />
@@ -1044,7 +1074,7 @@ function FormEditor(props: Props & { output: string | null; query: ReturnType<ty
             <div className="mk-summary">
               <div className="mk-row"><strong>{panorama ? '取景预览' : curve ? '实时调色' : '生成流程'}</strong><span className="mk-format">{panorama ? f.aspectRatio + ' · 0 积分' : curve ? '原尺寸 · 0 积分' : (multiPlacement ? '按用途组合' : f.aspectRatio === 'auto' ? '跟随原图' : f.aspectRatio) + ' · ' + imageSizeLabel(f.resolution)}</span></div>
               {placements.map((item, i) => <div className="mk-row" key={item.id}>{i + 1}. {item.label}<span>{item.ratio}</span></div>)}
-              <div className="mk-inline">{plans(id, f) && <>{f.confirmed ? '已确认文案' : '视觉策划'}<ArrowRight size={14} /></>}
+              <div className="mk-inline">{plans(id, f) && <>{f.confirmed ? '已确认文案' : id === 'product_detail' ? t('三轮视觉策划') : '视觉策划'}<ArrowRight size={14} /></>}
                 {wig ? <><span>{spec.title}</span> × {wigProof ? n - 1 : n}</> : target ? quantity : n ? (id === 'sku' ? '母版与变体' : renderer.tool !== 'generate_image' ? spec.title : story ? '独立镜头' : '生成图片') + ' × ' + n : quantity}
                 {isDetail(id) && n > 1 && f.autoStitchLongImage && <><ArrowRight size={14} />拼接长图</>}</div>
               {f.confirmed?.map((s: Fields, i: number) => <p key={i}>第 {i + 1} 屏 · {s.visual}</p>)}

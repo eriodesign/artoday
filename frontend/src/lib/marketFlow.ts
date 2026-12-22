@@ -2,7 +2,7 @@ import { activeLooks, isLookbook, lookSlots, lookInputNumber } from './lookbook'
 import { trimWigDrafts, wigReferenceSlots } from './wigTryon'
 import { modelZone, people, personLabel } from './talentPack'
 import { inputLinks as links, rendererFor, type MarketIssue } from './marketRenderers'
-import { needsModelFirst, posterReferenceLabel, productOnlyShot, purposes, referenceRole, shotAt, shotBrief } from './shotSpecs'
+import { needsModelFirst, posterReferenceLabel, productOnlyShot, purposesFor, referenceRole, shotAt, shotBrief } from './shotSpecs'
 import { frameZone, storyRoles } from './storyFrames'
 import type { CreateFlowRun, FlowValue } from '@/api/flows'
 import type { Recipe, RecipeLink, RecipeNode } from './recipes'
@@ -11,6 +11,9 @@ import { editorKey, editorRoute } from './marketEditor'
 import { garmentArgs, garmentScreenRoles, isGarmentApp } from './garmentScreens'
 import { fontPresets } from './fontPresets'
 import templates from './marketPrompts.json'
+import { detailCopyCheck, detailReferenceFrame, detailShotBrief, detailStyle, editorialDirection, productAnalysis } from './productDetail'
+import { artworkDirection, referenceBrief } from './marketDirection'
+import { letteringBrief, letteringStyle, supportsLettering } from './displayLettering'
 import { cloneInstructions, detailLanguage, directArtwork, languageRule, planningTemplate } from './marketPlanning'
 import {
   backgroundPreset, backgroundPrompt, batch, editAction, outfitComparison, outfitPreset, poseInstruction, posePreset, replacement,
@@ -222,6 +225,8 @@ function screenTypes(spec: MarketFormSpec, f: Fields) {
   return (spec.screenTypes ?? []).flatMap(({ label }, i) => Array(Math.max(0, Math.min(14, Math.floor(Number(plan?.[i]) || 0)))).fill(label))
 }
 
+const noVisibleCopy = /^(?:本屏无文字|无文字|无|no text)[。！!.,，\s]*$/i
+
 export function parseScreens(text: string, count: number) {
   const cn = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四']
   // Mirror agent.screenHeading, including numbered copy headings from native desktop plans.
@@ -259,7 +264,7 @@ export function parseScreens(text: string, count: number) {
     if (!layer && !overlay) copy = body.slice(0, visual < 0 ? undefined : visual).trim()
     const cleaned = copy.replace(/(?:主标题|副标题|标签|补充文案)[ \t]*[：:][ \t]*(?:本屏无文字|无文字|无|no text)[ \t]*(?:[；;。！!.\r\n]|$)/gi, '')
     if (cleaned !== copy) copy = cleaned.replace(/^[\s；;。]+|[\s；;。]+$/g, '') || '本屏无文字'
-    const noText = /^(?:本屏无文字|无文字|无|no text)[。！!.,，\s]*$/i.test(copy)
+    const noText = noVisibleCopy.test(copy)
     return {
       copy: noText ? '本屏无文字' : copy,
       visual: visual < 0 ? '' : body.slice(visual).trim(),
@@ -283,8 +288,11 @@ function brief(spec: MarketFormSpec, f: Fields, n: number, plannerRefs: string[]
   const template = planningTemplate(id, f, n)
   const extreme = id === 'extreme_detail'
   const language = specified(spec, f) ? '' : f.outputLanguage || detailLanguage(spec, f)
+  const detail = id === 'product_detail'
   const fields = {
-    主标题: extreme ? undefined : f.mainTitle, 产品名称或主标题: extreme ? f.mainTitle : undefined, 商品或品牌: f.skuProductName || f.productName, 副标题或卖点: f.subTitle, 视觉需求: !f.styleId || f.styleId === 'custom' ? f.styleInput : undefined,
+    主标题: extreme ? undefined : f.mainTitle, 产品名称或主标题: extreme ? f.mainTitle : undefined,
+    商品或品牌: f.skuProductName || f.productName, [detail ? '详情文案 / 卖点' : '副标题或卖点']: f.subTitle,
+    视觉需求: !f.styleId || f.styleId === 'custom' ? f.styleInput : undefined,
     材质参数: f.ingredients, 活动场景: f.activity, 人物来源: f.modelSource === 'generate' ? 'AI 生成人物' : f.modelSource === 'upload' ? '使用上传模特' : undefined,
     动作: f.modelAction, 场景: f.scene, 输出语言: language, 价格标签: f.priceTag, 促销活动: f.promotion,
     节日主题: f.festival, 商品事实: f.productFacts, 补充信息: f.featureGroup.join('；'), 品类: f.category,
@@ -300,8 +308,8 @@ function brief(spec: MarketFormSpec, f: Fields, n: number, plannerRefs: string[]
     if (zone.startsWith('variant')) return '变体图：' + f.skuVariants[Number(zone.slice(7))].name
     // Label library talent with the person's name and the view.
     if (modelZone(zone) && labels[key]?.startsWith('模特「')) return labels[key]
-    const purpose = referenceRole(f, key)
-    const name = zone === 'reference' && purpose !== 'reference' ? purposes[purpose as keyof typeof purposes] + '参考' : slotName(id, zone)
+    const purpose = referenceRole(f, key, id)
+    const name = zone === 'reference' && purpose !== 'reference' ? purposesFor(id)[purpose] + '参考' : slotName(id, zone)
     return name + number
   })
   const info = Object.entries(fields).filter(([, value]) => value).map(([k, v]) => k + '：' + v)
@@ -315,7 +323,7 @@ function brief(spec: MarketFormSpec, f: Fields, n: number, plannerRefs: string[]
   const textOnlyVariants = id === 'sku' && ['image', 'variant_comparison'].includes(f.skuStage)
     ? f.skuVariants.flatMap((v: Fields, i: number) => v.assetIds.length && !plannerRefs.includes(v.assetIds[0]) ? ['第' + (i + 1) + '款「' + v.name + '」'] : [])
     : []
-  const common = ['【用户输入信息】', ...info, languageRule(language), font, bindings,
+  const common = ['【用户输入信息】', ...info, detail && '【用户输入结束】', languageRule(language), font, bindings,
     id === 'sku' && '输入图片顺序：' + order.join('、'),
     textOnlyVariants.length && '本次只按文字策划的款式：' + textOnlyVariants.join('、') + '。不得描述未见的图片细节。各款出图时会单独接入自己的图片。',
     id === 'sku' && '未提供对应变体图时，只按卡片文字说明差异，不推测未见细节或挪用其他款图片。',
@@ -324,11 +332,18 @@ function brief(spec: MarketFormSpec, f: Fields, n: number, plannerRefs: string[]
     ? '仅输出 ' + n + ' 段，编号从1连续到' + n + '。每段以【第 N 屏 · 名称】开始。以下四层各起一行，以中文冒号分隔：文案层、字体层、场景层、内容层。文案层仅逐行列出最终可见文字，无字写「本屏无文字」。不要重复输出文案清单、解释或总结。'
     : '本次任务以以下格式为准，严格按顺序输出 ' + n + ' 段，每段以【第 N 屏 · 名称】开始，依次包含文案层：主标题、副标题、标签、补充文案（或本屏无文字），字体层：，场景层：，内容层：，VISIBLE_TEXT_OVERLAY。不要解释。'
   const garment = isGarmentApp(id)
-  const planning = [template, id === 'sku' ? '' : '输入图片顺序：' + order.join('、'), '本次张数：' + n, common, layout]
+  const briefData = [id === 'sku' ? '' : '输入图片顺序：' + order.join('、'), '本次张数：' + n, common].join('\n')
+  // Keep the original brief after the draft and editorial rules, without a second poster template.
+  const planning = detail ? [template, briefData] : [template, briefData, layout]
+  if (!detail && plans(id, f)) {
+    const roles = plannerRefs.map(key => referenceRole(f, key, id))
+    const direction = artworkDirection(id, f, roles, 'plan')
+    if (direction) planning.push(direction)
+  }
   if (specified(spec, f)) planning.push('用户已指定逐张文案，仅按各屏原文安排留白，不得改写、调换或补写。', ...f.specifiedCopies.slice(0, n).map((copy: string, i: number) => '第' + (i + 1) + '屏原文：' + copy))
   if (id === 'sku') planning.push('首屏为母版，随后严格按照变体卡片的顺序逐一生成。不得混用不同变体的参考图、规格和文字。')
   if (id === 'buyer_show' && !f.styleInput?.trim()) planning.push('商品名只用于识别实物，所有屏的文案层写「本屏无文字」。保留商品原生标识。')
-  if (plans(id, f)) planning.push('每段可独立生图。逐段写明主体、视角、位置、背景、光线与排版。禁止只写同上或沿用上屏。文案层只列本屏可见文字，每行一条。没有文字时明确写本屏无文字。')
+  if (!detail && plans(id, f)) planning.push('每段可独立生图。逐段写明主体、视角、位置、背景、光线与排版。禁止只写同上或沿用上屏。文案层只列本屏可见文字，每行一条。没有文字时明确写本屏无文字。')
   if (!garment && plans(id, f)) planning.push('图号只用于策划判断，输出时使用素材用途描述，避免重排后用错图片。')
   if (garment) {
     if (id === 'garment_visual') {
@@ -342,8 +357,8 @@ function brief(spec: MarketFormSpec, f: Fields, n: number, plannerRefs: string[]
   // The planner decides which product facts and copy belong on each screen.
   const render = [font,
     extreme && '把本屏作为一张独立详情图排版，主图和局部取自同一商品，特写与标注逐一对应。遵循本屏的景别、图文比例、留白、字体与色彩，不绘制设计说明、图号、色值或字段名。人物出现时保持身份一致，穿戴商品的颜色与形态服从产品图。',
-    fields.视觉需求 && '视觉需求：' + fields.视觉需求].filter(Boolean).join('\n')
-  return { common, render, planning: planning.join('\n'), direct: directArtwork(id, f, template) }
+    !detail && fields.视觉需求 && '视觉需求：' + fields.视觉需求].filter(Boolean).join('\n')
+  return { common, render, planning: planning.join('\n'), direct: directArtwork(id, f, template), briefData }
 }
 
 function marketArgs(id: string, keys: string[]) {
@@ -356,6 +371,7 @@ export function compileMarket(spec: MarketFormSpec, fields: Fields, assets: Asse
   const n = imageCount(id, fields, assets)
   const placements = selectedPlacements(spec, fields)
   const f: Fields = { ...fields, imageCount: n, imageSize: fields.resolution, featureGroup: lines(fields.featureGroupText) }
+  if (!supportsLettering(id, f) || !letteringStyle(f.detailLettering)) delete f.detailLettering
   // Keep draft values when switching modes, but never submit an inactive
   // copy source or let a hidden field count as a verified product fact.
   if (spec.copyModeField) {
@@ -412,8 +428,10 @@ export function compileMarket(spec: MarketFormSpec, fields: Fields, assets: Asse
     const personOf = modelZone(zone) ? people(values).flatMap((p, j) => p.map(() => j)) : []
     return values.map((v, i) => {
       const key = zone + '_' + (i + 1)
+      const purpose = referenceRole(f, key, id)
       const label = zone.startsWith('variant') ? '变体图 ' + (Number(zone.slice(7)) + 1)
         : zone === 'reference' && posterLayout ? posterReferenceLabel(i)
+        : purpose === 'wordmark' || purpose === 'typography' ? purposesFor(id)[purpose] + '参考 ' + (i + 1)
           : modelZone(zone) && v.talent_id && v.label ? v.label
             : wig && zone.startsWith('wig') ? inputLabel(spec, f, zone)
               : inputLabel(spec, f, zone) + ((modelZone(zone) ? personOf[i] : i) + 1)
@@ -442,7 +460,7 @@ export function compileMarket(spec: MarketFormSpec, fields: Fields, assets: Asse
   }
   const argsFor = (keys: string[]) => ({
     ...marketArgs(id, keys),
-    ...(spec.shotEditor ? { market_refs: keys.map(key => referenceRole(f, key)) } : {}),
+    ...(spec.shotEditor ? { market_refs: keys.map(key => referenceRole(f, key, id)) } : {}),
   })
   f.assetRoles = { primary, model, auxiliary: aux, reference }
   if (lookbook) for (const [zone, keys] of Object.entries(zones)) {
@@ -476,6 +494,8 @@ export function compileMarket(spec: MarketFormSpec, fields: Fields, assets: Asse
   if (spec.renderer === 'editor') f.action = f.singleBatchAction = editAction(f)
   if (renderer.directPrompt) f.singleBatchCount = n
   else f.prompt = ''
+  // Keep specimen images in the brief and history but never in the renderer.
+  const renderRefs = reference.filter(key => referenceRole(f, key, id) !== 'typography')
   const rules = Array.from({ length: n }, (_, i) => {
     const binding = prefix && f[prefix + 'BindingEnabled'] && f[prefix + 'SlotBindings'][i]
     const product = binding?.primary || 0
@@ -486,7 +506,7 @@ export function compileMarket(spec: MarketFormSpec, fields: Fields, assets: Asse
       models: person < 0 ? [] : person ? personKeys[person - 1] ?? [] : model,
       productOnly,
       excludePeople: person < 0,
-      styleRefs: productOnly ? [] : person < 0 ? reference.filter(key => referenceRole(f, key) !== 'pose') : reference,
+      styleRefs: productOnly ? [] : person < 0 ? renderRefs.filter(key => referenceRole(f, key, id) !== 'pose') : renderRefs,
       note: product || person ? '第' + (i + 1) + '张：' + (product ? '优先使用产品图' + product : '沿用产品') + (person < 0 ? '，本张不要使用模特图，不出现人物' : person ? '，只允许' + (persons[person - 1]?.[0]?.talent_id ? personLabel(persons[person - 1], person - 1) : inputLabel(spec, f, 'model') + person) : '') : '',
     }
   })
@@ -506,7 +526,11 @@ export function compileMarket(spec: MarketFormSpec, fields: Fields, assets: Asse
   const plannerRefs = id !== 'sku' ? [...primary, ...model, ...aux, ...reference]
     : stage === 'master_analysis' ? aux : stage === 'product_analysis' ? primary
       : [...primary.slice(0, skuPhotos.primaryCount), ...aux, ...skuPhotos.visible]
-  const { common, render, planning, direct } = renderer.independent
+  // Resolve the frame once for the briefing, canvas and all render paths.
+  // Keep the original auto selection in metadata so a new reference can reflow it.
+  const frame = f.aspectRatio === 'auto' && !f.detailUseProductRatio ? detailReferenceFrame(spec, f, assets) : undefined
+  const defaultRatio = frame?.ratio ?? f.aspectRatio
+  const { common, render, planning, direct, briefData } = renderer.independent
     ? { common: '', render: '', planning: '', direct: '' }
     : brief(spec, f, n, plannerRefs, Object.fromEntries(inputs.map((input) => [input.key, input.label ?? ''])))
   const nodes: RecipeNode[] = []
@@ -521,19 +545,46 @@ export function compileMarket(spec: MarketFormSpec, fields: Fields, assets: Asse
   }
   if (plan || analyze) {
     const refs = plannerRefs
-    nodes.push({ ref: 'plan', name: analyze && stage !== 'review' ? '智能分析' : '逐屏策划', tool: 'analyze_image', dx: 0, dy: 0,
-      args: { model: f.llmModelId, task: 'custom', question: analysisQuestions[stage] ? common + '\n' + analysisQuestions[stage] : planning + (spec.shotEditor ? '\n' + shotBrief(f) + rules.map((_, i) => {
-          const shot = shotAt(f, i)
-          return shot?.kind || shot?.ratio ? '\n第' + (i + 1) + '屏优先要求：' + [shot.kind, shot.ratio, shot.kind === '白底主图' && '本屏无文字'].filter(Boolean).join('，') : ''
-        }).join('') : ''),
+    const photos = [...links(refs.slice(0, 1), 'image'), ...links(refs.slice(1))]
+    const detail = id === 'product_detail' && (stage === 'image' || stage === 'review')
+    const controls = spec.shotEditor ? (detail ? detailStyle(f) : shotBrief(f)) + rules.map((_, i) => {
+      const shot = shotAt(f, i)
+      const ratio = detail && shot?.ratio === 'auto' ? '跟随商品原图比例' : shot?.ratio
+      return shot?.kind || ratio ? '\n第' + (i + 1) + '屏优先要求：' + [shot?.kind, ratio, shot?.kind === '白底主图' && '本屏无文字'].filter(Boolean).join('，') : ''
+    }).join('') : ''
+    const instructions = detail ? [
+      '默认画幅：' + (defaultRatio === 'auto' ? '跟随商品原图比例' : defaultRatio), controls,
+      referenceBrief(refs.map(key => referenceRole(f, key, id)), false, !f.fontPresetEnabled),
+      letteringBrief(f),
+      renderRefs.length < reference.length && '字体参考仅用于分析。提取文字的笔画粗细对比、字面宽窄、字距与中外文大小关系。将可用特征写进每个有字画面的字体层，落到本屏的字号比例、颜色和对齐位置。另做构图和文案，不沿用原稿的版面、背景、标题或品牌。用户指定的字体与原文优先。生图时看不到字体参考，不用图号代替描述。',
+      renderRefs.some(key => referenceRole(f, key, id) === 'wordmark') && '品牌标识是用户提供的字标或图形原稿，只用于核对品牌。保持原字形和比例，不以相似字体重排。将品牌标识和可编辑的标题分开处理。仅在指定位置使用，不必每屏重复，不从标识图推断商品事实。',
+    ].filter(Boolean).join('\n') : controls
+    if (detail) {
+      const args = { model: f.llmModelId, task: 'custom', ...argsFor(refs), screen_count: n }
+      const brief = [briefData, instructions].join('\n')
+      nodes.push({
+        ref: 'research', name: '商品与需求分析', tool: 'analyze_image', dx: 0, dy: 0,
+        args: { ...args, market_stage: 'detail_research', question: [brief, productAnalysis].join('\n') },
+        links: photos,
+      }, {
+        ref: 'direction', name: '美术指导与分镜', tool: 'analyze_image', dx: 820, dy: 0,
+        args: { ...args, market_stage: 'detail_direction', question: ['【商品分析摘要】\n{1}\n【摘要结束】', editorialDirection, brief, detailCopyCheck].join('\n') },
+        links: [...photos, { port: 'prompt_in', from: 'op:research' }],
+      })
+    }
+    nodes.push({ ref: 'plan', name: detail ? '审稿与逐屏定稿' : analyze && stage !== 'review' ? '智能分析' : '逐屏策划', tool: 'analyze_image', dx: nodes.length * 820, dy: 0,
+      args: { model: f.llmModelId, task: 'custom', question: analysisQuestions[stage] ? common + '\n' + analysisQuestions[stage]
+        : [detail && '【待审设计草案】\n{1}\n【草案结束】', planning, instructions].filter(Boolean).join('\n'),
         ...argsFor(refs),
+        ...(detail ? { detail_review: true, detail_shots: rules.map((_, i) => shotAt(f, i)?.kind || '') } : {}),
         ...(spec.shotEditor && !specified(spec, f) ? { verified_facts: [f.mainTitle, f.subTitle, f.ingredients, f.activity,
           f.productName, f.productFacts, f.featureGroupText,
           f.priceTag, f.promotion,
           ...(f.useSizeTable ? f[sizeKey(f) + 'Rows'].flat() : [])].filter(Boolean).join('\n') } : {}),
         market_stage: stage, screen_count: n, product_title: f.mainTitle || f.skuProductName || f.productName || '' },
-      links: [...links(refs.slice(0, 1), 'image'), ...links(refs.slice(1))] })
+      links: detail ? [...photos, { port: 'prompt_in', from: 'op:direction' }] : photos })
   }
+  const renderX = nodes.length * 820
   const finals: string[] = []
   if (!analyze) for (let i = 0; i < n; i++) {
     if (first && i > 0 || rest && i === 0) continue
@@ -598,16 +649,30 @@ export function compileMarket(spec: MarketFormSpec, fields: Fields, assets: Asse
     } else if (!plan && !renderer.directPrompt && id !== 'clone_detail' && !f.confirmed && n > 1) {
       prompt += '\n生成第 ' + (i + 1) + ' 张独立成品，不拼图。'
       if (posterLayout) prompt += '沿用同一底稿的位置与构图，只微调光影与质感。'
-      else if (!f.styleInput?.trim() && f.posterStyle !== 'lookbook') {
-        const views = id === 'buyer_show'
-          ? ['自然使用近景', '侧面使用抓拍', '轻微俯视的日常实拍', '交代真实尺度的环境中景', '生活场景中的细节特写']
-          : ['居中主视觉', '左侧主体、右侧留白', '右侧主体、左侧留白', '近景强调纹理', '场景纵深构图']
-        prompt += '用户未限定构图时，采用' + views[i % views.length] + '。'
+      else if (id === 'buyer_show') {
+        prompt += '将商品的实际使用过程按先后分为' + n + '个可拍瞬间，仅拍第' + (i + 1) + '个瞬间，动作与取景符合用户要求。'
+      } else if (id === 'promo_banner' || (id === 'product_poster' && f.posterStyle !== 'lookbook')) {
+        prompt += '在用户限定的构图与风格内，根据实物特点构想' + n + '种有不同视觉焦点的单幅方案，按取景范围从宽到紧排序，只画第' + (i + 1) + '种，不画编号。'
       }
     }
     if (f.confirmed) prompt = f.confirmed[i].visual + '\n' + render
     const shot = spec.shotEditor ? shotAt(f, i) : undefined
-    if (spec.shotEditor) prompt += '\n' + shotBrief(f, i)
+    const lockedCopy = f.confirmed ? f.confirmed[i].copy : specified(spec, f) ? f.specifiedCopies[i] : undefined
+    const allowTitle = lockedCopy === undefined || (!!lockedCopy?.trim() && !noVisibleCopy.test(lockedCopy.trim()))
+    if (id === 'product_detail') {
+      prompt += '\n' + detailShotBrief(f, i, !!f.confirmed, refs.map(key => referenceRole(f, key, id)), allowTitle)
+      const ratio = shot?.ratio || defaultRatio
+      if (ratio !== 'auto') prompt += '\n本张最终画幅：' + ratio
+    } else {
+      if (spec.shotEditor) prompt += '\n' + shotBrief(f, i, isGarmentApp(id))
+      if (!rule.productOnly) {
+        const standalone = !plan && !f.confirmed
+        const roles = rule.styleRefs.map(key => referenceRole(f, key, id))
+        const direction = artworkDirection(id, f, roles, standalone ? 'direct' : 'render', standalone ? !!f.mainTitle?.trim() : allowTitle)
+        // Keep copy locks last and the planner placeholder first.
+        if (direction) prompt = standalone ? direction + '\n' + prompt : prompt + '\n' + direction
+      }
+    }
     if (rule.excludePeople) prompt += '\n本屏不出现人物，不继承其他屏中的模特。'
     const skuCopy = id === 'sku' ? (i ? [f.skuVariants[i - 1].name, f.skuVariants[i - 1].copy].filter(Boolean).join('\n')
       : f.skuCopy?.trim() || [f.skuProductName, f.skuSpecs].filter(Boolean).join('\n')) : ''
@@ -619,7 +684,7 @@ export function compileMarket(spec: MarketFormSpec, fields: Fields, assets: Asse
     } else if (plan && id === 'buyer_show' && !f.styleInput?.trim()) {
       prompt += '\n【用户最终确认文案｜最高优先级】\n本屏无文字'
     } else if (specified(spec, f) || f.confirmed || skuCopy) {
-      const copy = f.confirmed ? f.confirmed[i].copy : skuCopy || f.specifiedCopies[i]
+      const copy = lockedCopy ?? skuCopy
       prompt += '\n【用户最终确认文案｜最高优先级】\n' + copy + '\n完整文案清单：' + templates.review
     }
     const roles = isGarmentApp(id) ? garmentScreenRoles(i + 1, refs.map((key) => key.split('_')[0])) : undefined
@@ -630,9 +695,9 @@ export function compileMarket(spec: MarketFormSpec, fields: Fields, assets: Asse
       .map((link) => link.from === 'op:screen1' ? 'anchor' : link.from.slice(3))
     const name = compare ? '试穿 · 第 ' + (i + 1) + ' 套' : id === 'sku' ? (i ? f.skuVariants[i - 1].name : '母版') : '第 ' + (i + 1) + ' 张'
     nodes.push({ ref, name: placement?.label || name,
-      tool: renderer.tool, dx: (plan ? 820 : 0) + (nodeLinks.some((c) => c.from === 'op:screen1') ? 820 : 0), dy: i * 690,
+      tool: renderer.tool, dx: renderX + (nodeLinks.some((c) => c.from === 'op:screen1') ? 820 : 0), dy: i * 690,
       links: nodeLinks,
-      args: { model: f.modelId, aspect_ratio: placement?.ratio || shot?.ratio || f.aspectRatio, resolution: f.resolution, count: 1,
+      args: { model: f.modelId, aspect_ratio: placement?.ratio || shot?.ratio || defaultRatio, resolution: f.resolution, count: 1,
         ...(edit ? { mode: 'edit', raw: true, instruction: prompt } : { prompt, raw: true }),
         ...argsFor(sources),
         ...(layout ? { market_layout: layout } : {}),

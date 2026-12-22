@@ -42,7 +42,9 @@ export function marketDraft(id: string, fields?: Fields, assets: Assets = {}, in
       const variantMatch = rawZone.match(/^variant(\d+)$/)
       const label = variantMatch
         ? '变体图 ' + (Number(variantMatch[1]) + 1)
-        : inputLabel(formSpecs.get(id)!, meta!.input, rawZone)
+        : id === 'product_detail' && rawZone === 'reference'
+          ? graph.slots.find(slot => slot.key === link.from.slice(5))?.label || inputLabel(formSpecs.get(id)!, meta!.input, rawZone)
+          : inputLabel(formSpecs.get(id)!, meta!.input, rawZone)
       const internal = op.inputs.flatMap((v) => v.port === port && v.fromOp ? [v.fromOp] : [])
       const slot = ops[0].id + ':' + link.from.slice(5)
       op.needs = [...(op.needs || []), { port, label, internal, slot, index }]
