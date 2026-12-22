@@ -245,3 +245,27 @@ test('sentences built around names and counts read naturally', async () => {
   // A user's own name is left alone rather than wrapped in half-translated English.
   assert.equal(i18n.translateText('某某失败', 'en', en), '某某失败')
 })
+
+test('product plan errors keep the affected screens and the original claim in every locale', async () => {
+  const errors = [
+    '请核对品牌标识和字体参考图的用途，字体图只用于策划',
+    '第 11 屏缺少场景或画面内容，请重新策划',
+    '第 11 屏与第 3 屏的构图重复，请重新策划或开启生成前确认文案',
+    '第 11 屏文案中的「12.5 kg」缺少商品依据，请补充资料或开启生成前确认文案',
+    '策划与要求的 11 屏不一致，请重新策划，尚未开始生图',
+    '策划缺少第 11 屏或编号重复，尚未开始生图',
+    '逐屏策划数量无效',
+    '本屏缺少文案，请补全策划或明确填写「本屏无文字」',
+  ]
+  for (const code of TARGETS) {
+    const dict = await i18n.loadLocaleDict(code)
+    for (const message of errors) {
+      const localized = i18n.translateText(message, code, dict)
+      assert.notEqual(localized, message, code + ' ' + message)
+      assert.doesNotMatch(localized, /\{\d+\}|请重新策划|尚未开始生图/)
+      for (const value of ['11', '3', '12.5 kg']) {
+        if (message.includes(value)) assert.ok(localized.includes(value), localized)
+      }
+    }
+  }
+})
