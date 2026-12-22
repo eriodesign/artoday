@@ -4,6 +4,7 @@ import { activeSteps } from '@/lib/flowItem'
 import { marketPath, marketRunPath } from '@/lib/marketEditor'
 import { ResultImage } from './ResultImage'
 import { imageRatio, marketFrames, type MarketFrame } from '@/lib/marketFrames'
+import { DetailStrategy, DetailProgress } from './DetailStrategy'
 import { DetailStitch } from './DetailStitch'
 import { detailPanels } from '@/lib/marketStitch'
 import { ExportArtwork } from './ExportArtwork'
@@ -260,7 +261,9 @@ export function MarketRun({ query, title, initialFrames, edit, canvas }: {
         {canvas && !preview && run.app_id === 'market:panorama' && run.status === 'done' && outputs.length > 0 &&
           run.items[0]?.review_status !== 'rejected' && <button type="button" className="mk-primary"
             onClick={() => startPanoramaStory(run, navigate)}>用机位做分镜</button>}
-        {panels.length >= 2 && <DetailStitch key={run.id + panels.map(p => p.image.url).join('|')} panels={panels} original={long} />}
+        {panels.length >= 2 && <DetailStitch key={run.id + panels.map(p => p.image.url).join('|')} panels={panels}
+          boardEnabled={run.meta?.workflow === 'product_detail' && panels.length >= 3} original={long} />}
+        <DetailStrategy key={run.id} run={run} />
         {!run.work_id && !active && outputs.length > 0 && <ExportArtwork images={outputs} />}
         {outputs.length > 0 && <button type="button" className="mk-download" disabled={busy} onClick={() => act(() => downloadFlowRun(id, false, seriesCover))}><Download size={15} />{seriesCover ? '下载整组原图' : proof ? '下载本次新增图片' : '打包下载'}</button>}
       </div>
@@ -303,7 +306,7 @@ export function MarketRun({ query, title, initialFrames, edit, canvas }: {
       </div>)}
     {active && <div className="mk-progress" role="status">
       <div className="mk-row">
-        <span className="mk-inline"><Loader2 className="motion-safe:animate-spin" size={16} />{live.length > 1 ? live.length + ' 个节点并行执行' : live[0]?.text || (run.status === 'queued' ? (run.queue_position ? `前面还有 ${run.queue_position - 1} 个任务排队` : '等待分配任务') : '生成进度')}</span>
+        <span className="mk-inline"><Loader2 className="motion-safe:animate-spin" size={16} />{live.length > 1 ? live.length + ' 个节点并行执行' : <DetailProgress run={run} fallback={live[0]?.text || (run.status === 'queued' ? (run.queue_position ? `前面还有 ${run.queue_position - 1} 个任务排队` : '等待分配任务') : '生成进度')} />}</span>
         <small>完成 {Math.min(complete, total)} / {total} 步</small>
       </div>
       <progress aria-label="任务进度" value={Math.min(complete, total)} max={total || 1} />

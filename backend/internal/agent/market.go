@@ -129,6 +129,10 @@ func validateMarketPlan(plan string, count int) error {
 func mockMarketPlan(args map[string]any) string {
 	title := firstNonEmpty(strArg(args, "product_title"), "商品")
 	switch strArg(args, "market_stage") {
+	case "detail_research":
+		return "演示模式。仅测试商品与需求分析的流程，未识别商品。"
+	case "detail_direction":
+		return "演示模式。仅测试分镜流程，未生成实际设计。"
 	case "analysis":
 		return "产品名称：" + title + "\n视觉风格：自然光，简洁背景\n核心卖点：突出商品外观与细节\n节日主题：\n价格标签：\n促销活动：\n其他元素：柔和投影"
 	case "selling_point":
@@ -142,6 +146,10 @@ func mockMarketPlan(args map[string]any) string {
 	}
 	var result strings.Builder
 	for i := 1; i <= min(intArg(args, "screen_count", 1), 14); i++ {
+		if args["detail_review"] == true {
+			fmt.Fprintf(&result, "【第 %d 屏 · 演示】\n文案层：本屏无文字\n字体层：无\n场景层：演示背景\n内容层：流程测试样例 %d\n", i, i)
+			continue
+		}
 		fmt.Fprintf(&result, "【第 %d 屏 · 商品展示】\n文案层：\n主标题：%s\n副标题：\n标签：\n补充文案：\n字体层：清晰易读\n场景层：自然光\n内容层：第 %d 张，主体居中，保留产品细节\nVISIBLE_TEXT_OVERLAY\n", i, title, i)
 	}
 	return result.String()

@@ -508,7 +508,14 @@ func buildArgs(n *Node, inputs map[string][]Value, done map[string]*Step, patch 
 	if len(texts) > 0 && n.Tool != "prompt_template" {
 		key := firstNonEmpty(n.TextKey, "prompt")
 		cur, _ := args[key].(string)
-		filled := FillTemplate(cur, texts)
+		var filled string
+		// Only the first marker belongs to this hand-off. Later occurrences
+		// may be the user's literal copy, e.g. a numbered substitution field.
+		if len(texts) == 1 && args["market_app"] == "product_detail" && (args["detail_review"] == true || args["market_stage"] == "detail_direction") && strings.Contains(cur, "{1}") {
+			filled = strings.Replace(cur, "{1}", texts[0], 1)
+		} else {
+			filled = FillTemplate(cur, texts)
+		}
 		if screen, ok := args["market_screen"].(float64); ok && n.Tool == "generate_image" {
 			filled = agent.MarketPrompt(filled, int(screen))
 		}

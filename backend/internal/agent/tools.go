@@ -779,7 +779,7 @@ func (e *Engine) toolGenerateImage(ctx context.Context, stream *AGUIStream, req 
 			}
 		}
 		if screen > 0 || strings.Contains(prompt, confirmedCopy) {
-			enginePrompt, err = renderMarketScreen(binding, prompt, strArg(args, "text"))
+			enginePrompt, err = renderMarketScreenFor(app, binding, prompt, strArg(args, "text"))
 			if err != nil {
 				return nil, err
 			}
@@ -1582,7 +1582,13 @@ func (e *Engine) toolAnalyzeImage(ctx context.Context, stream *AGUIStream, req *
 			return nil, err
 		}
 	}
-	stream.ToolCallProgress(tcID, "正在用视觉模型解析图像…", 40)
+	stage := strArg(args, "market_stage")
+	detail := app == "product_detail" && (stage == "detail_research" || stage == "detail_direction" || args["detail_review"] == true)
+	if detail {
+		stream.ToolCallProgress(tcID, "正在核对图片与要求…", 0)
+	} else {
+		stream.ToolCallProgress(tcID, "正在用视觉模型解析图像…", 40)
+	}
 
 	var textOut string
 	var costUSD float64
@@ -1610,17 +1616,50 @@ func (e *Engine) toolAnalyzeImage(ctx context.Context, stream *AGUIStream, req *
 			}
 			content = append(content, map[string]any{"type": "image_url", "image_url": map[string]any{"url": img}})
 		}
+		// Stream long plans so a slow pass is visible. Never forward partial
+		// copy to the next step or expose the model's reasoning tokens.
+		var progress func(string)
+		var maxTokens *int
+		if detail {
+			// The default chat limit also counts reasoning. A complete manuscript
+			// and its per-screen directions need room in the same response. This
+			// is a ceiling, not a target or a restriction on the copy per screen.
+			limit := 16384
+			maxTokens = &limit
+			writing := false
+			progress = func(chunk string) {
+				if !writing && strings.TrimSpace(chunk) != "" {
+					writing = true
+					stream.ToolCallProgress(tcID, "正在撰写…", 0)
+				}
+			}
+		}
 		res, err := e.RustAI.ChatCompletion(ctx, apiKey, rustai.ChatRequest{
-			Model: model,
+			Model:     model,
+			MaxTokens: maxTokens,
 			Messages: []rustai.ChatMessage{
 				{
 					Role:    "user",
 					Content: content,
 				},
 			},
-		}, nil)
+		}, progress)
 		if err != nil {
 			return nil, err
+		}
+		if detail {
+			switch strings.ToLower(strings.TrimSpace(res.FinishReason)) {
+			case "stop":
+				if strings.TrimSpace(res.Text) == "" {
+					return nil, errors.New("策划未返回正文，请重试")
+				}
+			case "length", "max_tokens":
+				return nil, errors.New("策划内容达到输出上限，未能写完")
+			case "content_filter":
+				return nil, errors.New("内容审核未通过，请检查素材和描述")
+			default:
+				return nil, errors.New("策划未返回完整内容，请重试")
+			}
 		}
 		textOut = res.Text
 		usedModel = firstNonEmpty(res.Model, model)
@@ -1628,9 +1667,14 @@ func (e *Engine) toolAnalyzeImage(ctx context.Context, stream *AGUIStream, req *
 	}
 
 	// A malformed plan must not start a half-complete batch of paid images.
-	if stage := strArg(args, "market_stage"); app != "" && (stage == "image" || stage == "review") {
+	if app != "" && (stage == "image" || stage == "review") {
 		if err := validateMarketPlan(textOut, intArg(args, "screen_count", 1)); err != nil {
 			return nil, err
+		}
+		if app == "product_detail" && args["detail_review"] == true {
+			if err := validateDetailVisuals(textOut, intArg(args, "screen_count", 1), args["detail_shots"], stage == "image"); err != nil {
+				return nil, err
+			}
 		}
 		if facts, ok := args["verified_facts"].(string); ok && stage == "image" {
 			if err := validateCopyFacts(textOut, facts, intArg(args, "screen_count", 1)); err != nil {

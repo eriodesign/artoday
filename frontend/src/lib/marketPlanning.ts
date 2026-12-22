@@ -1,5 +1,6 @@
-import { styles, type Fields, type MarketFormSpec } from './marketKit'
+import type { Fields, MarketFormSpec } from './marketKit'
 import templates from './marketPrompts.json'
+import { productDetailPlan } from './productDetail'
 
 // Implement the desktop client's composition choices without the original
 // hard-coded nine-section output contract. One formatter owns the count.
@@ -11,64 +12,18 @@ const garmentStyles: Record<string, string> = {
   film: '复古颗粒。暖调胶片、低饱和环境、轻微颗粒和自然阴影。保持服装本色和纹理清晰，文字区域不加颗粒。',
   custom: '按用户描述确定光线、地点、人物造型和排版。将同一组风格约束逐屏写入场景层。',
 }
-// Preserve the nine distinct shots in the desktop series. Short sets pick
-// complementary shots, and long sets add details without duplicating a page.
-const productShots = [
-  '首屏卖点总览。主产品大图，品牌与标题清楚，核心卖点不超过三条',
-  '真实使用特写。展示正确握持、触点、工作状态与自然比例',
-  '解决方案。用场景解释一个需求和对应益处；有活动时仅在本屏展示活动信息',
-  '产品细节。主视角配局部放大，标注对应结构和材质',
-  '功能卖点矩阵。将已知功能分别对齐实拍局部，避免重复或虚构参数',
-  '人物与产品。自然演示使用方式和真实尺寸关系，商品仍是画面主体',
-  '场景一。适用环境的广角画面，侧重空间和产品比例',
-  '场景二。改变机位，表现交互动作和关键功能',
-  '场景三。生活化静物近景，克制收尾',
-  '材质微距。清晰展示真实表面处理与边缘过渡',
-  '工艺拆解。并置两处可见结构，禁止臆造内部构造',
-  '规格参数。仅列用户给定的数据，标明单位；没有参数则展示实物比例',
-  '产品侧面。还原外轮廓与厚度，不凭空添加不可见部件',
-  '操作步骤。分解已知用法，动作顺序清晰，缺少说明时改为外观展示',
-]
-const garmentShots = [
-  '品牌主视觉。清楚展示指定模特面部与穿搭，主体和主标题错开',
-  '姿态海报。自然动作展示衣服垂坠，门襟和袖口无遮挡',
-  '搭配推荐。主造型配局部小图，搭配说明遵守用户文案语言',
-  '面料与结构。左侧大图，右侧上下两张特写，分别标注对应位置',
-  '双全身。等比例展示正面与侧面，保持搭配和人物一致',
-  '双半身。等比例并列，突出领口、肩线与袖型',
-  '日常动作。抓拍人物行走时的自然褶皱与廓形',
-  '机位变化。保持场景色调，换视角展示整体轮廓',
-  '服装平铺。中性背景下展示单品全貌，禁止添加人物',
-  '领口或腰头近景。真实表现收边、走线和五金',
-  '袖口或裤脚近景。清楚还原目标部位的裁剪与材质',
-  '侧面版型。自然站姿展示松量、长度与比例',
-  '面料微距。保留真实纹理与光泽，不标注未知成分',
-  '场景穿搭。人物、服装与配饰沿用全组设计，交代真实使用环境',
-]
-function sequence(shots: string[], count: number, sizeTable = false) {
-  const indices = count === 3 ? [1, 2, shots === garmentShots ? 4 : 3]
-    : count === 5 ? [1, 2, 3, 4, 9]
-      : count === 14 ? [1, 2, 3, 4, 10, 11, 5, 6, 12, 13, 7, 8, 14, 9]
-        : count === 9 ? [1, 2, 3, 4, 5, 6, 7, 8, 9]
-          : Array.from({ length: Math.max(1, Math.min(shots.length, count)) }, (_, i) => i + 1)
-  const list = indices.map((i) => shots[i - 1] ?? shots[0])
-  if (sizeTable && list.length) list[list.length - 1] = '尺码表。完整排入用户提供的表头、单位和数据，不再叠加其他文案'
-  return list.map((v, i) => (i + 1) + '. ' + v).join('\n')
+function garmentSequence(count: number, sizeTable = false) {
+  return [
+    '从本款可观察到的轮廓、面料表现和关键结构出发，推断试穿时最值得验证的地方，按重要性安排取景。先让人认清款式，再用不同动作与局部证据回答余下的问题。只拍实物有的部位，避免固定顺序套用或补造背面。',
+    sizeTable && '第' + count + '屏为尺码表，完整排入用户提供的表头、单位和数据，不再叠加其他文案。',
+  ].filter(Boolean).join('\n')
 }
 
 export function planningTemplate(id: string, f: Fields, count: number): string {
-  if (id === 'product_detail') {
-    const style = (f.styleId in styles ? f.styleId : 'custom') as keyof typeof styles
-    return [
-      '电商产品详情页。先观察实物，整组保持同一商品、色彩体系、光源方向、网格与字号层级。不得发明参数、认证、对比数据、优惠或配件。',
-      '详情风格：' + styles[style], templates[style],
-      '按以下顺序设计，每个主题一屏。缺少数据的主题改用可见产品细节，不留空屏。', sequence(productShots, count),
-      '活动信息只在有活动输入时放入第三屏。逐屏说明景别、主体位置、背景材质、图文占比、留白和可读对比度。不同屏展示不同信息，避免重复主标题。',
-    ].join('\n')
-  }
+  if (id === 'product_detail') return productDetailPlan(f, count)
   if (id === 'garment_detail') return [
     templates.garment_detail, garmentStyles[f.garmentStyle] || garmentStyles.minimalist,
-    f.garmentDetailScreenPlanMode === 'manual' ? '逐屏类型严格遵守用户配额。' : sequence(garmentShots, count, f.useSizeTable),
+    f.garmentDetailScreenPlanMode === 'manual' ? '逐屏类型严格遵守用户配额。' : garmentSequence(count, f.useSizeTable),
   ].join('\n')
   if (id === 'product_poster' && f.posterStyle === 'lookbook') {
     return '拍摄杂志画册内页。真实商品为核心，一张大幅全景搭配一张局部近景与一至两张微距细节。保持同一款式、颜色和光线，按网格形成紧凑的编辑排版。主副标题作为小字号页眉，仅使用用户文字，不添加虚构品牌、页码或折扣。'
@@ -93,7 +48,7 @@ export function planningTemplate(id: string, f: Fields, count: number): string {
               : '第2至' + (count - 1) + '屏按选购优先级选择不同的细节、使用情境或核对步骤，每屏都要有新增信息。') +
             '第' + count + '屏用可见实物关系帮助买家完成购买前核对。'
     return [
-      templates.extreme_detail, structure, productGuidance(f),
+      templates.extreme_detail, structure, productGuidance,
       f.extremeDetailMode === 'manual' && '按用户卖点清单分配证据，相关卖点可合并，不要跨屏重复。',
       f.targetPlatform === 'amazon' && amazonCopy,
     ].filter(Boolean).join('\n')
@@ -135,10 +90,8 @@ export function languageRule(language: string) {
   return visibleLanguage(language) + '策划时翻译用户提供的文案，保留商标、型号、单位、数字与商品原生标识。字段名和分屏标记始终使用指定的中文格式。'
 }
 
-function productGuidance(f: Fields) {
-  const wig = f.category === '假发与发饰' || /假发|\bwigs?\b/i.test([f.mainTitle, f.productFacts, f.featureGroupText].join(' '))
-  return wig ? '若商品是假发，发型、长度观感和发色只参考新商品。正面展示分缝和整体轮廓，局部可说明发根到发梢的色调、卷度和垂落位置。仅凭外观不能断定真人发、长度数值、帽围、蕾丝内网或卡扣。核对尺寸时可提示买家自行比对，不宣称普遍适配。' : ''
-}
+const productGuidance = '区分图上看得到的外观与需要资料证实的性能。只从当前商品图和用户事实判断形状、颜色、比例、接触方式与使用状态。不要凭照片推断内部构造、精确尺寸、成分或适用范围。'
+
 
 const amazonCopy = '按 Amazon A+ 商品说明撰写。用中性、可验证的短标题和说明，禁止价格、折扣、限时、排名、比较竞品、绝对化承诺、未经证实的功效或认证，不虚构评价或引导下单。'
 
@@ -154,7 +107,8 @@ export function cloneInstructions(spec: MarketFormSpec, f: Fields) {
   const literal = f.cloneMode === 'specified'
   const reflow = f.referenceStyle === '重新组织布局'
   return [
-    templates.clone_detail, layout.guidance?.[f.referenceStyle] || layout.guidance?.[String(layout.d)], productGuidance(f),
+    templates.clone_detail, layout.guidance?.[f.referenceStyle] || layout.guidance?.[String(layout.d)], productGuidance,
+    '核对图1的主光方向、高光宽度、投影边缘与遮挡顺序。按新商品材质重建反射、接触阴影与投影，调整手势、倒影和局部放大内容。识别原排版中展示字的骨架、开口、字距与正文的反差，用新文案重绘，不能用原商标充当标题。',
     f.styleInput?.trim() && '全组视觉要求：' + f.styleInput.trim() + '。氛围、光线、色调与人物造型优先遵循该要求，保持商品本色。这些说明不作为画面文案。',
     literal ? '仅排印本张最终确认文案，逐字保留原文和换行，沿用图1的文字层级与对齐方式。不翻译、不补写。指定无文字时去掉全部外加文案。' : [
       f.cloneMode === 'amazon' ? amazonCopy : '为国内电商详情页撰写自然简短的产品说明。不要照搬营销承诺或促销角标。',

@@ -180,7 +180,20 @@ func validateMarket(req *CreateRequest) error {
 			}
 		}
 	}
-	if stage != "image" {
+	// Old one-pass plans and user-approved screens keep their original graph.
+	// Only a complete, correctly wired product-detail chain may add two calls.
+	detailChain := id == "product_detail" && slices.ContainsFunc(req.Graph.Nodes, func(n Node) bool {
+		return n.Ref == "research" || n.Ref == "direction" || n.Args["detail_review"] == true ||
+			n.Args["market_stage"] == "detail_research" || n.Args["market_stage"] == "detail_direction"
+	})
+	if detailChain {
+		if phase != "" || len(confirmed) != 0 || !validDetailChain(req, spec, f, sizes, stage, count) {
+			return errors.New("请检查商品分析、分镜与定稿的连线")
+		}
+	} else if id == "product_detail" && !validDetailProofSources(req.Graph.Nodes, f, sizes, phase) {
+		return errors.New("请核对品牌标识和字体参考图的用途，字体图只用于策划")
+	}
+	if stage != "image" && !detailChain {
 		allowed := stage == "review" && suite || slices.Contains(spec.Stages, stage)
 		if !allowed || len(req.Graph.Nodes) != 1 || req.Graph.Nodes[0].Tool != "analyze_image" {
 			return errors.New("分析流程无效")
@@ -195,7 +208,7 @@ func validateMarket(req *CreateRequest) error {
 	}
 	switch id {
 	case "product_detail":
-		if field("mainTitle") == "" || !slices.Contains([]string{"minimalist", "tech", "nature", "luxury", "industrial", "custom"}, field("styleId")) || (field("styleId") == "custom" && field("styleInput") == "") {
+		if field("mainTitle") == "" || !slices.Contains([]string{"auto", "minimalist", "tech", "nature", "luxury", "industrial", "custom"}, field("styleId")) || (field("styleId") == "custom" && field("styleInput") == "") {
 			return errors.New("请填写主标题和详情风格")
 		}
 	case "promo_banner":
@@ -323,18 +336,16 @@ func validateMarket(req *CreateRequest) error {
 	if phase == "rest" {
 		expected--
 	}
-	if images != expected || planners > 1 || stitches > 1 || (stitches == 1) != (f["autoStitchLongImage"] == true) {
+	if detailChain && stage == "review" {
+		return nil // validDetailChain checks the exact three nodes and the final output.
+	}
+	if images != expected || (!detailChain && planners > 1) || stitches > 1 || (stitches == 1) != (f["autoStitchLongImage"] == true) {
 		return errors.New("生成节点数量与张数不符")
 	}
 	return nil
 }
 
-// Only an explicitly product-only or model-excluded shot may omit a proof
-// anchor. Legacy graphs without this flag still require their full wiring.
-func validIsolatedShot(node *Node, f map[string]any, spec marketSpec, index int, phase string, sizes map[string]int) bool {
-	if phase == "rest" {
-		index++
-	}
+func marketShotKind(f map[string]any, spec marketSpec, index int) string {
 	shots, _ := f["shots"].([]any)
 	var shot map[string]any
 	if index < len(shots) {
@@ -354,6 +365,17 @@ func validIsolatedShot(node *Node, f map[string]any, spec marketSpec, index int,
 			}
 		}
 	}
+	return kind
+}
+
+// Only an explicitly product-only or model-excluded shot may omit a proof
+// anchor. Legacy graphs without this flag still require their full wiring.
+func validIsolatedShot(node *Node, f map[string]any, spec marketSpec, index int, phase string, sizes map[string]int) bool {
+	if phase == "rest" {
+		index++
+	}
+	kind := marketShotKind(f, spec, index)
+	prefix := spec.ScreenPrefix
 	productOnly := kind == "白底主图" || kind == "材质特写"
 	switch node.Args["market_shot"] {
 	case "product_only":

@@ -5,6 +5,34 @@ import (
 	"testing"
 )
 
+func TestProductDetailProviderCopyAndArtDirection(t *testing.T) {
+	const prompt = "文案层：沿岸而行\n风从湖面吹来。\n字体层：几何切口\n场景层：逆光\n内容层：手握实物\n" + renderRequirements + "\n参考光源的方位"
+	for _, edited := range []bool{false, true} {
+		input, expected := prompt, "沿岸而行\n风从湖面吹来。"
+		if edited {
+			expected = "校对原文\nOne, two."
+			input += confirmedCopy + "\n" + expected
+		}
+		got, err := renderMarketScreenFor("product_detail", "两张参考图", input, "")
+		if err != nil || strings.Contains(got, "缩小字号") || (edited && strings.Contains(got, "沿岸而行")) {
+			t.Fatalf("unexpected detail copy: %s, %v", got, err)
+		}
+		for _, part := range []string{expected, "几何切口", "逆光", "手握实物", "参考光源的方位", "手机单屏可读", "不得改写"} {
+			if strings.Count(got, part) != 1 {
+				t.Fatalf("wanted %q once in %s", part, got)
+			}
+		}
+	}
+	blank, err := renderMarketScreenFor("product_detail", "", prompt, "本屏无文字")
+	if err != nil || strings.Contains(blank, "手机单屏可读") || !strings.Contains(blank, "不添加任何标题") {
+		t.Fatalf("blank plate received typesetting: %s, %v", blank, err)
+	}
+	other, err := renderMarketScreenFor("product_main", "", prompt, "")
+	if err != nil || !strings.Contains(other, "空间不足时缩小字号") {
+		t.Fatalf("changed another app: %s, %v", other, err)
+	}
+}
+
 func TestCreativeEditsRecomposeOnlyWhenExpected(t *testing.T) {
 	for _, app := range []string{"sketch_render", "sticker_studio", "product_views", "garment_flatlay"} {
 		if !recomposesImage("edit", app) || recomposesImage("inpaint", app) || recomposesImage("upscale", app) {

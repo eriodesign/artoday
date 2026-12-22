@@ -1448,7 +1448,12 @@ interface RunContext {
 function compilePrompt({ op, spec, args, texts, refIds }: RunContext): OpRun {
   if (texts.length) {
     const key = promptKey(op.tool, args)
-    args[key] = fillTemplate(String(args[key] ?? ''), texts)
+    const template = String(args[key] ?? '')
+    // Match flowrun.buildArgs. Later markers in user copy are literal text.
+    const handoff = args.market_app === 'product_detail' && (args.detail_review === true || args.market_stage === 'detail_direction')
+    args[key] = handoff && texts.length === 1 && template.includes('{1}')
+      ? template.replace('{1}', () => texts[0])
+      : fillTemplate(template, texts)
   }
   if (op.skill?.instructions && spec.acceptsSkill) {
     const key = promptKey(op.tool, args)

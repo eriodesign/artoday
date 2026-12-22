@@ -2,7 +2,8 @@ import { PersonalRunCopy } from '@/components/work/PersonalRunCopy'
 import { taskAppName, taskAppPath } from '@/lib/taskOrigin'
 import { marketPath } from '@/lib/marketEditor'
 import MarketForm from './MarketForm'
-import { hasPreviewSteps, proofPath } from '@/lib/marketSession'
+import { DetailStrategy } from '@/components/market/DetailStrategy'
+import { marketPlanText, hasPreviewSteps, proofPath } from '@/lib/marketSession'
 import { PreviewNotice, RunProblem } from '@/components/market/MarketRun'
 import { formSpecs } from '@/lib/marketKit'
 import { imageSrc } from '@/lib/imageUrl'
@@ -150,7 +151,8 @@ export default function AppRunView() {
       <Crumb items={[{ label: '应用中心', to: '/apps' }, { label: run.title, to: appLink }, { label: '策划与分析' }]} />
       <section className="mx-auto max-w-3xl space-y-4 rounded-xl border border-line bg-sheet p-6">
         <h1 className="text-lg font-semibold">{run.title} · {run.meta?.stage === 'review' ? '已确认的策划原稿' : '分析结果'}</h1>
-        <p className="whitespace-pre-wrap text-sm leading-7">{run.items[0]?.steps?.[0]?.text}</p>
+        <DetailStrategy run={run} />
+        <p className="whitespace-pre-wrap text-sm leading-7" data-i18n-skip>{marketPlanText(run)}</p>
         <Link className="underline" to={appLink || '/apps'}>返回应用</Link>
       </section>
     </CoverWrap>

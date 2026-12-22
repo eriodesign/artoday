@@ -1,8 +1,11 @@
 import { compactRatioGrid } from '@/schemas/ratio'
 import { RatioPicker } from '@/components/ui/RatioPicker'
 import { useState } from 'react'
+import { useT } from '@/stores/locale'
 import { VisionAction } from './VisionAction'
-import { directions, layouts, needsModelFirst, purposes } from '@/lib/shotSpecs'
+import { LetteringPicker } from './LetteringPicker'
+import { supportsLettering } from '@/lib/displayLettering'
+import { directions, layouts, needsModelFirst, purposesFor } from '@/lib/shotSpecs'
 import { imageSrc } from '@/lib/imageUrl'
 import type { Assets, Fields, MarketFormSpec } from '@/lib/marketKit'
 
@@ -15,19 +18,26 @@ type Props = {
 }
 
 export function ShotEditor({ spec, f, assets, n, set }: Props) {
+  const t = useT()
   const [suggestions, suggest] = useState<string[]>([])
   const [dirOpen, setDirOpen] = useState(false)
   const modelFirst = needsModelFirst(spec.id, f, n)
+  const purposes = purposesFor(spec.id)
   const change = (i: number, patch: Fields) => set('shots', Array.from({ length: n }, (_, j) =>
     i === j ? { ...f.shots?.[j], ...patch } : f.shots?.[j] || {}))
-  return <div className="mk-shots" data-field="shots">
+  return <div className="mk-shots" data-field="shots" data-app={spec.id}>
     {assets.reference?.map((v, i, list) => <label key={i}>
       <img src={imageSrc(v.url!, 128)} alt="" />参考 {i + 1}
       <select value={f.referenceRoles?.[i] || 'reference'} onChange={e => set('referenceRoles',
         list.map((_, j) => i === j ? e.target.value : f.referenceRoles?.[j] || 'reference'))}>
-        {Object.entries(purposes).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+        {Object.entries(purposes).map(([k, label]) => <option key={k} value={k}>{t(label)}</option>)}
       </select>
     </label>)}
+    {spec.id === 'product_detail' && !!assets.reference?.length && <p className="text-xs leading-relaxed text-mute">
+      {t('品牌标识用于核对标志和字形。字体图仅在策划时分析笔画与字距，不会作为底图传给生图模型。')}
+    </p>}
+    {supportsLettering(spec.id, f) && !f.fontPresetEnabled &&
+      <LetteringPicker value={f.detailLettering} onChange={value => set('detailLettering', value)} />}
     <details open={dirOpen} onToggle={(e) => setDirOpen(e.currentTarget.open)}>
       <summary>创意方向 · {f.customDirection ? '自定义' : f.direction || '跟随表单'}</summary>
       {dirOpen && !!assets.primary?.[0]?.url && <VisionAction title={suggestions.length ? '换一组方向' : '根据商品推荐方向'}

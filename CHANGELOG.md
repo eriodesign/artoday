@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Plan Product Details in three stages, review each section before rendering and export a three-column JPG or ZIP. A fresh plan uses three model calls instead of one. Reusing a confirmed plan skips those calls.
+- Guide headlines with eight [lettering studies](docs/commerce-art-direction.md) and keep product, logo, font and style references separate. Related commerce apps now account for how products are used and what each image should show.
+- Stop incomplete plans before image generation and preserve completion status when a model returns JSON to a streaming request. Update the frontend and backend together. No database changes are required.
+
 ## [0.1.0](https://github.com/eriodesign/artoday/releases/tag/v0.1.0) · 2026-12-20
 
 First tagged open-source release of Artoday.

@@ -120,6 +120,7 @@ For a reference edit, attach the [saved still](docs/showcase/lune-07.webp) to an
 </details>
 
 - **Start with an app.** Upload a product and choose a task such as background replacement, virtual try-on or a batch of listing images. Server-side runs continue after you close the tab.
+- **Plan a product page.** [Guide the art direction](docs/commerce-art-direction.md) with a logo, lettering or lighting reference. Review the storyboard and export a three-column board.
 - **Direct the canvas.** Mention assets with `@` in chat. Inspect the agent’s nodes, branch from a result and rerun just the edit you changed. Save a workflow as a reusable app.
 - **Review a video.** Compare the source and result side by side, jump to a shot and refine the cut on the timeline.
 - **Work with a team.** Share a canvas, revisit versions and export to PNG, PSD, PPTX or DOCX. Connect external tools through the [API](docs/api.md) or [MCP](mcp/README.md).
