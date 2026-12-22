@@ -245,6 +245,16 @@ func mustJSON(v any) string {
 func reply(system, user string, hasImage, wantsJSON bool) string {
 	both := user + "\n" + system
 	switch {
+	case strings.HasPrefix(user, "你负责商品与需求分析。"):
+		return "演示模式。仅测试商品与需求分析的流程，未识别商品。"
+	case strings.HasPrefix(user, "你负责整页美术指导。"):
+		return "演示模式。仅测试分镜流程，未生成实际设计。"
+	case strings.HasPrefix(user, "【待审设计草案】") && countRe.MatchString(user):
+		var b strings.Builder
+		for i := 1; i <= min(number(countRe, user, 1), 14); i++ {
+			fmt.Fprintf(&b, "【第 %d 屏 · 演示】\n文案层：本屏无文字\n字体层：无\n场景层：演示背景\n内容层：流程测试样例 %d\n", i, i)
+		}
+		return b.String()
 	case countRe.MatchString(both):
 		n := number(countRe, both, 1)
 		var b strings.Builder

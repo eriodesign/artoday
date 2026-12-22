@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode"
 )
 
 var (
@@ -74,6 +75,10 @@ func separateScreenLabels(copy string) string {
 }
 
 func renderMarketScreen(binding, prompt, override string) (string, error) {
+	return renderMarketScreenFor("", binding, prompt, override)
+}
+
+func renderMarketScreenFor(app, binding, prompt, override string) (string, error) {
 	visual, copy := screenLayers(prompt)
 	if override != "" {
 		copy = override
@@ -93,7 +98,12 @@ func renderMarketScreen(binding, prompt, override string) (string, error) {
 	if strings.EqualFold(plain, "no text") || plain == "本屏无文字" || plain == "无文字" || plain == "无" {
 		copy = "本屏无文字，不添加任何标题、标签或说明文字，不继承首图上的排版文字。保留商品原生标识。"
 	} else {
-		copy = "【本屏唯一可见文案】\n" + copy + "\n按原语言、大小写和标点逐字排版，每条仅出现一次，保留全部标签和补充文案。标签依次紧邻内容层对应的分区。空间不足时缩小字号，不得改写、遗漏、截断或新增。字段名、标注用的外引号、屏名、说明和参考图上的排版文字均不得印出。保留商品原生标识。"
+		layout := "标签依次紧邻内容层对应的分区。空间不足时缩小字号，"
+		if app == "product_detail" {
+			// The last instruction the renderer sees must agree with the approved art direction.
+			layout = "保留本屏指定的字形与主次关系。以手机单屏可读为准，正文和图注都要清楚。空间不足就重新断行、调整主体占幅与文字落点，避免把文字挤成边角小字或另加色块。"
+		}
+		copy = "【本屏唯一可见文案】\n" + copy + "\n按原语言、大小写和标点逐字排版，每条仅出现一次，保留全部标签和补充文案。" + layout + "不得改写、遗漏、截断或新增。字段名、标注用的外引号、屏名、说明和参考图上的排版文字均不得印出。保留商品原生标识。"
 	}
 	return binding + "\n" + visual + "\n" + copy, nil
 }
@@ -121,6 +131,48 @@ func validateCopyFacts(plan, facts string, count int) error {
 				return fmt.Errorf("第 %d 屏文案中的「%s」缺少商品依据，请补充资料或开启生成前确认文案", i, token)
 			}
 		}
+	}
+	return nil
+}
+
+// The reviewer handles semantic similarity. This final guard catches a copied
+// visual description even when the headline, screen name or typography changes.
+func validateDetailVisuals(plan string, count int, shots any, auto bool) error {
+	manual, _ := shots.([]any)
+	seen := map[[2]string]int{}
+	for i := 1; i <= count; i++ {
+		visual, _ := screenLayers(MarketPrompt(plan+renderRequirements, i))
+		locs := layerHeading.FindAllStringSubmatchIndex(visual, -1)
+		layers := map[string]string{}
+		for j, loc := range locs {
+			end := len(visual)
+			if j+1 < len(locs) {
+				end = locs[j+1][0]
+			}
+			text := strings.Map(func(r rune) rune {
+				if unicode.IsSpace(r) || unicode.IsPunct(r) {
+					return -1
+				}
+				return unicode.ToLower(r)
+			}, visual[loc[1]:end])
+			layers[visual[loc[2]:loc[3]]] += text
+		}
+		key := [2]string{layers["场景层"], layers["内容层"]}
+		if key[0] == "" || key[1] == "" {
+			return fmt.Errorf("第 %d 屏缺少场景或画面内容，请重新策划", i)
+		}
+		// Review mode lets people inspect and opt into the same framing.
+		// Repeated user-selected shot types can intentionally share a layout.
+		if first := seen[key]; auto && first > 0 {
+			if len(manual) == count {
+				a, _ := manual[first-1].(string)
+				if a != "" && a == manual[i-1] {
+					continue
+				}
+			}
+			return fmt.Errorf("第 %d 屏与第 %d 屏的构图重复，请重新策划或开启生成前确认文案", i, first)
+		}
+		seen[key] = i
 	}
 	return nil
 }
